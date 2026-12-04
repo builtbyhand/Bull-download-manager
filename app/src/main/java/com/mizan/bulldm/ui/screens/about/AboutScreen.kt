@@ -1,0 +1,178 @@
+package com.mizan.bulldm.ui.screens.about
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.mizan.bulldm.BuildConfig
+import com.mizan.bulldm.R
+import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.withTabularNumerals
+
+private data class LibraryLicense(
+    val name: String,
+    val license: String,
+)
+
+private val Phase0Libraries = listOf(
+    LibraryLicense("AndroidX Activity Compose", "Apache-2.0"),
+    LibraryLicense("AndroidX Compose BOM & UI", "Apache-2.0"),
+    LibraryLicense("AndroidX Compose Material 3", "Apache-2.0"),
+    LibraryLicense("AndroidX Compose Material 3 Adaptive", "Apache-2.0"),
+    LibraryLicense("AndroidX Core KTX", "Apache-2.0"),
+    LibraryLicense("AndroidX Core SplashScreen", "Apache-2.0"),
+    LibraryLicense("AndroidX Graphics Shapes", "Apache-2.0"),
+    LibraryLicense("AndroidX Hilt Lifecycle ViewModel Compose", "Apache-2.0"),
+    LibraryLicense("AndroidX Lifecycle", "Apache-2.0"),
+    LibraryLicense("AndroidX Navigation Compose", "Apache-2.0"),
+    LibraryLicense("Dagger Hilt", "Apache-2.0"),
+    LibraryLicense("Kotlin Coroutines", "Apache-2.0"),
+    LibraryLicense("Kotlinx Serialization", "Apache-2.0"),
+    LibraryLicense("Plus Jakarta Sans & IBM Plex Sans", "SIL OFL 1.1"),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AboutScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.about_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_navigate_up),
+                        )
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = Dimens.MaxContentWidth)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Dimens.Space16, vertical = Dimens.Space16),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(Dimens.Space24),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.about_app_name),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.about_version,
+                                BuildConfig.VERSION_NAME,
+                                BuildConfig.VERSION_CODE,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(Dimens.Space4))
+                        Text(
+                            text = stringResource(R.string.about_made_by),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.about_libraries_header),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Dimens.Space8),
+                )
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Phase0Libraries.forEachIndexed { index, item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        horizontal = Dimens.Space16,
+                                        vertical = Dimens.Space12,
+                                    ),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = item.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = Dimens.Space12),
+                                )
+                                Text(
+                                    text = item.license,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (index < Phase0Libraries.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    modifier = Modifier.padding(horizontal = Dimens.Space16),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

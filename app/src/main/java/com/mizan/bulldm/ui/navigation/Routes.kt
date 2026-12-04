@@ -1,0 +1,15 @@
+package com.mizan.bulldm.ui.navigation
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object DownloadsRoute
+
+@Serializable
+data class DetailsRoute(val id: String)
+
+@Serializable
+data object SettingsRoute
+
+@Serializable
+data object AboutRoute
