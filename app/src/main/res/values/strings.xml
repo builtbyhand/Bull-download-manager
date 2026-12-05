@@ -188,6 +188,23 @@
     <string name="settings_save_location_choose">Choose folder…</string>
     <string name="settings_section_links">Links</string>
     <string name="settings_detect_copied_links_title">Detect copied links</string>
+    <string name="settings_section_torrents">Torrents</string>
+    <string name="settings_upload_limit_title">Upload limit</string>
+    <string name="settings_show_ip_warning_title">Show IP warning again</string>
+    <string name="settings_show_ip_warning_done">IP warning will be shown on next torrent</string>
+
+    <string name="torrent_ip_warning_message">Other people in the torrent can see your IP address. Only download files you have the right to.</string>
+    <string name="torrent_ip_warning_dont_show">Don\'t show again</string>
+    <string name="add_choose_torrent_file">Choose .torrent file</string>
+    <string name="torrent_select_all">Select all</string>
+    <string name="torrent_select_none">Select none</string>
+    <string name="torrent_files_selected">%1$d of %2$d files selected</string>
+    <string name="torrent_fetching_info">Fetching torrent info…</string>
+    <string name="error_torrent_metadata_timeout">Couldn\'t find anyone sharing this torrent</string>
+    <string name="error_torrent_invalid_file">Couldn\'t read the torrent file</string>
+    <string name="details_peers_seeds">Peers / Seeds</string>
+    <string name="details_peers_seeds_value">%1$d peers · %2$d seeds</string>
+    <string name="details_torrent_files">Files</string>
 
     <string name="add_save_to_label">Save to</string>
     <string name="snackbar_copied_link_prompt">Download the copied link?</string>

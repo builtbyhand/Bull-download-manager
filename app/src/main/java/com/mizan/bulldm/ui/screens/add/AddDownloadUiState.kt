@@ -4,6 +4,7 @@ import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.network.ProbeResult
 import com.mizan.bulldm.core.util.Hashing
+import com.mizan.bulldm.engine.torrent.TorrentFileEntry
 
 sealed interface ProbeUiState {
     data object Idle : ProbeUiState
@@ -29,14 +30,31 @@ data class AddDownloadUiState(
     val checksumValue: String = "",
     val treeUri: String? = null,
     val saveToName: String? = null,
+    val isTorrent: Boolean = false,
+    val torrentInfoHash: String? = null,
+    val torrentFiles: List<TorrentFileEntry> = emptyList(),
+    val selectedFileIndices: Set<Int> = emptySet(),
+    val showIpWarningDialog: Boolean = false,
 ) {
     val isChecksumValid: Boolean
         get() = Hashing.isValidHex(checksumValue, checksumType)
 
+    val selectedTorrentBytes: Long
+        get() = torrentFiles.filter { it.index in selectedFileIndices }.sumOf { it.size }
+
     val canDownload: Boolean
-        get() = probeState is ProbeUiState.Success &&
-            fileName.isNotBlank() &&
-            (!isDuplicate || duplicateConfirmed) &&
-            isChecksumValid &&
-            !isSubmitting
+        get() = if (isTorrent) {
+            val selectionOk = if (torrentFiles.isNotEmpty()) {
+                selectedFileIndices.isNotEmpty() && fileName.isNotBlank()
+            } else {
+                url.startsWith("magnet:", ignoreCase = true) && torrentInfoHash != null
+            }
+            selectionOk && (!isDuplicate || duplicateConfirmed) && !isSubmitting
+        } else {
+            probeState is ProbeUiState.Success &&
+                fileName.isNotBlank() &&
+                (!isDuplicate || duplicateConfirmed) &&
+                isChecksumValid &&
+                !isSubmitting
+        }
 }

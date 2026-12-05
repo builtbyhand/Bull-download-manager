@@ -4,7 +4,7 @@ import android.content.Intent
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object IncomingLinkParser {
-    private val urlRegex = Regex("https?://[^\\s<>\"']+", RegexOption.IGNORE_CASE)
+    private val urlRegex = Regex("(https?://|magnet:\\?)[^\\s<>\"']+", RegexOption.IGNORE_CASE)
 
     fun extractFromIntent(intent: Intent?): String? {
         if (intent == null) return null
@@ -18,6 +18,15 @@ object IncomingLinkParser {
             }
             Intent.ACTION_VIEW -> {
                 val dataString = intent.dataString ?: return null
+                if (dataString.startsWith("magnet:", ignoreCase = true)) {
+                    return dataString
+                }
+                val scheme = intent.data?.scheme?.lowercase()
+                if ((scheme == "content" || scheme == "file") &&
+                    (intent.type == "application/x-bittorrent" || dataString.endsWith(".torrent", ignoreCase = true))
+                ) {
+                    return dataString
+                }
                 val parsed = dataString.toHttpUrlOrNull() ?: return null
                 if (parsed.scheme == "http" || parsed.scheme == "https") {
                     parsed.toString()
@@ -33,6 +42,9 @@ object IncomingLinkParser {
         if (text.isNullOrBlank()) return null
         val match = urlRegex.find(text) ?: return null
         val candidate = match.value.trimEnd('.', ',', ';', ':', ')', ']', '!')
+        if (candidate.startsWith("magnet:", ignoreCase = true)) {
+            return candidate
+        }
         val parsed = candidate.toHttpUrlOrNull() ?: return null
         return if ((parsed.scheme == "http" || parsed.scheme == "https") && parsed.host.isNotBlank()) {
             parsed.toString()

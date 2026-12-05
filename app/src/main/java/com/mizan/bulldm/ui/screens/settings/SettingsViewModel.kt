@@ -35,6 +35,7 @@ class SettingsViewModel @Inject constructor(
                 resumeOnAppOpen = settings.resumeOnAppOpen,
                 saveLocationName = locationName,
                 detectCopiedLinks = settings.detectCopiedLinks,
+                torrentUploadLimitBytesPerSec = settings.torrentUploadLimitBytesPerSec,
                 themeMode = settings.themeMode,
                 dynamicColor = settings.dynamicColor,
             )
@@ -71,6 +72,14 @@ class SettingsViewModel @Inject constructor(
 
     fun onDetectCopiedLinksChanged(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setDetectCopiedLinks(enabled) }
+    }
+
+    fun onTorrentUploadLimitChanged(limitBytesPerSec: Long) {
+        viewModelScope.launch { settingsRepository.setTorrentUploadLimitBytesPerSec(limitBytesPerSec) }
+    }
+
+    fun onShowIpWarningAgain() {
+        viewModelScope.launch { settingsRepository.setShowTorrentIpWarning(true) }
     }
 
     fun onThemeModeSelected(mode: ThemeMode) {

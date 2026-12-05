@@ -6,6 +6,7 @@ import com.mizan.bulldm.core.database.BullDatabase
 import com.mizan.bulldm.core.database.DownloadDao
 import com.mizan.bulldm.core.database.Migrations
 import com.mizan.bulldm.core.database.SegmentDao
+import com.mizan.bulldm.core.database.TorrentResumeDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -35,4 +36,7 @@ object DatabaseModule {
 
     @Provides
     fun provideSegmentDao(database: BullDatabase): SegmentDao = database.segmentDao()
+
+    @Provides
+    fun provideTorrentResumeDao(database: BullDatabase): TorrentResumeDao = database.torrentResumeDao()
 }

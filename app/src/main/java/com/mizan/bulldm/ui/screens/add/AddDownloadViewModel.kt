@@ -1,15 +1,22 @@
 package com.mizan.bulldm.ui.screens.add
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mizan.bulldm.R
 import com.mizan.bulldm.core.datastore.SettingsRepository
+import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.network.ProbeOutcome
 import com.mizan.bulldm.core.network.UrlProbe
 import com.mizan.bulldm.core.storage.CategoryResolver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
+import com.mizan.bulldm.di.IoDispatcher
+import com.mizan.bulldm.engine.torrent.TorrentEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -21,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -32,10 +40,13 @@ sealed interface AddDownloadEvent {
 @OptIn(FlowPreview::class)
 @HiltViewModel
 class AddDownloadViewModel @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val urlProbe: UrlProbe,
+    private val torrentEngine: TorrentEngine,
     private val downloadController: DownloadController,
     private val settingsRepository: SettingsRepository,
     private val storageManager: StorageManager,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AddDownloadUiState())
     val uiState: StateFlow<AddDownloadUiState> = _uiState.asStateFlow()
@@ -183,10 +194,103 @@ class AddDownloadViewModel @Inject constructor(
         }
     }
 
+    fun onToggleTorrentFile(index: Int) {
+        _uiState.update { state ->
+            val updated = state.selectedFileIndices.toMutableSet()
+            if (!updated.add(index)) {
+                updated.remove(index)
+            }
+            state.copy(selectedFileIndices = updated)
+        }
+    }
+
+    fun onSelectAllTorrentFiles() {
+        _uiState.update { state ->
+            state.copy(selectedFileIndices = state.torrentFiles.map { it.index }.toSet())
+        }
+    }
+
+    fun onSelectNoTorrentFiles() {
+        _uiState.update { state ->
+            state.copy(selectedFileIndices = emptySet())
+        }
+    }
+
+    fun onTorrentUriSelected(uriString: String) {
+        probeJob?.cancel()
+        probeJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    url = uriString,
+                    probeState = ProbeUiState.Loading,
+                    isDuplicate = false,
+                    duplicateConfirmed = false,
+                )
+            }
+            urlInputFlow.value = uriString
+            val duplicate = downloadController.findDuplicateByUrl(uriString)
+            val parsed = withContext(ioDispatcher) {
+                torrentEngine.parseTorrentUri(uriString)
+            }
+            if (parsed != null) {
+                _uiState.update {
+                    it.copy(
+                        isTorrent = true,
+                        torrentInfoHash = parsed.infoHash,
+                        fileName = parsed.name,
+                        category = Category.TORRENT,
+                        torrentFiles = parsed.files,
+                        selectedFileIndices = parsed.files.map { f -> f.index }.toSet(),
+                        probeState = ProbeUiState.Idle,
+                        isDuplicate = duplicate != null,
+                        duplicateConfirmed = false,
+                    )
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isTorrent = false,
+                        torrentInfoHash = null,
+                        torrentFiles = emptyList(),
+                        selectedFileIndices = emptySet(),
+                        probeState = ProbeUiState.Error(context.getString(R.string.error_torrent_invalid_file)),
+                    )
+                }
+            }
+        }
+    }
+
+    fun onConfirmIpWarning(dontShowAgain: Boolean) {
+        viewModelScope.launch {
+            if (dontShowAgain) {
+                settingsRepository.setShowTorrentIpWarning(false)
+            }
+            _uiState.update { it.copy(showIpWarningDialog = false) }
+            startTorrentDownload(_uiState.value)
+        }
+    }
+
+    fun onDismissIpWarning() {
+        _uiState.update { it.copy(showIpWarningDialog = false) }
+    }
+
     fun onDownloadClick() {
         val state = _uiState.value
-        val probe = (state.probeState as? ProbeUiState.Success)?.result ?: return
         if (!state.canDownload) return
+
+        if (state.isTorrent) {
+            viewModelScope.launch {
+                val settings = settingsRepository.getSettings()
+                if (settings.showTorrentIpWarning) {
+                    _uiState.update { it.copy(showIpWarningDialog = true) }
+                } else {
+                    startTorrentDownload(state)
+                }
+            }
+            return
+        }
+
+        val probe = (state.probeState as? ProbeUiState.Success)?.result ?: return
 
         val headersMap = buildHeadersMap(state)
         val headersJson = if (headersMap.isEmpty()) "{}" else Json.encodeToString(headersMap)
@@ -216,10 +320,73 @@ class AddDownloadViewModel @Inject constructor(
         }
     }
 
+    private suspend fun startTorrentDownload(state: AddDownloadUiState) {
+        _uiState.update { it.copy(isSubmitting = true) }
+        val total = if (state.torrentFiles.isNotEmpty()) state.selectedTorrentBytes else -1L
+        downloadController.addTorrentDownload(
+            url = state.url,
+            desiredName = state.fileName.trim().ifBlank { "torrent" },
+            totalBytes = total,
+            infoHash = state.torrentInfoHash,
+            selectedFileIndices = state.selectedFileIndices.sorted(),
+            treeUri = state.treeUri,
+        )
+        onReset()
+        _events.send(AddDownloadEvent.Dismiss)
+    }
+
     private fun runProbe(rawUrl: String) {
+        if (rawUrl.startsWith("content://", ignoreCase = true) ||
+            rawUrl.startsWith("file://", ignoreCase = true)
+        ) {
+            onTorrentUriSelected(rawUrl)
+            return
+        }
+        if (rawUrl.startsWith("magnet:", ignoreCase = true)) {
+            probeJob?.cancel()
+            probeJob = viewModelScope.launch {
+                val duplicate = downloadController.findDuplicateByUrl(rawUrl)
+                val magnet = torrentEngine.parseMagnetBasic(rawUrl)
+                if (magnet != null) {
+                    _uiState.update {
+                        it.copy(
+                            isTorrent = true,
+                            torrentInfoHash = magnet.infoHash,
+                            fileName = magnet.displayName ?: "torrent",
+                            category = Category.TORRENT,
+                            torrentFiles = emptyList(),
+                            selectedFileIndices = emptySet(),
+                            probeState = ProbeUiState.Idle,
+                            isDuplicate = duplicate != null,
+                            duplicateConfirmed = false,
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isTorrent = false,
+                            torrentInfoHash = null,
+                            torrentFiles = emptyList(),
+                            selectedFileIndices = emptySet(),
+                            probeState = ProbeUiState.Error(context.getString(R.string.error_invalid_url)),
+                        )
+                    }
+                }
+            }
+            return
+        }
+
         probeJob?.cancel()
         probeJob = viewModelScope.launch {
-            _uiState.update { it.copy(probeState = ProbeUiState.Loading) }
+            _uiState.update {
+                it.copy(
+                    isTorrent = false,
+                    torrentInfoHash = null,
+                    torrentFiles = emptyList(),
+                    selectedFileIndices = emptySet(),
+                    probeState = ProbeUiState.Loading,
+                )
+            }
             val duplicate = downloadController.findDuplicateByUrl(rawUrl)
             val headers = buildHeadersMap(_uiState.value)
             when (val outcome = urlProbe.probe(rawUrl, headers)) {

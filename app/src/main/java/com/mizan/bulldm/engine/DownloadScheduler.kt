@@ -4,13 +4,17 @@ import android.content.Context
 import com.mizan.bulldm.R
 import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.DownloadStatus
+import com.mizan.bulldm.core.model.DownloadType
 import com.mizan.bulldm.core.model.LiveProgress
+import com.mizan.bulldm.core.model.TorrentFileProgress
 import com.mizan.bulldm.core.network.ConnectivityObserver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadRepository
 import com.mizan.bulldm.di.IoDispatcher
 import com.mizan.bulldm.engine.http.DownloadOutcome
 import com.mizan.bulldm.engine.http.HttpDownloader
+import com.mizan.bulldm.engine.torrent.TorrentEngine
+import com.mizan.bulldm.engine.torrent.TorrentSessionHolder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -44,6 +48,10 @@ private class ActiveDownloadState(
     val totalBytes: AtomicLong,
     @Volatile var segmentFractions: List<Float>,
     val isTransferring: AtomicBoolean = AtomicBoolean(false),
+    @Volatile var directSpeedBytesPerSec: Long? = null,
+    @Volatile var torrentPeers: Int = 0,
+    @Volatile var torrentSeeds: Int = 0,
+    @Volatile var torrentFiles: List<TorrentFileProgress> = emptyList(),
 )
 
 @Singleton
@@ -52,6 +60,8 @@ class DownloadScheduler @Inject constructor(
     private val repository: DownloadRepository,
     private val settingsRepository: SettingsRepository,
     private val httpDownloader: HttpDownloader,
+    private val torrentEngine: TorrentEngine,
+    private val torrentSessionHolder: TorrentSessionHolder,
     private val storageManager: StorageManager,
     private val connectivityObserver: ConnectivityObserver,
     private val speedLimiter: SpeedLimiter,
@@ -83,6 +93,10 @@ class DownloadScheduler @Inject constructor(
         scope.launch {
             settingsRepository.settingsFlow.collect { settings ->
                 speedLimiter.setLimitBytesPerSec(settings.speedLimitBytesPerSec)
+                torrentSessionHolder.updateLimits(
+                    downloadLimitBytesPerSec = settings.speedLimitBytesPerSec,
+                    uploadLimitBytesPerSec = settings.torrentUploadLimitBytesPerSec,
+                )
                 val oldWifiOnly = wifiOnlySetting
                 wifiOnlySetting = settings.wifiOnly
                 maxSimultaneousSetting = settings.simultaneousDownloads.coerceIn(1, 5)
@@ -202,6 +216,9 @@ class DownloadScheduler @Inject constructor(
             val task = repository.getById(downloadId)
             if (task != null) {
                 storageManager.deleteOutput(task.destinationType, task.destinationUri)
+                if (task.type == DownloadType.TORRENT) {
+                    storageManager.deleteTorrentStagingDir(task.infoHash)
+                }
                 repository.deleteById(downloadId)
             }
         }
@@ -278,29 +295,50 @@ class DownloadScheduler @Inject constructor(
 
     private suspend fun runDownload(downloadId: String, state: ActiveDownloadState) {
         val task = repository.getById(downloadId) ?: return
-        repository.updateStatus(downloadId, DownloadStatus.DOWNLOADING)
+        if (task.type != DownloadType.TORRENT) {
+            repository.updateStatus(downloadId, DownloadStatus.DOWNLOADING)
+        }
 
         val outcome = try {
-            httpDownloader.download(
-                initialTask = task,
-                wifiOnly = { wifiOnlySetting },
-                speedMeter = state.speedMeter,
-                onProgress = { downloaded, total, fractions ->
-                    val current = activeDownloads[downloadId]
-                    if (current != null) {
-                        current.downloadedBytes.set(downloaded)
-                        current.totalBytes.set(total)
-                        current.segmentFractions = fractions
-                    }
-                },
-                onTransferringChanged = { transferring ->
-                    val current = activeDownloads[downloadId]
-                    if (current != null) {
-                        current.isTransferring.set(transferring)
-                        updateTransferringFlag()
-                    }
-                },
-            )
+            if (task.type == DownloadType.TORRENT) {
+                state.isTransferring.set(true)
+                updateTransferringFlag()
+                torrentEngine.download(
+                    task = task,
+                    onProgress = { downloaded, total, speed, peers, seeds, files ->
+                        val current = activeDownloads[downloadId]
+                        if (current != null) {
+                            current.downloadedBytes.set(downloaded)
+                            current.totalBytes.set(total)
+                            current.directSpeedBytesPerSec = speed
+                            current.torrentPeers = peers
+                            current.torrentSeeds = seeds
+                            current.torrentFiles = files
+                        }
+                    },
+                )
+            } else {
+                httpDownloader.download(
+                    initialTask = task,
+                    wifiOnly = { wifiOnlySetting },
+                    speedMeter = state.speedMeter,
+                    onProgress = { downloaded, total, fractions ->
+                        val current = activeDownloads[downloadId]
+                        if (current != null) {
+                            current.downloadedBytes.set(downloaded)
+                            current.totalBytes.set(total)
+                            current.segmentFractions = fractions
+                        }
+                    },
+                    onTransferringChanged = { transferring ->
+                        val current = activeDownloads[downloadId]
+                        if (current != null) {
+                            current.isTransferring.set(transferring)
+                            updateTransferringFlag()
+                        }
+                    },
+                )
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -365,7 +403,7 @@ class DownloadScheduler @Inject constructor(
                 activeDownloads.forEach { (id, state) ->
                     val downloaded = state.downloadedBytes.get()
                     val total = state.totalBytes.get()
-                    val speed = state.speedMeter.sampleAndGetSpeed()
+                    val speed = state.directSpeedBytesPerSec ?: state.speedMeter.sampleAndGetSpeed()
                     val eta = if (total > 0L && speed >= 1024L) {
                         ((total - downloaded).coerceAtLeast(0L)) / speed
                     } else {
@@ -382,6 +420,9 @@ class DownloadScheduler @Inject constructor(
                         speedBytesPerSec = speed,
                         etaSeconds = eta,
                         segmentProgress = fractions,
+                        peers = state.torrentPeers,
+                        seeds = state.torrentSeeds,
+                        torrentFiles = state.torrentFiles,
                     )
                 }
                 _liveProgress.value = snapshot

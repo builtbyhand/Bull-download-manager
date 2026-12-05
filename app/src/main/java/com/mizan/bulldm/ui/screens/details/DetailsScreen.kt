@@ -45,6 +45,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -73,6 +74,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,6 +84,7 @@ import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.model.DestinationType
 import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
+import com.mizan.bulldm.core.model.DownloadType
 import com.mizan.bulldm.core.model.Segment
 import com.mizan.bulldm.core.util.Formatters
 import com.mizan.bulldm.ui.components.AnimatedDownloadProgressBar
@@ -418,28 +421,100 @@ fun DetailsScreenContent(
                     }
                 }
 
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(Dimens.Space16),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+                if (task.type == DownloadType.TORRENT) {
+                    val torrentFiles = uiState.liveProgress?.torrentFiles.orEmpty()
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(
-                            text = stringResource(R.string.details_segments_label),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        SegmentMapBar(
-                            segments = uiState.segments,
-                            liveSegmentProgress = uiState.liveProgress?.segmentProgress,
-                            downloadedBytes = uiState.downloadedBytes,
-                            totalBytes = uiState.totalBytes,
-                            accentColor = statusColor,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        )
+                        Column(
+                            modifier = Modifier.padding(Dimens.Space16),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+                        ) {
+                            DetailInfoRow(
+                                label = stringResource(R.string.details_peers_seeds),
+                                value = stringResource(
+                                    R.string.details_peers_seeds_value,
+                                    uiState.liveProgress?.peers ?: 0,
+                                    uiState.liveProgress?.seeds ?: 0,
+                                ),
+                            )
+                            if (torrentFiles.isNotEmpty()) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Text(
+                                    text = stringResource(R.string.details_torrent_files),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                torrentFiles.forEach { file ->
+                                    val fraction = if (file.size > 0L) {
+                                        (file.downloadedBytes.toFloat() / file.size.toFloat()).coerceIn(0f, 1f)
+                                    } else {
+                                        0f
+                                    }
+                                    val animatedFraction by animateFloatAsState(
+                                        targetValue = fraction,
+                                        animationSpec = BullMotion.defaultSpring(),
+                                        label = "torrentFileProgress",
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = file.path,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.MiddleEllipsis,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(end = Dimens.Space8),
+                                            )
+                                            Text(
+                                                text = "${Formatters.formatBytes(file.downloadedBytes)} / ${Formatters.formatBytes(file.size)}",
+                                                style = MaterialTheme.typography.labelSmall.withTabularNumerals(),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        LinearProgressIndicator(
+                                            progress = { animatedFraction },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = statusColor,
+                                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(Dimens.Space16),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.details_segments_label),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            SegmentMapBar(
+                                segments = uiState.segments,
+                                liveSegmentProgress = uiState.liveProgress?.segmentProgress,
+                                downloadedBytes = uiState.downloadedBytes,
+                                totalBytes = uiState.totalBytes,
+                                accentColor = statusColor,
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            )
+                        }
                     }
                 }
 

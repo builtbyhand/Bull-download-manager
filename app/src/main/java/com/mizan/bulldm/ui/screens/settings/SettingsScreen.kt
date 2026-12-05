@@ -35,6 +35,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +62,7 @@ import com.mizan.bulldm.core.model.ThemeMode
 import com.mizan.bulldm.core.util.Formatters
 import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.withTabularNumerals
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val SpeedLimitOptionsBytesPerSec = listOf(
@@ -69,6 +73,14 @@ private val SpeedLimitOptionsBytesPerSec = listOf(
     2L * 1024L * 1024L,
     5L * 1024L * 1024L,
     10L * 1024L * 1024L,
+)
+
+private val TorrentUploadLimitOptionsBytesPerSec = listOf(
+    0L,
+    50L * 1024L,
+    100L * 1024L,
+    500L * 1024L,
+    1024L * 1024L,
 )
 
 @Composable
@@ -105,6 +117,8 @@ fun SettingsScreen(
         onResetSaveLocation = { viewModel.onSaveTreeUriChanged(null) },
         onChooseSaveLocation = { folderPickerLauncher.launch(null) },
         onDetectCopiedLinksChanged = viewModel::onDetectCopiedLinksChanged,
+        onTorrentUploadLimitChanged = viewModel::onTorrentUploadLimitChanged,
+        onShowIpWarningAgain = viewModel::onShowIpWarningAgain,
         onOpenNotifications = {
             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -131,6 +145,8 @@ fun SettingsScreenContent(
     onResetSaveLocation: () -> Unit,
     onChooseSaveLocation: () -> Unit,
     onDetectCopiedLinksChanged: (Boolean) -> Unit,
+    onTorrentUploadLimitChanged: (Long) -> Unit,
+    onShowIpWarningAgain: () -> Unit,
     onOpenNotifications: () -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onDynamicColorChanged: (Boolean) -> Unit,
@@ -140,12 +156,17 @@ fun SettingsScreenContent(
     var showSimultaneousDialog by rememberSaveable { mutableStateOf(false) }
     var showConnectionsDialog by rememberSaveable { mutableStateOf(false) }
     var showSpeedLimitDialog by rememberSaveable { mutableStateOf(false) }
+    var showUploadLimitDialog by rememberSaveable { mutableStateOf(false) }
     var showSaveLocationDialog by rememberSaveable { mutableStateOf(false) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val ipWarningResetMessage = stringResource(R.string.settings_show_ip_warning_done)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
@@ -321,6 +342,57 @@ fun SettingsScreenContent(
                         Switch(
                             checked = uiState.detectCopiedLinks,
                             onCheckedChange = onDetectCopiedLinksChanged,
+                        )
+                    },
+                )
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
+                )
+
+                SectionHeader(title = stringResource(R.string.settings_section_torrents))
+
+                val uploadLimitText = if (uiState.torrentUploadLimitBytesPerSec <= 0L) {
+                    stringResource(R.string.settings_speed_unlimited)
+                } else {
+                    Formatters.formatSpeed(uiState.torrentUploadLimitBytesPerSec)
+                }
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { showUploadLimitDialog = true },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_upload_limit_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = uploadLimitText,
+                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable {
+                            onShowIpWarningAgain()
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar(ipWarningResetMessage)
+                            }
+                        },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_show_ip_warning_title),
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     },
                 )
@@ -572,6 +644,52 @@ fun SettingsScreenContent(
             },
             confirmButton = {
                 TextButton(onClick = { showSpeedLimitDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showUploadLimitDialog) {
+        AlertDialog(
+            onDismissRequest = { showUploadLimitDialog = false },
+            title = { Text(stringResource(R.string.settings_upload_limit_title)) },
+            text = {
+                Column {
+                    TorrentUploadLimitOptionsBytesPerSec.forEach { limit ->
+                        val label = if (limit <= 0L) {
+                            stringResource(R.string.settings_speed_unlimited)
+                        } else {
+                            Formatters.formatSpeed(limit)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .clickable {
+                                    onTorrentUploadLimitChanged(limit)
+                                    showUploadLimitDialog = false
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = uiState.torrentUploadLimitBytesPerSec == limit,
+                                onClick = {
+                                    onTorrentUploadLimitChanged(limit)
+                                    showUploadLimitDialog = false
+                                },
+                            )
+                            Spacer(modifier = Modifier.width(Dimens.Space8))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyLarge.withTabularNumerals(),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showUploadLimitDialog = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },

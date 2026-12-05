@@ -199,9 +199,48 @@ class StorageManager @Inject constructor(
         treeUri: String? = null,
     ): PreparedDestination {
         return when (destinationType) {
-            DestinationType.MEDIASTORE -> prepareMediaStore(fileName, mimeType)
-            DestinationType.LEGACY_FILE -> prepareLegacyFile(fileName)
-            DestinationType.SAF_TREE -> prepareSafTree(fileName, mimeType, treeUri)
+            DestinationType.MEDIASTORE -> prepareMediaStore(PUBLIC_RELATIVE_PATH, fileName, mimeType)
+            DestinationType.LEGACY_FILE -> prepareLegacyFile(null, fileName)
+            DestinationType.SAF_TREE -> prepareSafTree(emptyList(), fileName, mimeType, treeUri)
+        }
+    }
+
+    fun prepareDestinationInSubfolder(
+        subfolderSegments: List<String>,
+        fileName: String,
+        mimeType: String?,
+        destinationType: DestinationType = defaultDestinationType(),
+        treeUri: String? = null,
+    ): PreparedDestination {
+        val cleanSegments = subfolderSegments
+            .map { FileNameResolver.sanitize(it).trim() }
+            .filter { it.isNotEmpty() && it != "." && it != ".." }
+        return when (destinationType) {
+            DestinationType.MEDIASTORE -> {
+                val relPath = if (cleanSegments.isEmpty()) {
+                    PUBLIC_RELATIVE_PATH
+                } else {
+                    PUBLIC_RELATIVE_PATH + cleanSegments.joinToString("/") + "/"
+                }
+                prepareMediaStore(relPath, fileName, mimeType)
+            }
+            DestinationType.LEGACY_FILE -> prepareLegacyFile(cleanSegments, fileName)
+            DestinationType.SAF_TREE -> prepareSafTree(cleanSegments, fileName, mimeType, treeUri)
+        }
+    }
+
+    fun torrentStagingDir(infoHash: String): File {
+        val root = File(context.getExternalFilesDir(null), "torrents")
+        return File(root, infoHash.lowercase()).apply { mkdirs() }
+    }
+
+    fun deleteTorrentStagingDir(infoHash: String?) {
+        if (infoHash.isNullOrBlank()) return
+        runCatching {
+            val dir = File(File(context.getExternalFilesDir(null), "torrents"), infoHash.lowercase())
+            if (dir.exists()) {
+                dir.deleteRecursively()
+            }
         }
     }
 
@@ -293,6 +332,7 @@ class StorageManager @Inject constructor(
     }
 
     private fun prepareSafTree(
+        subfolderSegments: List<String>,
         fileName: String,
         mimeType: String?,
         treeUri: String?,
@@ -302,8 +342,18 @@ class StorageManager @Inject constructor(
         }
         val parsedTree = Uri.parse(treeUri!!)
         val createdUri = try {
-            val docId = DocumentsContract.getTreeDocumentId(parsedTree)
-            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(parsedTree, docId)
+            var parentDocId = DocumentsContract.getTreeDocumentId(parsedTree)
+            var parentDocUri = DocumentsContract.buildDocumentUriUsingTree(parsedTree, parentDocId)
+            for (segment in subfolderSegments) {
+                val existingChildUri = findChildDocument(parsedTree, parentDocId, segment)
+                parentDocUri = existingChildUri ?: DocumentsContract.createDocument(
+                    context.contentResolver,
+                    parentDocUri,
+                    DocumentsContract.Document.MIME_TYPE_DIR,
+                    segment,
+                ) ?: throw SafAccessException(safInaccessibleMessage())
+                parentDocId = DocumentsContract.getDocumentId(parentDocUri)
+            }
             DocumentsContract.createDocument(
                 context.contentResolver,
                 parentDocUri,
@@ -340,14 +390,44 @@ class StorageManager @Inject constructor(
         )
     }
 
-    private fun prepareMediaStore(fileName: String, mimeType: String?): PreparedDestination {
+    private fun findChildDocument(treeUri: Uri, parentDocId: String, displayName: String): Uri? {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+        context.contentResolver.query(
+            childrenUri,
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            ),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            val idIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            if (idIdx >= 0 && nameIdx >= 0) {
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIdx) == displayName) {
+                        val childId = cursor.getString(idIdx)
+                        return DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    private fun prepareMediaStore(
+        relativePath: String,
+        fileName: String,
+        mimeType: String?,
+    ): PreparedDestination {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return prepareLegacyFile(fileName)
+            return prepareLegacyFile(null, fileName)
         }
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, fileName)
             put(MediaStore.Downloads.MIME_TYPE, mimeType ?: "application/octet-stream")
-            put(MediaStore.Downloads.RELATIVE_PATH, PUBLIC_RELATIVE_PATH)
+            put(MediaStore.Downloads.RELATIVE_PATH, relativePath)
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -377,8 +457,13 @@ class StorageManager @Inject constructor(
         )
     }
 
-    private fun prepareLegacyFile(fileName: String): PreparedDestination {
-        val dir = legacyFolder()
+    private fun prepareLegacyFile(subfolderSegments: List<String>?, fileName: String): PreparedDestination {
+        var dir = legacyFolder()
+        if (!subfolderSegments.isNullOrEmpty()) {
+            for (segment in subfolderSegments) {
+                dir = File(dir, segment)
+            }
+        }
         if (!dir.exists()) {
             dir.mkdirs()
         }

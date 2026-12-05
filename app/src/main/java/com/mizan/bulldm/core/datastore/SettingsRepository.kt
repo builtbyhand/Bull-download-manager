@@ -132,4 +132,16 @@ class SettingsRepository @Inject constructor(
             prefs[Keys.DETECT_COPIED_LINKS] = enabled
         }
     }
+
+    suspend fun setTorrentUploadLimitBytesPerSec(limit: Long) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.TORRENT_UPLOAD_LIMIT_BYTES_PER_SEC] = limit.coerceAtLeast(0L)
+        }
+    }
+
+    suspend fun setShowTorrentIpWarning(show: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SHOW_TORRENT_IP_WARNING] = show
+        }
+    }
 }

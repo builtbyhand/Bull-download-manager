@@ -38,6 +38,8 @@ data class DownloadEntity(
     val queueOrder: Long,
     val createdAt: Long,
     val completedAt: Long?,
+    val infoHash: String? = null,
+    val selectedFilesJson: String? = null,
 )
 
 fun DownloadEntity.toDomain(): DownloadTask = DownloadTask(
@@ -66,6 +68,8 @@ fun DownloadEntity.toDomain(): DownloadTask = DownloadTask(
     queueOrder = queueOrder,
     createdAt = createdAt,
     completedAt = completedAt,
+    infoHash = infoHash,
+    selectedFilesJson = selectedFilesJson,
 )
 
 fun DownloadTask.toEntity(): DownloadEntity = DownloadEntity(
@@ -94,4 +98,6 @@ fun DownloadTask.toEntity(): DownloadEntity = DownloadEntity(
     queueOrder = queueOrder,
     createdAt = createdAt,
     completedAt = completedAt,
+    infoHash = infoHash,
+    selectedFilesJson = selectedFilesJson,
 )

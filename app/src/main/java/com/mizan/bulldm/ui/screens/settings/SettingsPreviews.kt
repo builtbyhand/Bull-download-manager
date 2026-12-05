@@ -23,6 +23,8 @@ private fun SettingsScreenPreview() {
             onResetSaveLocation = {},
             onChooseSaveLocation = {},
             onDetectCopiedLinksChanged = {},
+            onTorrentUploadLimitChanged = {},
+            onShowIpWarningAgain = {},
             onOpenNotifications = {},
             onThemeModeSelected = {},
             onDynamicColorChanged = {},

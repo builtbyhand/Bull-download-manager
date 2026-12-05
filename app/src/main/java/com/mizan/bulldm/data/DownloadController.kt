@@ -26,6 +26,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -116,6 +118,65 @@ class DownloadController @Inject constructor(
         return id
     }
 
+    suspend fun addTorrentDownload(
+        url: String,
+        desiredName: String,
+        totalBytes: Long,
+        infoHash: String?,
+        selectedFileIndices: List<Int>,
+        treeUri: String? = null,
+    ): String {
+        val settings = settingsRepository.getSettings()
+        val effectiveTreeUri = treeUri ?: settings.saveTreeUri
+        val destinationType = if (!effectiveTreeUri.isNullOrBlank()) {
+            DestinationType.SAF_TREE
+        } else {
+            storageManager.defaultDestinationType()
+        }
+        val cleanName = FileNameResolver.sanitize(desiredName).ifBlank { "torrent" }
+        val now = System.currentTimeMillis()
+        val id = UUID.randomUUID().toString()
+
+        val task = DownloadTask(
+            id = id,
+            type = DownloadType.TORRENT,
+            url = url.trim(),
+            finalUrl = null,
+            fileName = cleanName,
+            mimeType = "application/x-bittorrent",
+            category = Category.TORRENT,
+            totalBytes = totalBytes,
+            downloadedBytes = 0L,
+            status = DownloadStatus.QUEUED,
+            errorMessage = null,
+            supportsRanges = true,
+            etag = null,
+            lastModified = null,
+            connections = 1,
+            headersJson = "{}",
+            destinationType = destinationType,
+            destinationUri = null,
+            treeUri = effectiveTreeUri,
+            checksumType = ChecksumType.NONE,
+            checksumExpected = null,
+            checksumResult = ChecksumResult.NOT_CHECKED,
+            queueOrder = repository.nextQueueOrder(),
+            createdAt = now,
+            completedAt = null,
+            infoHash = infoHash,
+            selectedFilesJson = if (selectedFileIndices.isNotEmpty()) {
+                Json.encodeToString(selectedFileIndices)
+            } else {
+                null
+            },
+        )
+
+        repository.insert(task)
+        startDownloadService()
+        scheduler.kick()
+        return id
+    }
+
     fun pause(downloadId: String) {
         scope.launch {
             scheduler.pause(downloadId)
@@ -198,6 +259,9 @@ class DownloadController @Inject constructor(
             }
             if (deleteFile && task != null) {
                 storageManager.deleteOutput(task.destinationType, task.destinationUri)
+            }
+            if (task?.type == DownloadType.TORRENT) {
+                storageManager.deleteTorrentStagingDir(task.infoHash)
             }
             repository.deleteById(downloadId)
         }

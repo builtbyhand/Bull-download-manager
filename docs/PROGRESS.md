@@ -461,3 +461,83 @@ Implemented incoming link intake, clipboard link detection, and custom SAF folde
 
 ### Spec concerns
 - None.
+
+
+## Phase 5 — BitTorrent and magnet links
+
+### Summary
+Implemented BitTorrent and magnet link support, bumping `versionName` to `0.6.0` (`versionCode = 6`). Added `libtorrent4j` `2.1.0-37` and all four Android ABI artifacts (`arm64`, `arm`, `x86_64`, `x86`), added Room `MIGRATION_1_2` (`infoHash`, `selectedFilesJson` on `downloads`, and `torrent_resume`), and built `TorrentSessionHolder` (DHT, LSD, UPnP, NAT-PMP, allowed encryption, 30 s idle shutdown, download/upload limits) and `TorrentEngine` (magnet 3-minute metadata timeout, `.torrent` parsing, file priorities, double-size space check, 60 s and on-pause resume data, zero post-completion seeding, `DestinationWriter` copy into `Download/Bull DM/<torrent name>/` or SAF folder, and staging cleanup). Added `magnet:` and `application/x-bittorrent` intent filters, `"Choose .torrent file"` and file picker in `AddDownloadSheet`, the one-time IP warning dialog, live peers/seeds and per-file progress in `DetailsScreen`, `Torrents` settings (`Upload limit` and `Show IP warning again`), and `libtorrent4j (MIT)` in `AboutScreen`.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Maintained restrained surfaces and clear hierarchy in the torrent file picker, IP warning dialog, and per-file progress list.
+- `.agents/skills/antislop-code/SKILL.md`: Kept comments concise and limited to non-obvious libtorrent4j session/resume/cleanup constraints.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used exact spec strings for the IP warning, metadata timeout, `"Fetching torrent info…"`, `"Choose .torrent file"`, `"Select all"`/`"Select none"`, and Torrents settings.
+- `.agents/skills/antislop-human/SKILL.md`: Preserved 48 dp minimum touch targets on file-picker checkboxes, dialog buttons, and Settings rows, and paired progress bars with text sizes.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Used `TextOverflow.MiddleEllipsis` on torrent file paths and ensured the file picker scrolls cleanly across all window size classes.
+- `.agents/skills/antislop-ui/SKILL.md`: Kept the file picker and per-file progress clean inside existing surface containers without visual clutter.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording).
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved warm terracotta/umber/olive palette and typography.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo/CIP/slides/social deliverable; Standing Order forbids logos).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens`, `BullMotion.defaultSpring()`, and `withTabularNumerals()` for file sizes and per-file progress.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented only Phase-5 BitTorrent/magnet features without stubbing Phase 6 HLS.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order "No logo").
+- `.agents/skills/slides/SKILL.md`: Not applied (no presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained consistent light/dark contrast on checkboxes, progress bars, and dialogs.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Kept `.torrent` parsing and libtorrent4j I/O on `@IoDispatcher` and exposed peers/seeds/file progress through `LiveProgress`.
+- `.agents/skills/unslop/SKILL.md`: Used tabular numerals for file sizes and `downloaded / total` counters so live updates never jitter.
+
+### Files added
+- `app/src/main/java/com/mizan/bulldm/core/database/TorrentResumeEntity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/TorrentResumeDao.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/torrent/TorrentSessionHolder.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/torrent/TorrentEngine.kt`
+- `app/schemas/com.mizan.bulldm.core.database.BullDatabase/2.json`
+
+### Files changed
+- `gradle/libs.versions.toml`
+- `app/build.gradle.kts`
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/mizan/bulldm/core/model/DownloadTask.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/LiveProgress.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadEntity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/BullDatabase.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/Migrations.kt`
+- `app/src/main/java/com/mizan/bulldm/di/DatabaseModule.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/storage/StorageManager.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/DownloadScheduler.kt`
+- `app/src/main/java/com/mizan/bulldm/intake/IncomingLinkParser.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/about/AboutScreen.kt`
+
+### Library versions
+- `org.libtorrent4j:libtorrent4j` (`-android-arm64`, `-android-arm`, `-android-x86_64`, `-android-x86`): `2.1.0-37`
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- `OldTargetApi` (1), `AndroidGradlePluginVersion` (1), `GradleDependency` (1), `NewerVersionAvailable` (7): `targetSdk` is pinned to `36`, Kotlin is pinned to `2.4.20`, `compose-bom` `2026.09.00` is the latest BOM supporting `compileSdk = 37` (`37.0`), and `libtorrent4j` is pinned to `2.1.0-37`.
+- `UnusedAttribute` (1): `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml` (API 33+ attribute).
+- `InsecureBaseConfiguration` (1): `cleartextTrafficPermitted="true"` in `network_security_config.xml` (required for HTTP downloads).
+- `ObsoleteSdkInt` (1), `MonochromeLauncherIcon` (2): launcher icon resources kept untouched per Standing Order.
+- `UseKtx` (13): `Uri.parse(...)` calls in `StorageManager.kt`, `TorrentEngine.kt`, and `Hashing.kt`.
+- `ModifierParameter` (1): `sharedModifier` helper parameter placement in `DetailsScreen.kt`.
+- `UnusedResources` (1): `details_checksum_mismatch` / placeholder resource.
+
+### Known issues
+- None.
+
+### Spec concerns
+- None.

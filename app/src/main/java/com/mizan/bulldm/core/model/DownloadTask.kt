@@ -26,4 +26,6 @@ data class DownloadTask(
     val queueOrder: Long,
     val createdAt: Long,
     val completedAt: Long?,
+    val infoHash: String? = null,
+    val selectedFilesJson: String? = null,
 )

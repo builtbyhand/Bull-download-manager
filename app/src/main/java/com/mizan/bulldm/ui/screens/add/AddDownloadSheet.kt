@@ -24,7 +24,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,12 +57,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.mizan.bulldm.R
+import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.util.Formatters
 import com.mizan.bulldm.core.util.Hashing
@@ -92,6 +96,14 @@ fun AddDownloadSheet(
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
             viewModel.onTreeUriChanged(uri.toString())
+        }
+    }
+
+    val torrentFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onTorrentUriSelected(uri.toString())
         }
     }
 
@@ -143,6 +155,12 @@ fun AddDownloadSheet(
                 onChecksumValueChanged = viewModel::onChecksumValueChanged,
                 onPickSaveFolder = { folderPickerLauncher.launch(null) },
                 onResetSaveFolder = { viewModel.onTreeUriChanged(null) },
+                onChooseTorrentFile = {
+                    torrentFileLauncher.launch(arrayOf("application/x-bittorrent", "*/*"))
+                },
+                onToggleTorrentFile = viewModel::onToggleTorrentFile,
+                onSelectAllTorrentFiles = viewModel::onSelectAllTorrentFiles,
+                onSelectNoTorrentFiles = viewModel::onSelectNoTorrentFiles,
                 onCancel = handleDismiss,
                 onDownload = viewModel::onDownloadClick,
                 modifier = Modifier
@@ -178,6 +196,12 @@ fun AddDownloadSheet(
                     onChecksumValueChanged = viewModel::onChecksumValueChanged,
                     onPickSaveFolder = { folderPickerLauncher.launch(null) },
                     onResetSaveFolder = { viewModel.onTreeUriChanged(null) },
+                    onChooseTorrentFile = {
+                        torrentFileLauncher.launch(arrayOf("application/x-bittorrent", "*/*"))
+                    },
+                    onToggleTorrentFile = viewModel::onToggleTorrentFile,
+                    onSelectAllTorrentFiles = viewModel::onSelectAllTorrentFiles,
+                    onSelectNoTorrentFiles = viewModel::onSelectNoTorrentFiles,
                     onCancel = handleDismiss,
                     onDownload = viewModel::onDownloadClick,
                     modifier = Modifier
@@ -187,6 +211,25 @@ fun AddDownloadSheet(
                 )
             }
         }
+    }
+
+    if (uiState.showIpWarningDialog) {
+        AlertDialog(
+            onDismissRequest = viewModel::onDismissIpWarning,
+            text = {
+                Text(stringResource(R.string.torrent_ip_warning_message))
+            },
+            confirmButton = {
+                Button(onClick = { viewModel.onConfirmIpWarning(dontShowAgain = false) }) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onConfirmIpWarning(dontShowAgain = true) }) {
+                    Text(stringResource(R.string.torrent_ip_warning_dont_show))
+                }
+            },
+        )
     }
 }
 
@@ -208,6 +251,10 @@ private fun AddDownloadContent(
     onChecksumValueChanged: (String) -> Unit,
     onPickSaveFolder: () -> Unit,
     onResetSaveFolder: () -> Unit,
+    onChooseTorrentFile: () -> Unit,
+    onToggleTorrentFile: (Int) -> Unit,
+    onSelectAllTorrentFiles: () -> Unit,
+    onSelectNoTorrentFiles: () -> Unit,
     onCancel: () -> Unit,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
@@ -238,6 +285,121 @@ private fun AddDownloadContent(
             },
             modifier = Modifier.fillMaxWidth(),
         )
+
+        OutlinedButton(
+            onClick = onChooseTorrentFile,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget),
+        ) {
+            Text(stringResource(R.string.add_choose_torrent_file))
+        }
+
+        if (uiState.isTorrent) {
+            OutlinedTextField(
+                value = uiState.fileName,
+                onValueChange = onFileNameChanged,
+                label = { Text(stringResource(R.string.add_file_name_label)) },
+                singleLine = true,
+                leadingIcon = {
+                    Icon(
+                        imageVector = categoryIconVector(Category.TORRENT),
+                        contentDescription = null,
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            if (uiState.torrentFiles.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "${
+                            stringResource(
+                                R.string.torrent_files_selected,
+                                uiState.selectedFileIndices.size,
+                                uiState.torrentFiles.size,
+                            )
+                        } · ${Formatters.formatBytes(uiState.selectedTorrentBytes)}",
+                        style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
+                        TextButton(onClick = onSelectAllTorrentFiles) {
+                            Text(stringResource(R.string.torrent_select_all))
+                        }
+                        TextButton(onClick = onSelectNoTorrentFiles) {
+                            Text(stringResource(R.string.torrent_select_none))
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
+                    uiState.torrentFiles.forEach { file ->
+                        val checked = file.index in uiState.selectedFileIndices
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .clickable { onToggleTorrentFile(file.index) }
+                                .padding(vertical = Dimens.Space4),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = { onToggleTorrentFile(file.index) },
+                            )
+                            Text(
+                                text = file.path,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.MiddleEllipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = Dimens.Space8),
+                            )
+                            Text(
+                                text = Formatters.formatBytes(file.size),
+                                style = MaterialTheme.typography.labelMedium.withTabularNumerals(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (uiState.isDuplicate && !uiState.duplicateConfirmed) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(Dimens.Space12),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.add_duplicate_warning),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
+                            TextButton(onClick = onCancel) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
+                            Button(onClick = onConfirmDuplicate) {
+                                Text(stringResource(R.string.add_download_again))
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         when (val probe = uiState.probeState) {
             ProbeUiState.Idle -> Unit

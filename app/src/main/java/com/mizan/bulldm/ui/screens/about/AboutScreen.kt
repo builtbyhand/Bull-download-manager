@@ -55,6 +55,7 @@ private val AppLibraries = listOf(
     LibraryLicense("Dagger Hilt", "Apache-2.0"),
     LibraryLicense("Kotlin Coroutines", "Apache-2.0"),
     LibraryLicense("Kotlinx Serialization", "Apache-2.0"),
+    LibraryLicense("libtorrent4j", "MIT"),
     LibraryLicense("OkHttp", "Apache-2.0"),
     LibraryLicense("Plus Jakarta Sans & IBM Plex Sans", "SIL OFL 1.1"),
 )

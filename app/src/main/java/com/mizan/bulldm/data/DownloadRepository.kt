@@ -3,6 +3,8 @@ package com.mizan.bulldm.data
 import com.mizan.bulldm.core.database.BullDatabase
 import com.mizan.bulldm.core.database.DownloadDao
 import com.mizan.bulldm.core.database.SegmentDao
+import com.mizan.bulldm.core.database.TorrentResumeDao
+import com.mizan.bulldm.core.database.TorrentResumeEntity
 import com.mizan.bulldm.core.database.toDomain
 import com.mizan.bulldm.core.database.toEntity
 import com.mizan.bulldm.core.model.DownloadStatus
@@ -19,6 +21,7 @@ class DownloadRepository @Inject constructor(
     private val database: BullDatabase,
     private val downloadDao: DownloadDao,
     private val segmentDao: SegmentDao,
+    private val torrentResumeDao: TorrentResumeDao,
 ) {
     fun observeAll(): Flow<List<DownloadTask>> =
         downloadDao.observeAll().map { list -> list.map { it.toDomain() } }
@@ -112,5 +115,16 @@ class DownloadRepository @Inject constructor(
             val newId = segmentDao.insert(newSegment.toEntity())
             newSegment.copy(id = newId)
         }
+    }
+
+    suspend fun getTorrentResumeData(downloadId: String): ByteArray? =
+        torrentResumeDao.getResumeData(downloadId)
+
+    suspend fun saveTorrentResumeData(downloadId: String, resumeData: ByteArray) {
+        torrentResumeDao.upsert(TorrentResumeEntity(downloadId = downloadId, resumeData = resumeData))
+    }
+
+    suspend fun deleteTorrentResumeData(downloadId: String) {
+        torrentResumeDao.delete(downloadId)
     }
 }
