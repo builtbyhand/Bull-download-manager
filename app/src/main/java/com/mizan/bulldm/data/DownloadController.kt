@@ -18,6 +18,7 @@ import com.mizan.bulldm.engine.DownloadScheduler
 import com.mizan.bulldm.service.DownloadService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -36,7 +37,8 @@ class DownloadController @Inject constructor(
     private val scheduler: DownloadScheduler,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val exceptionHandler = CoroutineExceptionHandler { _, _ -> }
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher + exceptionHandler)
 
     val allDownloads: Flow<List<DownloadTask>> = repository.observeAll()
     val liveProgress: StateFlow<Map<String, LiveProgress>> = scheduler.liveProgress

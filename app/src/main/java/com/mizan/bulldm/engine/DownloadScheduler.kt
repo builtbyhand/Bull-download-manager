@@ -1,5 +1,7 @@
 package com.mizan.bulldm.engine
 
+import android.content.Context
+import com.mizan.bulldm.R
 import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.LiveProgress
@@ -9,10 +11,14 @@ import com.mizan.bulldm.data.DownloadRepository
 import com.mizan.bulldm.di.IoDispatcher
 import com.mizan.bulldm.engine.http.DownloadOutcome
 import com.mizan.bulldm.engine.http.HttpDownloader
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +37,7 @@ import javax.inject.Singleton
 
 @Singleton
 class DownloadScheduler @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val repository: DownloadRepository,
     private val settingsRepository: SettingsRepository,
     private val httpDownloader: HttpDownloader,
@@ -38,7 +45,8 @@ class DownloadScheduler @Inject constructor(
     private val connectivityObserver: ConnectivityObserver,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val exceptionHandler = CoroutineExceptionHandler { _, _ -> }
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher + exceptionHandler)
     private val scheduleMutex = Mutex()
 
     private var activeJob: Job? = null
@@ -56,7 +64,6 @@ class DownloadScheduler @Inject constructor(
 
     private val currentDownloaded = AtomicLong(0L)
     private val currentTotal = AtomicLong(-1L)
-    private val speedMeter = SpeedMeter()
 
     init {
         scope.launch {
@@ -103,9 +110,9 @@ class DownloadScheduler @Inject constructor(
     suspend fun pause(downloadId: String, message: String? = null) {
         scheduleMutex.withLock {
             if (activeDownloadId == downloadId) {
-                activeJob?.cancel()
-                activeJob = null
                 activeDownloadId = null
+                activeJob?.cancelAndJoin()
+                activeJob = null
                 stopTicker(downloadId)
                 _isTransferring.value = false
             }
@@ -121,9 +128,9 @@ class DownloadScheduler @Inject constructor(
     suspend fun pauseAll(message: String? = null) {
         scheduleMutex.withLock {
             val runningId = activeDownloadId
-            activeJob?.cancel()
-            activeJob = null
             activeDownloadId = null
+            activeJob?.cancelAndJoin()
+            activeJob = null
             if (runningId != null) {
                 stopTicker(runningId)
             }
@@ -147,9 +154,9 @@ class DownloadScheduler @Inject constructor(
     suspend fun cancel(downloadId: String) {
         scheduleMutex.withLock {
             if (activeDownloadId == downloadId) {
-                activeJob?.cancel()
-                activeJob = null
                 activeDownloadId = null
+                activeJob?.cancelAndJoin()
+                activeJob = null
                 stopTicker(downloadId)
                 _isTransferring.value = false
             }
@@ -182,7 +189,6 @@ class DownloadScheduler @Inject constructor(
             activeDownloadId = next.id
             currentDownloaded.set(next.downloadedBytes)
             currentTotal.set(next.totalBytes)
-            speedMeter.reset()
             repository.updateStatus(next.id, DownloadStatus.CONNECTING)
 
             activeJob = scope.launch {
@@ -193,24 +199,35 @@ class DownloadScheduler @Inject constructor(
 
     private suspend fun runDownload(downloadId: String, wifiOnly: Boolean) {
         val task = repository.getById(downloadId) ?: return
-        startTicker(downloadId)
+        val downloadSpeedMeter = SpeedMeter()
+        startTicker(downloadId, downloadSpeedMeter)
         repository.updateStatus(downloadId, DownloadStatus.DOWNLOADING)
 
         val outcome = try {
             httpDownloader.downloadSingleConnection(
                 initialTask = task,
                 wifiOnly = wifiOnly,
-                speedMeter = speedMeter,
+                speedMeter = downloadSpeedMeter,
                 onProgress = { downloaded, total ->
-                    currentDownloaded.set(downloaded)
-                    currentTotal.set(total)
+                    if (activeDownloadId == downloadId) {
+                        currentDownloaded.set(downloaded)
+                        currentTotal.set(total)
+                    }
                 },
                 onTransferringChanged = { transferring ->
-                    _isTransferring.value = transferring
+                    if (activeDownloadId == downloadId) {
+                        _isTransferring.value = transferring
+                    }
                 },
             )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            DownloadOutcome.Failed(context.getString(R.string.error_unexpected))
         } finally {
-            _isTransferring.value = false
+            if (activeDownloadId == downloadId) {
+                _isTransferring.value = false
+            }
             stopTicker(downloadId)
         }
 
@@ -254,14 +271,15 @@ class DownloadScheduler @Inject constructor(
         scheduleNext()
     }
 
-    private fun startTicker(downloadId: String) {
+    private fun startTicker(downloadId: String, downloadSpeedMeter: SpeedMeter) {
         tickerJob?.cancel()
         tickerJob = scope.launch {
-            while (isActive) {
+            while (isActive && activeDownloadId == downloadId) {
                 delay(SpeedMeter.SAMPLE_INTERVAL_MS)
+                if (activeDownloadId != downloadId) break
                 val downloaded = currentDownloaded.get()
                 val total = currentTotal.get()
-                val speed = speedMeter.sampleAndGetSpeed()
+                val speed = downloadSpeedMeter.sampleAndGetSpeed()
                 val eta = if (total > 0L && speed >= 1024L) {
                     ((total - downloaded).coerceAtLeast(0L)) / speed
                 } else {

@@ -32,14 +32,14 @@ class HttpClientFactory @Inject constructor() {
             .dispatcher(dispatcher)
             .addInterceptor { chain ->
                 val original = chain.request()
-                val request = if (original.header("User-Agent") == null) {
-                    original.newBuilder()
-                        .header("User-Agent", defaultUserAgent)
-                        .build()
-                } else {
-                    original
+                val builder = original.newBuilder()
+                if (original.header("User-Agent") == null) {
+                    builder.header("User-Agent", defaultUserAgent)
                 }
-                chain.proceed(request)
+                if (original.header("Accept-Encoding") == null) {
+                    builder.header("Accept-Encoding", "identity")
+                }
+                chain.proceed(builder.build())
             }
             .build()
     }

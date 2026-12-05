@@ -66,6 +66,7 @@
     <string name="error_server_code">Server error %1$d</string>
     <string name="error_not_enough_space">Not enough storage space</string>
     <string name="error_no_app_to_open">No app found to open this file</string>
+    <string name="error_unexpected">Something went wrong. Tap Retry to try again.</string>
 
     <string name="snackbar_notifications_off">Notifications are off, so you won\'t see download progress outside the app</string>
     <string name="snackbar_storage_permission_required">Storage permission is required to save downloads</string>

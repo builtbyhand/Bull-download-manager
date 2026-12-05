@@ -224,3 +224,11 @@ Added Room (`2.8.5`), DataStore Preferences (`1.3.0`), and OkHttp (`5.5.1`) and 
 
 ### Spec concerns
 - None.
+
+### Phase 1 fixes
+- Added `CoroutineExceptionHandler` to `DownloadScheduler` and `DownloadController` scopes, and caught unexpected `Exception`s in `DownloadScheduler.runDownload` (rethrowing `CancellationException`) to mark downloads `FAILED` with `R.string.error_unexpected` and continue the queue.
+- Kept `writtenTotal` outside `response.use` in `HttpDownloader` and flushed segment/download progress to Room before retrying so mid-download retries resume from bytes actually written.
+- Wired `currentCoroutineContext().job.invokeOnCompletion` to cancel the active OkHttp `Call` immediately on cancellation, used `cancelAndJoin()` when stopping an active download, and scoped `SpeedMeter` and progress callbacks to the active `downloadId`.
+- Sent `If-Range` only when `resumeFrom > 0` and only with a strong `ETag` (not starting with `W/`), falling back to `Last-Modified`.
+- Added `Accept-Encoding: identity` in `HttpClientFactory` whenever custom headers do not already set it.
+- Checked free storage space in `HttpDownloader` against remaining bytes (`totalBytes - downloadedBytes`) rather than total file size.

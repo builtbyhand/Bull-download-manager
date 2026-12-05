@@ -13,9 +13,11 @@ import com.mizan.bulldm.engine.SpeedMeter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -52,7 +54,12 @@ class HttpDownloader @Inject constructor(
         onTransferringChanged: (Boolean) -> Unit,
     ): DownloadOutcome = withContext(ioDispatcher) {
         var task = initialTask
-        if (!storageManager.hasEnoughSpace(task.totalBytes)) {
+        val remainingBytes = if (task.totalBytes > 0L) {
+            (task.totalBytes - task.downloadedBytes).coerceAtLeast(0L)
+        } else {
+            -1L
+        }
+        if (!storageManager.hasEnoughSpace(remainingBytes)) {
             return@withContext DownloadOutcome.Failed(storageManager.insufficientSpaceMessage())
         }
 
@@ -85,6 +92,7 @@ class HttpDownloader @Inject constructor(
         }
 
         var segment = segments.first()
+        var writtenTotal = if (task.supportsRanges && task.totalBytes > 0L) segment.downloadedBytes else 0L
         var restartedOn200 = false
         var attempt = 0
 
@@ -97,7 +105,7 @@ class HttpDownloader @Inject constructor(
 
             try {
                 val useRange = task.supportsRanges && task.totalBytes > 0L
-                val resumeFrom = if (useRange) segment.downloadedBytes else 0L
+                val resumeFrom = if (useRange) writtenTotal else 0L
 
                 if (useRange && task.totalBytes > 0L && resumeFrom >= task.totalBytes) {
                     storageManager.markCompleted(task.destinationType, task.destinationUri!!, task.mimeType)
@@ -111,134 +119,160 @@ class HttpDownloader @Inject constructor(
                 }
                 if (useRange) {
                     requestBuilder.header("Range", "bytes=$resumeFrom-$endByte")
-                    val ifRange = task.etag ?: task.lastModified
-                    if (!ifRange.isNullOrBlank()) {
-                        requestBuilder.header("If-Range", ifRange)
+                    if (resumeFrom > 0L) {
+                        val strongEtag = task.etag?.takeIf { !it.trim().startsWith("W/") }
+                        val ifRange = strongEtag ?: task.lastModified
+                        if (!ifRange.isNullOrBlank()) {
+                            requestBuilder.header("If-Range", ifRange)
+                        }
                     }
                 }
 
-                val response = okHttpClient.newCall(requestBuilder.build()).execute()
-                response.use { resp ->
-                    val code = resp.code
+                val call = okHttpClient.newCall(requestBuilder.build())
+                val cancelHandle = currentCoroutineContext().job.invokeOnCompletion { cause ->
+                    if (cause is CancellationException) {
+                        call.cancel()
+                    }
+                }
 
-                    if (useRange && code == 200) {
-                        if (!restartedOn200) {
-                            restartedOn200 = true
-                            storageManager.deleteOutput(task.destinationType, task.destinationUri)
-                            val prepared = storageManager.prepareDestination(
-                                fileName = task.fileName,
-                                mimeType = task.mimeType,
-                                destinationType = task.destinationType,
-                            )
-                            task = task.copy(
-                                destinationType = prepared.destinationType,
-                                destinationUri = prepared.destinationUri,
-                                fileName = prepared.resolvedFileName,
-                                downloadedBytes = 0L,
-                            )
-                            repository.update(task)
-                            val fresh = Segment(
-                                downloadId = task.id,
-                                segmentIndex = 0,
-                                startByte = 0L,
-                                endByte = endByte,
-                                downloadedBytes = 0L,
-                            )
-                            repository.replaceSegments(task.id, listOf(fresh))
-                            segment = repository.getSegments(task.id).first()
+                try {
+                    val response = call.execute()
+                    response.use { resp ->
+                        val code = resp.code
+
+                        if (useRange && code == 200) {
+                            if (!restartedOn200) {
+                                restartedOn200 = true
+                                storageManager.deleteOutput(task.destinationType, task.destinationUri)
+                                val prepared = storageManager.prepareDestination(
+                                    fileName = task.fileName,
+                                    mimeType = task.mimeType,
+                                    destinationType = task.destinationType,
+                                )
+                                writtenTotal = 0L
+                                task = task.copy(
+                                    destinationType = prepared.destinationType,
+                                    destinationUri = prepared.destinationUri,
+                                    fileName = prepared.resolvedFileName,
+                                    downloadedBytes = 0L,
+                                )
+                                repository.update(task)
+                                val fresh = Segment(
+                                    downloadId = task.id,
+                                    segmentIndex = 0,
+                                    startByte = 0L,
+                                    endByte = endByte,
+                                    downloadedBytes = 0L,
+                                )
+                                repository.replaceSegments(task.id, listOf(fresh))
+                                segment = repository.getSegments(task.id).first()
+                                onProgress(0L, task.totalBytes)
+                                return@use
+                            } else {
+                                return@withContext DownloadOutcome.Failed(
+                                    context.getString(R.string.error_server_file_changed),
+                                )
+                            }
+                        }
+
+                        if (code == 416) {
+                            if (task.totalBytes > 0L && resumeFrom >= task.totalBytes) {
+                                storageManager.markCompleted(task.destinationType, task.destinationUri!!, task.mimeType)
+                                return@withContext DownloadOutcome.Completed(task.totalBytes)
+                            }
+                            writtenTotal = 0L
+                            segment = segment.copy(downloadedBytes = 0L)
+                            repository.updateSegmentProgress(segment.id, 0L)
+                            repository.updateProgress(task.id, 0L)
                             onProgress(0L, task.totalBytes)
                             return@use
-                        } else {
-                            return@withContext DownloadOutcome.Failed(
-                                context.getString(R.string.error_server_file_changed),
-                            )
                         }
-                    }
 
-                    if (code == 416) {
-                        if (task.totalBytes > 0L && resumeFrom >= task.totalBytes) {
-                            storageManager.markCompleted(task.destinationType, task.destinationUri!!, task.mimeType)
-                            return@withContext DownloadOutcome.Completed(task.totalBytes)
+                        if (code in setOf(401, 403)) {
+                            return@withContext DownloadOutcome.Failed(context.getString(R.string.error_access_denied))
                         }
-                        segment = segment.copy(downloadedBytes = 0L)
-                        repository.updateSegmentProgress(segment.id, 0L)
-                        repository.updateProgress(task.id, 0L)
-                        onProgress(0L, task.totalBytes)
-                        return@use
-                    }
-
-                    if (code in setOf(401, 403)) {
-                        return@withContext DownloadOutcome.Failed(context.getString(R.string.error_access_denied))
-                    }
-                    if (code == 404) {
-                        return@withContext DownloadOutcome.Failed(context.getString(R.string.error_not_found))
-                    }
-                    if (code == 410) {
-                        return@withContext DownloadOutcome.Failed(context.getString(R.string.error_link_expired))
-                    }
-                    if (code in 400..499 && code != 408 && code != 429) {
-                        return@withContext DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
-                    }
-                    if (code == 408 || code == 429 || code >= 500) {
-                        attempt++
-                        if (attempt > retryDelaysMs.size) {
+                        if (code == 404) {
+                            return@withContext DownloadOutcome.Failed(context.getString(R.string.error_not_found))
+                        }
+                        if (code == 410) {
+                            return@withContext DownloadOutcome.Failed(context.getString(R.string.error_link_expired))
+                        }
+                        if (code in 400..499 && code != 408 && code != 429) {
                             return@withContext DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
                         }
-                        delay(resolveRetryDelayMs(resp, attempt))
-                        return@use
-                    }
+                        if (code == 408 || code == 429 || code >= 500) {
+                            attempt++
+                            if (attempt > retryDelaysMs.size) {
+                                return@withContext DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
+                            }
+                            delay(resolveRetryDelayMs(resp, attempt))
+                            return@use
+                        }
 
-                    val expectedSuccess = if (useRange) code == 206 else resp.isSuccessful
-                    if (!expectedSuccess) {
-                        return@withContext DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
-                    }
+                        val expectedSuccess = if (useRange) code == 206 else resp.isSuccessful
+                        if (!expectedSuccess) {
+                            return@withContext DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
+                        }
 
-                    val body = resp.body
-                    val stream = body.byteStream()
-                    val buffer = ByteArray(64 * 1024)
-                    var writtenTotal = if (useRange) resumeFrom else 0L
-                    val effectiveTotal = if (task.totalBytes > 0L) {
-                        task.totalBytes
-                    } else {
-                        val contentLen = body.contentLength()
-                        if (contentLen > 0L) contentLen else -1L
-                    }
+                        val body = resp.body
+                        val stream = body.byteStream()
+                        val buffer = ByteArray(64 * 1024)
+                        if (!useRange) {
+                            writtenTotal = 0L
+                        }
+                        val effectiveTotal = if (task.totalBytes > 0L) {
+                            task.totalBytes
+                        } else {
+                            val contentLen = body.contentLength()
+                            if (contentLen > 0L) contentLen else -1L
+                        }
 
-                    onTransferringChanged(true)
-                    try {
-                        destinationWriter.open(task.destinationType, task.destinationUri!!).use { handle ->
-                            var lastDbFlushAt = System.currentTimeMillis()
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                val read = stream.read(buffer)
-                                if (read == -1) break
-                                if (read > 0) {
-                                    destinationWriter.writeAt(handle, writtenTotal, buffer, read)
-                                    writtenTotal += read
-                                    speedMeter.recordBytes(read.toLong())
-                                    onProgress(writtenTotal, effectiveTotal)
+                        onTransferringChanged(true)
+                        try {
+                            destinationWriter.open(task.destinationType, task.destinationUri!!).use { handle ->
+                                var lastDbFlushAt = System.currentTimeMillis()
+                                while (true) {
+                                    currentCoroutineContext().ensureActive()
+                                    val read = stream.read(buffer)
+                                    if (read == -1) break
+                                    if (read > 0) {
+                                        destinationWriter.writeAt(handle, writtenTotal, buffer, read)
+                                        writtenTotal += read
+                                        speedMeter.recordBytes(read.toLong())
+                                        onProgress(writtenTotal, effectiveTotal)
 
-                                    val now = System.currentTimeMillis()
-                                    if (now - lastDbFlushAt >= 1_000L) {
-                                        lastDbFlushAt = now
-                                        repository.updateSegmentProgress(segment.id, writtenTotal)
-                                        repository.updateProgress(task.id, writtenTotal)
+                                        val now = System.currentTimeMillis()
+                                        if (now - lastDbFlushAt >= 1_000L) {
+                                            lastDbFlushAt = now
+                                            segment = segment.copy(downloadedBytes = writtenTotal)
+                                            repository.updateSegmentProgress(segment.id, writtenTotal)
+                                            repository.updateProgress(task.id, writtenTotal)
+                                        }
                                     }
                                 }
                             }
+                        } finally {
+                            onTransferringChanged(false)
+                            withContext(NonCancellable) {
+                                segment = segment.copy(downloadedBytes = writtenTotal)
+                                repository.updateSegmentProgress(segment.id, writtenTotal)
+                                repository.updateProgress(task.id, writtenTotal)
+                            }
                         }
-                    } finally {
-                        onTransferringChanged(false)
-                    }
 
-                    repository.updateSegmentProgress(segment.id, writtenTotal)
-                    val finalTotal = if (effectiveTotal > 0L) effectiveTotal else writtenTotal
-                    storageManager.markCompleted(task.destinationType, task.destinationUri, task.mimeType)
-                    return@withContext DownloadOutcome.Completed(finalTotal)
+                        val finalTotal = if (effectiveTotal > 0L) effectiveTotal else writtenTotal
+                        storageManager.markCompleted(task.destinationType, task.destinationUri, task.mimeType)
+                        return@withContext DownloadOutcome.Completed(finalTotal)
+                    }
+                } finally {
+                    cancelHandle.dispose()
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: IOException) {
+                segment = segment.copy(downloadedBytes = writtenTotal)
+                repository.updateSegmentProgress(segment.id, writtenTotal)
+                repository.updateProgress(task.id, writtenTotal)
                 if (!connectivityObserver.isNetworkAvailable(wifiOnly)) {
                     return@withContext DownloadOutcome.NetworkLost
                 }
