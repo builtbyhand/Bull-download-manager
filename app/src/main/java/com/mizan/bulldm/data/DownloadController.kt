@@ -175,6 +175,15 @@ class DownloadController @Inject constructor(
     fun delete(downloadId: String, deleteFile: Boolean) {
         scope.launch {
             val task = repository.getById(downloadId)
+            if (task != null && (
+                    task.status == DownloadStatus.DOWNLOADING ||
+                        task.status == DownloadStatus.CONNECTING ||
+                        task.status == DownloadStatus.QUEUED ||
+                        task.status == DownloadStatus.PROCESSING
+                    )
+            ) {
+                scheduler.pause(downloadId)
+            }
             if (deleteFile && task != null) {
                 storageManager.deleteOutput(task.destinationType, task.destinationUri)
             }
