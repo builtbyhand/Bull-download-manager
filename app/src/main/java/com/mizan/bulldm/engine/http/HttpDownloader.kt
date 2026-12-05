@@ -7,6 +7,7 @@ import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.model.Segment
+import com.mizan.bulldm.core.storage.SafAccessException
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.core.util.Hashing
 import com.mizan.bulldm.data.DownloadRepository
@@ -57,16 +58,23 @@ class HttpDownloader @Inject constructor(
         } else {
             -1L
         }
-        if (!storageManager.hasEnoughSpace(remainingBytes)) {
+        if (!storageManager.hasEnoughSpace(remainingBytes, task.destinationType, task.treeUri)) {
             return@withContext DownloadOutcome.Failed(storageManager.insufficientSpaceMessage())
         }
 
         if (task.destinationUri.isNullOrBlank()) {
-            val prepared = storageManager.prepareDestination(
-                fileName = task.fileName,
-                mimeType = task.mimeType,
-                destinationType = task.destinationType,
-            )
+            val prepared = try {
+                storageManager.prepareDestination(
+                    fileName = task.fileName,
+                    mimeType = task.mimeType,
+                    destinationType = task.destinationType,
+                    treeUri = task.treeUri,
+                )
+            } catch (e: SafAccessException) {
+                return@withContext DownloadOutcome.Failed(
+                    e.message ?: storageManager.safInaccessibleMessage(),
+                )
+            }
             task = task.copy(
                 destinationType = prepared.destinationType,
                 destinationUri = prepared.destinationUri,
@@ -120,11 +128,18 @@ class HttpDownloader @Inject constructor(
                     if (!restartedOn200) {
                         restartedOn200 = true
                         storageManager.deleteOutput(task.destinationType, task.destinationUri)
-                        val prepared = storageManager.prepareDestination(
-                            fileName = task.fileName,
-                            mimeType = task.mimeType,
-                            destinationType = task.destinationType,
-                        )
+                        val prepared = try {
+                            storageManager.prepareDestination(
+                                fileName = task.fileName,
+                                mimeType = task.mimeType,
+                                destinationType = task.destinationType,
+                                treeUri = task.treeUri,
+                            )
+                        } catch (e: SafAccessException) {
+                            return@withContext DownloadOutcome.Failed(
+                                e.message ?: storageManager.safInaccessibleMessage(),
+                            )
+                        }
                         task = task.copy(
                             destinationType = prepared.destinationType,
                             destinationUri = prepared.destinationUri,

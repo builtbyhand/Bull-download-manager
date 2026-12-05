@@ -2,6 +2,9 @@ package com.mizan.bulldm.ui.screens.add
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,10 +73,27 @@ import kotlin.math.roundToInt
 @Composable
 fun AddDownloadSheet(
     onDismiss: () -> Unit,
+    initialUrl: String? = null,
     viewModel: AddDownloadViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    LaunchedEffect(initialUrl) {
+        if (!initialUrl.isNullOrBlank()) {
+            viewModel.setInitialUrl(initialUrl)
+        }
+    }
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+            viewModel.onTreeUriChanged(uri.toString())
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -121,6 +141,8 @@ fun AddDownloadSheet(
                 onUserAgentChanged = viewModel::onUserAgentChanged,
                 onChecksumTypeChanged = viewModel::onChecksumTypeChanged,
                 onChecksumValueChanged = viewModel::onChecksumValueChanged,
+                onPickSaveFolder = { folderPickerLauncher.launch(null) },
+                onResetSaveFolder = { viewModel.onTreeUriChanged(null) },
                 onCancel = handleDismiss,
                 onDownload = viewModel::onDownloadClick,
                 modifier = Modifier
@@ -154,6 +176,8 @@ fun AddDownloadSheet(
                     onUserAgentChanged = viewModel::onUserAgentChanged,
                     onChecksumTypeChanged = viewModel::onChecksumTypeChanged,
                     onChecksumValueChanged = viewModel::onChecksumValueChanged,
+                    onPickSaveFolder = { folderPickerLauncher.launch(null) },
+                    onResetSaveFolder = { viewModel.onTreeUriChanged(null) },
                     onCancel = handleDismiss,
                     onDownload = viewModel::onDownloadClick,
                     modifier = Modifier
@@ -182,6 +206,8 @@ private fun AddDownloadContent(
     onUserAgentChanged: (String) -> Unit,
     onChecksumTypeChanged: (ChecksumType) -> Unit,
     onChecksumValueChanged: (String) -> Unit,
+    onPickSaveFolder: () -> Unit,
+    onResetSaveFolder: () -> Unit,
     onCancel: () -> Unit,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
@@ -350,6 +376,41 @@ private fun AddDownloadContent(
 
         AnimatedVisibility(visible = uiState.showAdvanced) {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_save_to_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimens.MinTouchTarget),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = uiState.saveToName ?: stringResource(R.string.settings_save_location_default),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
+                            if (uiState.treeUri != null) {
+                                TextButton(onClick = onResetSaveFolder) {
+                                    Text(stringResource(R.string.settings_save_location_default))
+                                }
+                            }
+                            TextButton(onClick = onPickSaveFolder) {
+                                Text(stringResource(R.string.settings_save_location_choose))
+                            }
+                        }
+                    }
+                }
+
                 Column {
                     Text(
                         text = stringResource(R.string.add_connections_label, uiState.connections),

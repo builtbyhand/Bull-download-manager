@@ -8,6 +8,8 @@ data class SettingsUiState(
     val speedLimitBytesPerSec: Long = 0L,
     val wifiOnly: Boolean = false,
     val resumeOnAppOpen: Boolean = true,
+    val saveLocationName: String? = null,
+    val detectCopiedLinks: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
 )

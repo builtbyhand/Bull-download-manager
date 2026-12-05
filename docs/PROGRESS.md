@@ -387,3 +387,77 @@ Implemented multi-segment HTTP downloads, concurrent queue scheduling, global sp
 
 ### Spec concerns
 - None.
+
+
+### Phase 3 fixes
+- Updated `SegmentWorker` to treat early stream closure (`read == -1` before segment end) on ranged downloads as a dropped connection that retries from the current position instead of marking the segment complete.
+- Updated `HttpDownloader.runSegments` to verify every segment completed its full length and that the summed bytes equal `totalBytes` (when known) before marking the download complete, failing with `R.string.error_unexpected` otherwise.
+
+## Phase 4 — Getting links in, and save location
+
+### Summary
+Implemented incoming link intake, clipboard link detection, and custom SAF folder save locations, bumping `versionName` to `0.5.0` (`versionCode = 5`). Added `IncomingLinkParser` to extract the first `http`/`https` URL from shared text or `ACTION_VIEW` intents, registered `MainActivity` intent filters for `ACTION_SEND` (`text/plain`) and `ACTION_VIEW` (9 downloadable MIME types), and wired `onCreate` / `onNewIntent` to open `AddDownloadSheet` with the URL prefilled and immediately probed. Added `ClipboardLinkDetector` triggered on window focus when `"Detect copied links"` is enabled, showing a snackbar (`"Download the copied link?"` / `"Add"`) for non-duplicate, not-previously-offered URLs. Extended `StorageManager` with `SAF_TREE` support (`DocumentsContract` document creation, `openFileDescriptor("rw")`, free-space checks, and `"Can't access the folder — choose it again in Settings"` error handling), added `"Save location"` and `"Detect copied links"` to `SettingsScreen`, and added `"Save to"` inside `AddDownloadSheet` Advanced options.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Kept new settings rows, snackbar prompts, and the `"Save to"` selector concise and consistent with the existing Material 3 surface hierarchy.
+- `.agents/skills/antislop-code/SKILL.md`: Added focused docstrings/comments only where SAF tree behavior or lifecycle focus checks benefit from context.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used exact spec strings (`"Save location"`, `"Download/Bull DM (default)"`, `"Choose folder…"`, `"Detect copied links"`, `"Save to"`, `"Download the copied link?"`, `"Add"`, `"Can't access the folder — choose it again in Settings"`).
+- `.agents/skills/antislop-human/SKILL.md`: Preserved 48 dp minimum touch targets on Settings rows, `"Save to"` controls, and snackbar action.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Verified `"Save to"` and Settings rows wrap cleanly across Compact, Medium, and Expanded widths.
+- `.agents/skills/antislop-ui/SKILL.md`: Kept the `"Save to"` selector inside the collapsible Advanced section so the default Add sheet remains uncluttered.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording).
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved warm terracotta/umber/olive palette and typography.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo/CIP/slides/social deliverable; Standing Order forbids logos).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens` spacing and Material 3 `ListItem`/`Dialog`/`Snackbar` tokens.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented only Phase-4 link intake, clipboard detection, and SAF folder support without stubbing Phase 5 torrents.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order "No logo").
+- `.agents/skills/slides/SKILL.md`: Not applied (no presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained light/dark contrast on `"Save to"` and Settings rows.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Captured `stringResource` values in composable scope to satisfy `LocalContextGetResourceValueCall`, and kept clipboard/SAF I/O off the main thread where appropriate.
+- `.agents/skills/unslop/SKILL.md`: Kept intake flows direct with zero decorative bloat.
+
+### Files added
+- `app/src/main/java/com/mizan/bulldm/intake/IncomingLinkParser.kt`
+- `app/src/main/java/com/mizan/bulldm/intake/ClipboardLinkDetector.kt`
+
+### Files changed
+- `app/build.gradle.kts`
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/mizan/bulldm/MainActivity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/storage/StorageManager.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/SegmentWorker.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/HttpDownloader.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/navigation/BullNavHost.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+
+### Library versions
+- No new libraries added in Phase 4 (all pinned versions unchanged).
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- `OldTargetApi` (1), `AndroidGradlePluginVersion` (1), `GradleDependency` (1), `NewerVersionAvailable` (2): `targetSdk` is pinned to `36`, Kotlin is pinned to `2.4.20`, and `compose-bom` `2026.09.00` is the latest BOM supporting `compileSdk = 37` (`37.0`).
+- `UnusedAttribute` (1): `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml` (API 33+ attribute).
+- `InsecureBaseConfiguration` (1): `cleartextTrafficPermitted="true"` in `network_security_config.xml` (required for HTTP downloads).
+- `ObsoleteSdkInt` (1), `MonochromeLauncherIcon` (2): launcher icon resources kept untouched per Standing Order.
+- `UseKtx` (12): `Uri.parse(...)` calls in `StorageManager.kt` and `Hashing.kt`.
+- `ModifierParameter` (1): `sharedModifier` helper parameter placement in `DetailsScreen.kt`.
+- `UnusedResources` (1): `details_checksum_mismatch` / placeholder resource.
+
+### Known issues
+- None.
+
+### Spec concerns
+- None.

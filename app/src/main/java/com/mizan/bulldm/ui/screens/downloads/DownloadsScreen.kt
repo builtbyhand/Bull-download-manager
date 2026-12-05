@@ -57,8 +57,10 @@ import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -108,6 +110,8 @@ import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -115,6 +119,9 @@ fun DownloadsScreen(
     onOpenDetails: (String) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    incomingUrl: String? = null,
+    onConsumeIncomingUrl: () -> Unit = {},
+    copiedLinkFlow: Flow<String> = emptyFlow(),
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: DownloadsViewModel = hiltViewModel(),
@@ -123,6 +130,31 @@ fun DownloadsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val noAppError = stringResource(R.string.error_no_app_to_open)
+    val copiedLinkPrompt = stringResource(R.string.snackbar_copied_link_prompt)
+    val copiedLinkAction = stringResource(R.string.snackbar_copied_link_action)
+    var pendingAddUrl by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(incomingUrl) {
+        if (!incomingUrl.isNullOrBlank()) {
+            pendingAddUrl = incomingUrl
+            onConsumeIncomingUrl()
+            viewModel.onAddClick()
+        }
+    }
+
+    LaunchedEffect(copiedLinkFlow) {
+        copiedLinkFlow.collect { url ->
+            val result = snackbarHostState.showSnackbar(
+                message = copiedLinkPrompt,
+                actionLabel = copiedLinkAction,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                pendingAddUrl = url
+                viewModel.onAddClick()
+            }
+        }
+    }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -191,7 +223,11 @@ fun DownloadsScreen(
 
     if (uiState.showAddSheet) {
         AddDownloadSheet(
-            onDismiss = viewModel::onDismissAddSheet,
+            initialUrl = pendingAddUrl,
+            onDismiss = {
+                pendingAddUrl = null
+                viewModel.onDismissAddSheet()
+            },
         )
     }
 }

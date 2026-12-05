@@ -3,6 +3,8 @@ package com.mizan.bulldm.ui.screens.settings
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,6 +80,19 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            viewModel.onSaveTreeUriChanged(uri.toString())
+        }
+    }
 
     SettingsScreenContent(
         uiState = uiState,
@@ -87,6 +102,9 @@ fun SettingsScreen(
         onSpeedLimitChanged = viewModel::onSpeedLimitChanged,
         onWifiOnlyChanged = viewModel::onWifiOnlyChanged,
         onResumeOnAppOpenChanged = viewModel::onResumeOnAppOpenChanged,
+        onResetSaveLocation = { viewModel.onSaveTreeUriChanged(null) },
+        onChooseSaveLocation = { folderPickerLauncher.launch(null) },
+        onDetectCopiedLinksChanged = viewModel::onDetectCopiedLinksChanged,
         onOpenNotifications = {
             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -110,6 +128,9 @@ fun SettingsScreenContent(
     onSpeedLimitChanged: (Long) -> Unit,
     onWifiOnlyChanged: (Boolean) -> Unit,
     onResumeOnAppOpenChanged: (Boolean) -> Unit,
+    onResetSaveLocation: () -> Unit,
+    onChooseSaveLocation: () -> Unit,
+    onDetectCopiedLinksChanged: (Boolean) -> Unit,
     onOpenNotifications: () -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onDynamicColorChanged: (Boolean) -> Unit,
@@ -119,6 +140,7 @@ fun SettingsScreenContent(
     var showSimultaneousDialog by rememberSaveable { mutableStateOf(false) }
     var showConnectionsDialog by rememberSaveable { mutableStateOf(false) }
     var showSpeedLimitDialog by rememberSaveable { mutableStateOf(false) }
+    var showSaveLocationDialog by rememberSaveable { mutableStateOf(false) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -252,6 +274,53 @@ fun SettingsScreenContent(
                         Switch(
                             checked = uiState.resumeOnAppOpen,
                             onCheckedChange = onResumeOnAppOpenChanged,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { showSaveLocationDialog = true },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_save_location_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = uiState.saveLocationName
+                                ?: stringResource(R.string.settings_save_location_default),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
+                )
+
+                SectionHeader(title = stringResource(R.string.settings_section_links))
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { onDetectCopiedLinksChanged(!uiState.detectCopiedLinks) },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_detect_copied_links_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = uiState.detectCopiedLinks,
+                            onCheckedChange = onDetectCopiedLinksChanged,
                         )
                     },
                 )
@@ -503,6 +572,68 @@ fun SettingsScreenContent(
             },
             confirmButton = {
                 TextButton(onClick = { showSpeedLimitDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showSaveLocationDialog) {
+        AlertDialog(
+            onDismissRequest = { showSaveLocationDialog = false },
+            title = { Text(stringResource(R.string.settings_save_location_title)) },
+            text = {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimens.MinTouchTarget)
+                            .clickable {
+                                onResetSaveLocation()
+                                showSaveLocationDialog = false
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = uiState.saveLocationName == null,
+                            onClick = {
+                                onResetSaveLocation()
+                                showSaveLocationDialog = false
+                            },
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.Space8))
+                        Text(
+                            text = stringResource(R.string.settings_save_location_default),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimens.MinTouchTarget)
+                            .clickable {
+                                showSaveLocationDialog = false
+                                onChooseSaveLocation()
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = uiState.saveLocationName != null,
+                            onClick = {
+                                showSaveLocationDialog = false
+                                onChooseSaveLocation()
+                            },
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.Space8))
+                        Text(
+                            text = stringResource(R.string.settings_save_location_choose),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSaveLocationDialog = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },

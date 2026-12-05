@@ -27,6 +27,8 @@ data class AddDownloadUiState(
     val userAgent: String = "",
     val checksumType: ChecksumType = ChecksumType.NONE,
     val checksumValue: String = "",
+    val treeUri: String? = null,
+    val saveToName: String? = null,
 ) {
     val isChecksumValid: Boolean
         get() = Hashing.isValidHex(checksumValue, checksumType)

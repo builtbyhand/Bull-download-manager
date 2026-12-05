@@ -7,6 +7,7 @@ import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.network.ProbeOutcome
 import com.mizan.bulldm.core.network.UrlProbe
 import com.mizan.bulldm.core.storage.CategoryResolver
+import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
@@ -34,6 +35,7 @@ class AddDownloadViewModel @Inject constructor(
     private val urlProbe: UrlProbe,
     private val downloadController: DownloadController,
     private val settingsRepository: SettingsRepository,
+    private val storageManager: StorageManager,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AddDownloadUiState())
     val uiState: StateFlow<AddDownloadUiState> = _uiState.asStateFlow()
@@ -47,7 +49,15 @@ class AddDownloadViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val settings = settingsRepository.getSettings()
-            _uiState.update { it.copy(connections = settings.connectionsPerDownload) }
+            val treeUri = settings.saveTreeUri
+            val treeName = treeUri?.let { storageManager.getTreeDisplayName(it) }
+            _uiState.update {
+                it.copy(
+                    connections = settings.connectionsPerDownload,
+                    treeUri = treeUri,
+                    saveToName = treeName,
+                )
+            }
         }
 
         viewModelScope.launch {
@@ -79,6 +89,29 @@ class AddDownloadViewModel @Inject constructor(
             )
         }
         urlInputFlow.value = newUrl
+    }
+
+    fun setInitialUrl(rawUrl: String) {
+        if (rawUrl.isBlank()) return
+        _uiState.update {
+            it.copy(
+                url = rawUrl,
+                isDuplicate = false,
+                duplicateConfirmed = false,
+            )
+        }
+        urlInputFlow.value = rawUrl
+        runProbe(rawUrl)
+    }
+
+    fun onTreeUriChanged(treeUri: String?) {
+        val displayName = treeUri?.let { storageManager.getTreeDisplayName(it) }
+        _uiState.update {
+            it.copy(
+                treeUri = treeUri,
+                saveToName = displayName,
+            )
+        }
     }
 
     fun onFileNameChanged(newName: String) {
@@ -139,8 +172,14 @@ class AddDownloadViewModel @Inject constructor(
         probeJob?.cancel()
         urlInputFlow.value = ""
         viewModelScope.launch {
-            val defaultConnections = settingsRepository.getSettings().connectionsPerDownload
-            _uiState.value = AddDownloadUiState(connections = defaultConnections)
+            val settings = settingsRepository.getSettings()
+            val treeUri = settings.saveTreeUri
+            val treeName = treeUri?.let { storageManager.getTreeDisplayName(it) }
+            _uiState.value = AddDownloadUiState(
+                connections = settings.connectionsPerDownload,
+                treeUri = treeUri,
+                saveToName = treeName,
+            )
         }
     }
 
@@ -170,6 +209,7 @@ class AddDownloadViewModel @Inject constructor(
                 checksumExpected = state.checksumValue.trim().lowercase().takeIf {
                     state.checksumType != ChecksumType.NONE && it.isNotEmpty()
                 },
+                treeUri = state.treeUri,
             )
             onReset()
             _events.send(AddDownloadEvent.Dismiss)

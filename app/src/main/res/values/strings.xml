@@ -183,6 +183,16 @@
     <string name="settings_speed_unlimited">Unlimited</string>
     <string name="settings_wifi_only_title">Wi-Fi only</string>
     <string name="settings_resume_on_open_title">Resume downloads when the app opens</string>
+    <string name="settings_save_location_title">Save location</string>
+    <string name="settings_save_location_default">Download/Bull DM (default)</string>
+    <string name="settings_save_location_choose">Choose folder…</string>
+    <string name="settings_section_links">Links</string>
+    <string name="settings_detect_copied_links_title">Detect copied links</string>
+
+    <string name="add_save_to_label">Save to</string>
+    <string name="snackbar_copied_link_prompt">Download the copied link?</string>
+    <string name="snackbar_copied_link_action">Add</string>
+    <string name="error_saf_inaccessible">Can\'t access the folder — choose it again in Settings</string>
 
     <string name="snackbar_notifications_off">Notifications are off, so you won\'t see download progress outside the app</string>
     <string name="snackbar_storage_permission_required">Storage permission is required to save downloads</string>

@@ -8,17 +8,22 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.system.Os
 import androidx.core.content.FileProvider
 import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.DestinationType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
 import javax.inject.Inject
 import javax.inject.Singleton
+
+class SafAccessException(message: String) : IOException(message)
 
 data class PreparedDestination(
     val destinationType: DestinationType,
@@ -54,8 +59,72 @@ class StorageManager @Inject constructor(
         }
     }
 
-    fun hasEnoughSpace(requiredBytes: Long): Boolean {
+    fun safInaccessibleMessage(): String = context.getString(R.string.error_saf_inaccessible)
+
+    fun isTreeAccessible(treeUri: String?): Boolean {
+        if (treeUri.isNullOrBlank()) return false
+        val target = Uri.parse(treeUri)
+        val hasPerm = context.contentResolver.persistedUriPermissions.any { perm ->
+            perm.uri == target && perm.isReadPermission && perm.isWritePermission
+        }
+        if (!hasPerm) return false
+        return runCatching {
+            val docId = DocumentsContract.getTreeDocumentId(target)
+            val docUri = DocumentsContract.buildDocumentUriUsingTree(target, docId)
+            context.contentResolver.query(
+                docUri,
+                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
+                null,
+                null,
+                null,
+            )?.use { it.moveToFirst() } ?: false
+        }.getOrDefault(false)
+    }
+
+    fun getTreeDisplayName(treeUri: String?): String? {
+        if (treeUri.isNullOrBlank()) return null
+        return runCatching {
+            val parsed = Uri.parse(treeUri)
+            val docId = DocumentsContract.getTreeDocumentId(parsed)
+            val docUri = DocumentsContract.buildDocumentUriUsingTree(parsed, docId)
+            context.contentResolver.query(
+                docUri,
+                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    if (idx >= 0) cursor.getString(idx) else null
+                } else {
+                    null
+                }
+            }
+        }.getOrNull()
+    }
+
+    fun hasEnoughSpace(
+        requiredBytes: Long,
+        destinationType: DestinationType = defaultDestinationType(),
+        treeUri: String? = null,
+    ): Boolean {
         if (requiredBytes <= 0L) return true
+        if (destinationType == DestinationType.SAF_TREE && !treeUri.isNullOrBlank()) {
+            val safFree = runCatching {
+                val parsed = Uri.parse(treeUri)
+                val docId = DocumentsContract.getTreeDocumentId(parsed)
+                val docUri = DocumentsContract.buildDocumentUriUsingTree(parsed, docId)
+                context.contentResolver.openFileDescriptor(docUri, "r")?.use { pfd ->
+                    val stat = Os.fstatvfs(pfd.fileDescriptor)
+                    stat.f_bavail * stat.f_bsize
+                }
+            }.getOrNull()
+            if (safFree != null && safFree > 0L) {
+                return requiredBytes <= (safFree - MIN_FREE_SPACE_BYTES)
+            }
+        }
+
         val statPath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             Environment.getExternalStorageDirectory().path
         } else {
@@ -69,8 +138,34 @@ class StorageManager @Inject constructor(
 
     fun insufficientSpaceMessage(): String = context.getString(R.string.error_not_enough_space)
 
-    fun listExistingFileNames(): Set<String> {
+    fun listExistingFileNames(
+        destinationType: DestinationType = defaultDestinationType(),
+        treeUri: String? = null,
+    ): Set<String> {
         val names = mutableSetOf<String>()
+        if (destinationType == DestinationType.SAF_TREE && !treeUri.isNullOrBlank()) {
+            runCatching {
+                val parsed = Uri.parse(treeUri)
+                val docId = DocumentsContract.getTreeDocumentId(parsed)
+                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(parsed, docId)
+                context.contentResolver.query(
+                    childrenUri,
+                    arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    val idx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    if (idx >= 0) {
+                        while (cursor.moveToNext()) {
+                            cursor.getString(idx)?.let(names::add)
+                        }
+                    }
+                }
+            }
+            return names
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val projection = arrayOf(MediaStore.Downloads.DISPLAY_NAME)
             val selection = "${MediaStore.Downloads.RELATIVE_PATH} = ?"
@@ -101,11 +196,12 @@ class StorageManager @Inject constructor(
         fileName: String,
         mimeType: String?,
         destinationType: DestinationType = defaultDestinationType(),
+        treeUri: String? = null,
     ): PreparedDestination {
         return when (destinationType) {
             DestinationType.MEDIASTORE -> prepareMediaStore(fileName, mimeType)
             DestinationType.LEGACY_FILE -> prepareLegacyFile(fileName)
-            DestinationType.SAF_TREE -> prepareMediaStore(fileName, mimeType)
+            DestinationType.SAF_TREE -> prepareSafTree(fileName, mimeType, treeUri)
         }
     }
 
@@ -131,8 +227,13 @@ class StorageManager @Inject constructor(
             }
             DestinationType.SAF_TREE -> {
                 val uri = Uri.parse(destinationUri)
-                val pfd = context.contentResolver.openFileDescriptor(uri, "rw")
-                    ?: throw IllegalStateException("Unable to open SAF descriptor")
+                val pfd = try {
+                    context.contentResolver.openFileDescriptor(uri, "rw")
+                } catch (_: SecurityException) {
+                    throw SafAccessException(safInaccessibleMessage())
+                } catch (_: IllegalArgumentException) {
+                    throw SafAccessException(safInaccessibleMessage())
+                } ?: throw SafAccessException(safInaccessibleMessage())
                 val fos = FileOutputStream(pfd.fileDescriptor)
                 DestinationHandle(fos.channel) {
                     runCatching { fos.close() }
@@ -161,9 +262,14 @@ class StorageManager @Inject constructor(
     fun deleteOutput(destinationType: DestinationType, destinationUri: String?) {
         if (destinationUri.isNullOrBlank()) return
         when (destinationType) {
-            DestinationType.MEDIASTORE, DestinationType.SAF_TREE -> {
+            DestinationType.MEDIASTORE -> {
                 runCatching {
                     context.contentResolver.delete(Uri.parse(destinationUri), null, null)
+                }
+            }
+            DestinationType.SAF_TREE -> {
+                runCatching {
+                    DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(destinationUri))
                 }
             }
             DestinationType.LEGACY_FILE -> {
@@ -184,6 +290,54 @@ class StorageManager @Inject constructor(
                 FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             }
         }
+    }
+
+    private fun prepareSafTree(
+        fileName: String,
+        mimeType: String?,
+        treeUri: String?,
+    ): PreparedDestination {
+        if (!isTreeAccessible(treeUri)) {
+            throw SafAccessException(safInaccessibleMessage())
+        }
+        val parsedTree = Uri.parse(treeUri!!)
+        val createdUri = try {
+            val docId = DocumentsContract.getTreeDocumentId(parsedTree)
+            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(parsedTree, docId)
+            DocumentsContract.createDocument(
+                context.contentResolver,
+                parentDocUri,
+                mimeType ?: "application/octet-stream",
+                fileName,
+            )
+        } catch (_: SecurityException) {
+            throw SafAccessException(safInaccessibleMessage())
+        } catch (_: IllegalArgumentException) {
+            throw SafAccessException(safInaccessibleMessage())
+        } ?: throw SafAccessException(safInaccessibleMessage())
+
+        val actualName = runCatching {
+            context.contentResolver.query(
+                createdUri,
+                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    if (idx >= 0) cursor.getString(idx) else null
+                } else {
+                    null
+                }
+            }
+        }.getOrNull() ?: fileName
+
+        return PreparedDestination(
+            destinationType = DestinationType.SAF_TREE,
+            destinationUri = createdUri.toString(),
+            resolvedFileName = actualName,
+        )
     }
 
     private fun prepareMediaStore(fileName: String, mimeType: String?): PreparedDestination {
@@ -215,7 +369,6 @@ class StorageManager @Inject constructor(
             }
         }
 
-        // Ensure the returned URI is valid and has an ID
         ContentUris.parseId(uri)
         return PreparedDestination(
             destinationType = DestinationType.MEDIASTORE,

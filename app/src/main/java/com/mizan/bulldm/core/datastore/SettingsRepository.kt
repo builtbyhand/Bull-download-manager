@@ -116,4 +116,20 @@ class SettingsRepository @Inject constructor(
             prefs[Keys.RESUME_ON_APP_OPEN] = enabled
         }
     }
+
+    suspend fun setSaveTreeUri(treeUri: String?) {
+        context.settingsDataStore.edit { prefs ->
+            if (treeUri.isNullOrBlank()) {
+                prefs.remove(Keys.SAVE_TREE_URI)
+            } else {
+                prefs[Keys.SAVE_TREE_URI] = treeUri
+            }
+        }
+    }
+
+    suspend fun setDetectCopiedLinks(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.DETECT_COPIED_LINKS] = enabled
+        }
+    }
 }

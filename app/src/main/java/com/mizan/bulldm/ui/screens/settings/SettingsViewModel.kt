@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.ThemeMode
+import com.mizan.bulldm.core.storage.StorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,15 +16,25 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
+    private val storageManager: StorageManager,
 ) : ViewModel() {
     val uiState: StateFlow<SettingsUiState> = settingsRepository.settingsFlow
         .map { settings ->
+            val locationName = settings.saveTreeUri?.let { uri ->
+                if (storageManager.isTreeAccessible(uri)) {
+                    storageManager.getTreeDisplayName(uri) ?: uri
+                } else {
+                    null
+                }
+            }
             SettingsUiState(
                 simultaneousDownloads = settings.simultaneousDownloads,
                 connectionsPerDownload = settings.connectionsPerDownload,
                 speedLimitBytesPerSec = settings.speedLimitBytesPerSec,
                 wifiOnly = settings.wifiOnly,
                 resumeOnAppOpen = settings.resumeOnAppOpen,
+                saveLocationName = locationName,
+                detectCopiedLinks = settings.detectCopiedLinks,
                 themeMode = settings.themeMode,
                 dynamicColor = settings.dynamicColor,
             )
@@ -52,6 +63,14 @@ class SettingsViewModel @Inject constructor(
 
     fun onResumeOnAppOpenChanged(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setResumeOnAppOpen(enabled) }
+    }
+
+    fun onSaveTreeUriChanged(treeUri: String?) {
+        viewModelScope.launch { settingsRepository.setSaveTreeUri(treeUri) }
+    }
+
+    fun onDetectCopiedLinksChanged(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setDetectCopiedLinks(enabled) }
     }
 
     fun onThemeModeSelected(mode: ThemeMode) {

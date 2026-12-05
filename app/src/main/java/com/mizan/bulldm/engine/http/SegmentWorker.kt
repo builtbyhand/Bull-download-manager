@@ -6,6 +6,7 @@ import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.model.Segment
 import com.mizan.bulldm.core.network.ConnectivityObserver
 import com.mizan.bulldm.core.storage.DestinationWriter
+import com.mizan.bulldm.core.storage.SafAccessException
 import com.mizan.bulldm.data.DownloadRepository
 import com.mizan.bulldm.di.IoDispatcher
 import com.mizan.bulldm.engine.SpeedLimiter
@@ -251,6 +252,10 @@ class SegmentWorker @Inject constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: SafAccessException) {
+                return@withContext SegmentOutcome.Failed(
+                    e.message ?: context.getString(R.string.error_saf_inaccessible),
+                )
             } catch (_: IOException) {
                 repository.updateSegmentProgress(initialSegment.id, writtenInSegment)
                 if (!connectivityObserver.isNetworkAvailable(wifiOnly())) {

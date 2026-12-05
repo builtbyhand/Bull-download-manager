@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.navigation.compose.NavHost
@@ -19,15 +20,28 @@ import com.mizan.bulldm.ui.screens.downloads.DownloadsScreen
 import com.mizan.bulldm.ui.screens.settings.SettingsScreen
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun BullNavHost(modifier: Modifier = Modifier) {
+fun BullNavHost(
+    modifier: Modifier = Modifier,
+    incomingUrl: String? = null,
+    onConsumeIncomingUrl: () -> Unit = {},
+    copiedLinkFlow: Flow<String> = emptyFlow(),
+) {
     val navController = rememberNavController()
     val reduceMotion = LocalReduceMotion.current
     val sharedAxisOffsetPx = with(LocalDensity.current) {
         BullMotion.SharedAxisOffset.toPx().roundToInt()
+    }
+
+    LaunchedEffect(incomingUrl) {
+        if (!incomingUrl.isNullOrBlank()) {
+            navController.popBackStack(DownloadsRoute, inclusive = false)
+        }
     }
 
     SharedTransitionLayout {
@@ -72,6 +86,9 @@ fun BullNavHost(modifier: Modifier = Modifier) {
                 DownloadsScreen(
                     onOpenDetails = { id -> navController.navigate(DetailsRoute(id)) },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
+                    incomingUrl = incomingUrl,
+                    onConsumeIncomingUrl = onConsumeIncomingUrl,
+                    copiedLinkFlow = copiedLinkFlow,
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this@composable,
                 )

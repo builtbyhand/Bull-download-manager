@@ -7,6 +7,7 @@ import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumResult
 import com.mizan.bulldm.core.model.ChecksumType
+import com.mizan.bulldm.core.model.DestinationType
 import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.model.DownloadType
@@ -66,10 +67,18 @@ class DownloadController @Inject constructor(
         connections: Int? = null,
         checksumType: ChecksumType = ChecksumType.NONE,
         checksumExpected: String? = null,
+        treeUri: String? = null,
     ): String {
-        val existingNames = storageManager.listExistingFileNames() + repository.getUnfinishedFileNames()
-        val uniqueName = FileNameResolver.deduplicate(desiredFileName, existingNames)
         val settings = settingsRepository.getSettings()
+        val effectiveTreeUri = treeUri ?: settings.saveTreeUri
+        val destinationType = if (!effectiveTreeUri.isNullOrBlank()) {
+            DestinationType.SAF_TREE
+        } else {
+            storageManager.defaultDestinationType()
+        }
+        val existingNames = storageManager.listExistingFileNames(destinationType, effectiveTreeUri) +
+            repository.getUnfinishedFileNames()
+        val uniqueName = FileNameResolver.deduplicate(desiredFileName, existingNames)
         val now = System.currentTimeMillis()
         val id = UUID.randomUUID().toString()
 
@@ -90,9 +99,9 @@ class DownloadController @Inject constructor(
             lastModified = lastModified,
             connections = (connections ?: settings.connectionsPerDownload).coerceIn(1, 16),
             headersJson = headersJson,
-            destinationType = storageManager.defaultDestinationType(),
+            destinationType = destinationType,
             destinationUri = null,
-            treeUri = null,
+            treeUri = effectiveTreeUri,
             checksumType = checksumType,
             checksumExpected = checksumExpected?.trim()?.lowercase()?.takeIf { it.isNotEmpty() },
             checksumResult = ChecksumResult.NOT_CHECKED,
@@ -207,6 +216,10 @@ class DownloadController @Inject constructor(
                 etag = task.etag,
                 lastModified = task.lastModified,
                 headersJson = task.headersJson,
+                connections = task.connections,
+                checksumType = task.checksumType,
+                checksumExpected = task.checksumExpected,
+                treeUri = task.treeUri,
             )
         }
     }
