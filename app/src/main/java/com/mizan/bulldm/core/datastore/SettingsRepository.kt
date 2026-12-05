@@ -86,4 +86,34 @@ class SettingsRepository @Inject constructor(
             prefs[Keys.DYNAMIC_COLOR] = enabled
         }
     }
+
+    suspend fun setSimultaneousDownloads(count: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SIMULTANEOUS_DOWNLOADS] = count.coerceIn(1, 5)
+        }
+    }
+
+    suspend fun setConnectionsPerDownload(count: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.CONNECTIONS_PER_DOWNLOAD] = count.coerceIn(1, 16)
+        }
+    }
+
+    suspend fun setSpeedLimitBytesPerSec(limit: Long) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SPEED_LIMIT_BYTES_PER_SEC] = limit.coerceAtLeast(0L)
+        }
+    }
+
+    suspend fun setWifiOnly(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.WIFI_ONLY] = enabled
+        }
+    }
+
+    suspend fun setResumeOnAppOpen(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.RESUME_ON_APP_OPEN] = enabled
+        }
+    }
 }

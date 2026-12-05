@@ -48,6 +48,9 @@ interface DownloadDao {
     @Query("UPDATE downloads SET status = :status, errorMessage = :errorMessage WHERE id = :id")
     suspend fun updateStatus(id: String, status: DownloadStatus, errorMessage: String? = null)
 
+    @Query("UPDATE downloads SET checksumResult = :result WHERE id = :id")
+    suspend fun updateChecksumResult(id: String, result: com.mizan.bulldm.core.model.ChecksumResult)
+
     @Query("UPDATE downloads SET downloadedBytes = :downloadedBytes WHERE id = :id")
     suspend fun updateProgress(id: String, downloadedBytes: Long)
 

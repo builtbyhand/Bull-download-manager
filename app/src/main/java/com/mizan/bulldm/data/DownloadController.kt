@@ -63,6 +63,9 @@ class DownloadController @Inject constructor(
         etag: String?,
         lastModified: String?,
         headersJson: String = "{}",
+        connections: Int? = null,
+        checksumType: ChecksumType = ChecksumType.NONE,
+        checksumExpected: String? = null,
     ): String {
         val existingNames = storageManager.listExistingFileNames() + repository.getUnfinishedFileNames()
         val uniqueName = FileNameResolver.deduplicate(desiredFileName, existingNames)
@@ -85,13 +88,13 @@ class DownloadController @Inject constructor(
             supportsRanges = supportsRanges,
             etag = etag,
             lastModified = lastModified,
-            connections = settings.connectionsPerDownload,
+            connections = (connections ?: settings.connectionsPerDownload).coerceIn(1, 16),
             headersJson = headersJson,
             destinationType = storageManager.defaultDestinationType(),
             destinationUri = null,
             treeUri = null,
-            checksumType = ChecksumType.NONE,
-            checksumExpected = null,
+            checksumType = checksumType,
+            checksumExpected = checksumExpected?.trim()?.lowercase()?.takeIf { it.isNotEmpty() },
             checksumResult = ChecksumResult.NOT_CHECKED,
             queueOrder = repository.nextQueueOrder(),
             createdAt = now,

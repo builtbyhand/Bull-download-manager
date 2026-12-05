@@ -2,6 +2,8 @@ package com.mizan.bulldm.ui.screens.add
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mizan.bulldm.core.datastore.SettingsRepository
+import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.network.ProbeOutcome
 import com.mizan.bulldm.core.network.UrlProbe
 import com.mizan.bulldm.core.storage.CategoryResolver
@@ -18,6 +20,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import javax.inject.Inject
 
 sealed interface AddDownloadEvent {
@@ -29,6 +33,7 @@ sealed interface AddDownloadEvent {
 class AddDownloadViewModel @Inject constructor(
     private val urlProbe: UrlProbe,
     private val downloadController: DownloadController,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AddDownloadUiState())
     val uiState: StateFlow<AddDownloadUiState> = _uiState.asStateFlow()
@@ -40,6 +45,11 @@ class AddDownloadViewModel @Inject constructor(
     private var probeJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            val settings = settingsRepository.getSettings()
+            _uiState.update { it.copy(connections = settings.connectionsPerDownload) }
+        }
+
         viewModelScope.launch {
             urlInputFlow
                 .debounce(600L)
@@ -81,6 +91,39 @@ class AddDownloadViewModel @Inject constructor(
         }
     }
 
+    fun onToggleAdvanced() {
+        _uiState.update { it.copy(showAdvanced = !it.showAdvanced) }
+    }
+
+    fun onConnectionsChanged(connections: Int) {
+        _uiState.update { it.copy(connections = connections.coerceIn(1, 16)) }
+    }
+
+    fun onRefererChanged(referer: String) {
+        _uiState.update { it.copy(referer = referer) }
+    }
+
+    fun onCookieChanged(cookie: String) {
+        _uiState.update { it.copy(cookie = cookie) }
+    }
+
+    fun onUserAgentChanged(userAgent: String) {
+        _uiState.update { it.copy(userAgent = userAgent) }
+    }
+
+    fun onChecksumTypeChanged(type: ChecksumType) {
+        _uiState.update {
+            it.copy(
+                checksumType = type,
+                checksumValue = if (type == ChecksumType.NONE) "" else it.checksumValue,
+            )
+        }
+    }
+
+    fun onChecksumValueChanged(value: String) {
+        _uiState.update { it.copy(checksumValue = value) }
+    }
+
     fun onRetryProbe() {
         val currentUrl = _uiState.value.url
         if (currentUrl.isNotBlank()) {
@@ -95,13 +138,19 @@ class AddDownloadViewModel @Inject constructor(
     fun onReset() {
         probeJob?.cancel()
         urlInputFlow.value = ""
-        _uiState.value = AddDownloadUiState()
+        viewModelScope.launch {
+            val defaultConnections = settingsRepository.getSettings().connectionsPerDownload
+            _uiState.value = AddDownloadUiState(connections = defaultConnections)
+        }
     }
 
     fun onDownloadClick() {
         val state = _uiState.value
         val probe = (state.probeState as? ProbeUiState.Success)?.result ?: return
         if (!state.canDownload) return
+
+        val headersMap = buildHeadersMap(state)
+        val headersJson = if (headersMap.isEmpty()) "{}" else Json.encodeToString(headersMap)
 
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
@@ -115,6 +164,12 @@ class AddDownloadViewModel @Inject constructor(
                 supportsRanges = probe.supportsRanges,
                 etag = probe.etag,
                 lastModified = probe.lastModified,
+                headersJson = headersJson,
+                connections = state.connections,
+                checksumType = state.checksumType,
+                checksumExpected = state.checksumValue.trim().lowercase().takeIf {
+                    state.checksumType != ChecksumType.NONE && it.isNotEmpty()
+                },
             )
             onReset()
             _events.send(AddDownloadEvent.Dismiss)
@@ -126,7 +181,8 @@ class AddDownloadViewModel @Inject constructor(
         probeJob = viewModelScope.launch {
             _uiState.update { it.copy(probeState = ProbeUiState.Loading) }
             val duplicate = downloadController.findDuplicateByUrl(rawUrl)
-            when (val outcome = urlProbe.probe(rawUrl)) {
+            val headers = buildHeadersMap(_uiState.value)
+            when (val outcome = urlProbe.probe(rawUrl, headers)) {
                 is ProbeOutcome.Success -> {
                     val result = outcome.result
                     _uiState.update {
@@ -149,5 +205,13 @@ class AddDownloadViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun buildHeadersMap(state: AddDownloadUiState): Map<String, String> {
+        val map = linkedMapOf<String, String>()
+        state.referer.trim().takeIf { it.isNotEmpty() }?.let { map["Referer"] = it }
+        state.cookie.trim().takeIf { it.isNotEmpty() }?.let { map["Cookie"] = it }
+        state.userAgent.trim().takeIf { it.isNotEmpty() }?.let { map["User-Agent"] = it }
+        return map
     }
 }

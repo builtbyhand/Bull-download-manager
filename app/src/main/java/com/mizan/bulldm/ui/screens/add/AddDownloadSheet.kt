@@ -2,12 +2,15 @@ package com.mizan.bulldm.ui.screens.add
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,15 +18,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +43,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,9 +58,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.mizan.bulldm.R
+import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.util.Formatters
+import com.mizan.bulldm.core.util.Hashing
 import com.mizan.bulldm.ui.components.categoryIconVector
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.withTabularNumerals
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,6 +114,13 @@ fun AddDownloadSheet(
                 onPasteClick = handlePaste,
                 onRetryProbe = viewModel::onRetryProbe,
                 onConfirmDuplicate = viewModel::onConfirmDuplicate,
+                onToggleAdvanced = viewModel::onToggleAdvanced,
+                onConnectionsChanged = viewModel::onConnectionsChanged,
+                onRefererChanged = viewModel::onRefererChanged,
+                onCookieChanged = viewModel::onCookieChanged,
+                onUserAgentChanged = viewModel::onUserAgentChanged,
+                onChecksumTypeChanged = viewModel::onChecksumTypeChanged,
+                onChecksumValueChanged = viewModel::onChecksumValueChanged,
                 onCancel = handleDismiss,
                 onDownload = viewModel::onDownloadClick,
                 modifier = Modifier
@@ -122,6 +147,13 @@ fun AddDownloadSheet(
                     onPasteClick = handlePaste,
                     onRetryProbe = viewModel::onRetryProbe,
                     onConfirmDuplicate = viewModel::onConfirmDuplicate,
+                    onToggleAdvanced = viewModel::onToggleAdvanced,
+                    onConnectionsChanged = viewModel::onConnectionsChanged,
+                    onRefererChanged = viewModel::onRefererChanged,
+                    onCookieChanged = viewModel::onCookieChanged,
+                    onUserAgentChanged = viewModel::onUserAgentChanged,
+                    onChecksumTypeChanged = viewModel::onChecksumTypeChanged,
+                    onChecksumValueChanged = viewModel::onChecksumValueChanged,
                     onCancel = handleDismiss,
                     onDownload = viewModel::onDownloadClick,
                     modifier = Modifier
@@ -134,6 +166,7 @@ fun AddDownloadSheet(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddDownloadContent(
     uiState: AddDownloadUiState,
@@ -142,6 +175,13 @@ private fun AddDownloadContent(
     onPasteClick: () -> Unit,
     onRetryProbe: () -> Unit,
     onConfirmDuplicate: () -> Unit,
+    onToggleAdvanced: () -> Unit,
+    onConnectionsChanged: (Int) -> Unit,
+    onRefererChanged: (String) -> Unit,
+    onCookieChanged: (String) -> Unit,
+    onUserAgentChanged: (String) -> Unit,
+    onChecksumTypeChanged: (ChecksumType) -> Unit,
+    onChecksumValueChanged: (String) -> Unit,
     onCancel: () -> Unit,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
@@ -222,7 +262,7 @@ private fun AddDownloadContent(
 
                 Text(
                     text = "$sizeText · $resumeText",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
@@ -283,6 +323,129 @@ private fun AddDownloadContent(
             }
         }
 
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget)
+                .clickable(onClick = onToggleAdvanced)
+                .padding(vertical = Dimens.Space4),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.add_advanced),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Icon(
+                imageVector = if (uiState.showAdvanced) {
+                    Icons.Rounded.KeyboardArrowUp
+                } else {
+                    Icons.Rounded.KeyboardArrowDown
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        AnimatedVisibility(visible = uiState.showAdvanced) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
+                Column {
+                    Text(
+                        text = stringResource(R.string.add_connections_label, uiState.connections),
+                        style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Slider(
+                        value = uiState.connections.toFloat(),
+                        onValueChange = { onConnectionsChanged(it.roundToInt()) },
+                        valueRange = 1f..16f,
+                        steps = 14,
+                    )
+                }
+
+                OutlinedTextField(
+                    value = uiState.referer,
+                    onValueChange = onRefererChanged,
+                    label = { Text(stringResource(R.string.add_header_referer)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = uiState.cookie,
+                    onValueChange = onCookieChanged,
+                    label = { Text(stringResource(R.string.add_header_cookie)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = uiState.userAgent,
+                    onValueChange = onUserAgentChanged,
+                    label = { Text(stringResource(R.string.add_header_user_agent)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                var checksumExpanded by remember { mutableStateOf(false) }
+                ExposedDropdownMenuBox(
+                    expanded = checksumExpanded,
+                    onExpandedChange = { checksumExpanded = it },
+                ) {
+                    OutlinedTextField(
+                        value = checksumLabel(uiState.checksumType),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.add_checksum_type)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = checksumExpanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(
+                        expanded = checksumExpanded,
+                        onDismissRequest = { checksumExpanded = false },
+                    ) {
+                        ChecksumType.entries.forEach { type ->
+                            DropdownMenuItem(
+                                text = { Text(checksumLabel(type)) },
+                                onClick = {
+                                    checksumExpanded = false
+                                    onChecksumTypeChanged(type)
+                                },
+                            )
+                        }
+                    }
+                }
+
+                if (uiState.checksumType != ChecksumType.NONE) {
+                    val showError = uiState.checksumValue.isNotBlank() && !uiState.isChecksumValid
+                    OutlinedTextField(
+                        value = uiState.checksumValue,
+                        onValueChange = onChecksumValueChanged,
+                        label = { Text(stringResource(R.string.add_checksum_value)) },
+                        isError = showError,
+                        supportingText = if (showError) {
+                            {
+                                Text(
+                                    stringResource(
+                                        R.string.add_checksum_invalid,
+                                        Hashing.expectedHexLength(uiState.checksumType),
+                                        checksumLabel(uiState.checksumType),
+                                    ),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(Dimens.Space4))
 
         Row(
@@ -302,4 +465,12 @@ private fun AddDownloadContent(
             }
         }
     }
+}
+
+@Composable
+private fun checksumLabel(type: ChecksumType): String = when (type) {
+    ChecksumType.NONE -> stringResource(R.string.details_checksum_none)
+    ChecksumType.MD5 -> "MD5"
+    ChecksumType.SHA1 -> "SHA-1"
+    ChecksumType.SHA256 -> "SHA-256"
 }

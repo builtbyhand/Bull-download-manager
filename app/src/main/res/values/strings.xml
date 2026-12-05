@@ -39,6 +39,7 @@
     <string name="add_duplicate_warning">You already have this download</string>
     <string name="add_download_again">Download again</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
     <string name="action_download">Download</string>
     <string name="action_pause">Pause</string>
     <string name="action_pause_all">Pause all</string>
@@ -163,6 +164,25 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_dynamic_color_title">Dynamic color</string>
     <string name="settings_section_about">About</string>
+
+    <string name="add_advanced">Advanced</string>
+    <string name="add_connections_label">Connections: %1$d</string>
+    <string name="add_header_referer">Referer</string>
+    <string name="add_header_cookie">Cookie</string>
+    <string name="add_header_user_agent">User-Agent</string>
+    <string name="add_checksum_type">Checksum type</string>
+    <string name="add_checksum_value">Checksum (hex)</string>
+    <string name="add_checksum_invalid">Enter a valid %1$d-character hex %2$s checksum</string>
+
+    <string name="checksum_mismatch_warning">Checksum mismatch</string>
+
+    <string name="settings_section_downloads">Downloads</string>
+    <string name="settings_simultaneous_title">Simultaneous downloads</string>
+    <string name="settings_connections_title">Connections per download</string>
+    <string name="settings_speed_limit_title">Speed limit</string>
+    <string name="settings_speed_unlimited">Unlimited</string>
+    <string name="settings_wifi_only_title">Wi-Fi only</string>
+    <string name="settings_resume_on_open_title">Resume downloads when the app opens</string>
 
     <string name="snackbar_notifications_off">Notifications are off, so you won\'t see download progress outside the app</string>
     <string name="snackbar_storage_permission_required">Storage permission is required to save downloads</string>

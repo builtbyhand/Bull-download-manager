@@ -32,13 +32,16 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,7 +54,20 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.ThemeMode
+import com.mizan.bulldm.core.util.Formatters
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.withTabularNumerals
+import kotlin.math.roundToInt
+
+private val SpeedLimitOptionsBytesPerSec = listOf(
+    0L,
+    256L * 1024L,
+    512L * 1024L,
+    1024L * 1024L,
+    2L * 1024L * 1024L,
+    5L * 1024L * 1024L,
+    10L * 1024L * 1024L,
+)
 
 @Composable
 fun SettingsScreen(
@@ -66,6 +82,11 @@ fun SettingsScreen(
     SettingsScreenContent(
         uiState = uiState,
         onBack = onBack,
+        onSimultaneousDownloadsChanged = viewModel::onSimultaneousDownloadsChanged,
+        onConnectionsPerDownloadChanged = viewModel::onConnectionsPerDownloadChanged,
+        onSpeedLimitChanged = viewModel::onSpeedLimitChanged,
+        onWifiOnlyChanged = viewModel::onWifiOnlyChanged,
+        onResumeOnAppOpenChanged = viewModel::onResumeOnAppOpenChanged,
         onOpenNotifications = {
             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -84,12 +105,20 @@ fun SettingsScreen(
 fun SettingsScreenContent(
     uiState: SettingsUiState,
     onBack: () -> Unit,
+    onSimultaneousDownloadsChanged: (Int) -> Unit,
+    onConnectionsPerDownloadChanged: (Int) -> Unit,
+    onSpeedLimitChanged: (Long) -> Unit,
+    onWifiOnlyChanged: (Boolean) -> Unit,
+    onResumeOnAppOpenChanged: (Boolean) -> Unit,
     onOpenNotifications: () -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onDynamicColorChanged: (Boolean) -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showSimultaneousDialog by rememberSaveable { mutableStateOf(false) }
+    var showConnectionsDialog by rememberSaveable { mutableStateOf(false) }
+    var showSpeedLimitDialog by rememberSaveable { mutableStateOf(false) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -122,6 +151,116 @@ fun SettingsScreenContent(
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = Dimens.Space8),
             ) {
+                SectionHeader(title = stringResource(R.string.settings_section_downloads))
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { showSimultaneousDialog = true },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_simultaneous_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = uiState.simultaneousDownloads.toString(),
+                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { showConnectionsDialog = true },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_connections_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = uiState.connectionsPerDownload.toString(),
+                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { showSpeedLimitDialog = true },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_speed_limit_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        val speedText = if (uiState.speedLimitBytesPerSec <= 0L) {
+                            stringResource(R.string.settings_speed_unlimited)
+                        } else {
+                            Formatters.formatSpeed(uiState.speedLimitBytesPerSec)
+                        }
+                        Text(
+                            text = speedText,
+                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { onWifiOnlyChanged(!uiState.wifiOnly) },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_wifi_only_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = uiState.wifiOnly,
+                            onCheckedChange = onWifiOnlyChanged,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { onResumeOnAppOpenChanged(!uiState.resumeOnAppOpen) },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_resume_on_open_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = uiState.resumeOnAppOpen,
+                            onCheckedChange = onResumeOnAppOpenChanged,
+                        )
+                    },
+                )
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
+                )
+
                 SectionHeader(title = stringResource(R.string.settings_section_notifications))
 
                 ListItem(
@@ -242,6 +381,132 @@ fun SettingsScreenContent(
                 )
             }
         }
+    }
+
+    if (showSimultaneousDialog) {
+        AlertDialog(
+            onDismissRequest = { showSimultaneousDialog = false },
+            title = { Text(stringResource(R.string.settings_simultaneous_title)) },
+            text = {
+                Column {
+                    (1..5).forEach { count ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .clickable {
+                                    onSimultaneousDownloadsChanged(count)
+                                    showSimultaneousDialog = false
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = uiState.simultaneousDownloads == count,
+                                onClick = {
+                                    onSimultaneousDownloadsChanged(count)
+                                    showSimultaneousDialog = false
+                                },
+                            )
+                            Spacer(modifier = Modifier.width(Dimens.Space8))
+                            Text(
+                                text = count.toString(),
+                                style = MaterialTheme.typography.bodyLarge.withTabularNumerals(),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSimultaneousDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showConnectionsDialog) {
+        var sliderValue by remember(uiState.connectionsPerDownload) {
+            mutableIntStateOf(uiState.connectionsPerDownload)
+        }
+        AlertDialog(
+            onDismissRequest = { showConnectionsDialog = false },
+            title = { Text(stringResource(R.string.settings_connections_title)) },
+            text = {
+                Column {
+                    Text(
+                        text = sliderValue.toString(),
+                        style = MaterialTheme.typography.titleMedium.withTabularNumerals(),
+                    )
+                    Slider(
+                        value = sliderValue.toFloat(),
+                        onValueChange = { sliderValue = it.roundToInt() },
+                        valueRange = 1f..16f,
+                        steps = 14,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onConnectionsPerDownloadChanged(sliderValue)
+                        showConnectionsDialog = false
+                    },
+                ) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConnectionsDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showSpeedLimitDialog) {
+        AlertDialog(
+            onDismissRequest = { showSpeedLimitDialog = false },
+            title = { Text(stringResource(R.string.settings_speed_limit_title)) },
+            text = {
+                Column {
+                    SpeedLimitOptionsBytesPerSec.forEach { limit ->
+                        val label = if (limit <= 0L) {
+                            stringResource(R.string.settings_speed_unlimited)
+                        } else {
+                            Formatters.formatSpeed(limit)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .clickable {
+                                    onSpeedLimitChanged(limit)
+                                    showSpeedLimitDialog = false
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = uiState.speedLimitBytesPerSec == limit,
+                                onClick = {
+                                    onSpeedLimitChanged(limit)
+                                    showSpeedLimitDialog = false
+                                },
+                            )
+                            Spacer(modifier = Modifier.width(Dimens.Space8))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyLarge.withTabularNumerals(),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSpeedLimitDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     if (showThemeDialog) {

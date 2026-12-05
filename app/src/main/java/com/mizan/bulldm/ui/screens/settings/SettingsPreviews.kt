@@ -15,6 +15,11 @@ private fun SettingsScreenPreview() {
         SettingsScreenContent(
             uiState = SettingsUiState(),
             onBack = {},
+            onSimultaneousDownloadsChanged = {},
+            onConnectionsPerDownloadChanged = {},
+            onSpeedLimitChanged = {},
+            onWifiOnlyChanged = {},
+            onResumeOnAppOpenChanged = {},
             onOpenNotifications = {},
             onThemeModeSelected = {},
             onDynamicColorChanged = {},

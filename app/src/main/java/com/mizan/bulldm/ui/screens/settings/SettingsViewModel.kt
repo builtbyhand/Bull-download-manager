@@ -19,6 +19,11 @@ class SettingsViewModel @Inject constructor(
     val uiState: StateFlow<SettingsUiState> = settingsRepository.settingsFlow
         .map { settings ->
             SettingsUiState(
+                simultaneousDownloads = settings.simultaneousDownloads,
+                connectionsPerDownload = settings.connectionsPerDownload,
+                speedLimitBytesPerSec = settings.speedLimitBytesPerSec,
+                wifiOnly = settings.wifiOnly,
+                resumeOnAppOpen = settings.resumeOnAppOpen,
                 themeMode = settings.themeMode,
                 dynamicColor = settings.dynamicColor,
             )
@@ -29,15 +34,31 @@ class SettingsViewModel @Inject constructor(
             initialValue = SettingsUiState(),
         )
 
+    fun onSimultaneousDownloadsChanged(count: Int) {
+        viewModelScope.launch { settingsRepository.setSimultaneousDownloads(count) }
+    }
+
+    fun onConnectionsPerDownloadChanged(count: Int) {
+        viewModelScope.launch { settingsRepository.setConnectionsPerDownload(count) }
+    }
+
+    fun onSpeedLimitChanged(limitBytesPerSec: Long) {
+        viewModelScope.launch { settingsRepository.setSpeedLimitBytesPerSec(limitBytesPerSec) }
+    }
+
+    fun onWifiOnlyChanged(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setWifiOnly(enabled) }
+    }
+
+    fun onResumeOnAppOpenChanged(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setResumeOnAppOpen(enabled) }
+    }
+
     fun onThemeModeSelected(mode: ThemeMode) {
-        viewModelScope.launch {
-            settingsRepository.setThemeMode(mode)
-        }
+        viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
     fun onDynamicColorChanged(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsRepository.setDynamicColor(enabled)
-        }
+        viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
     }
 }

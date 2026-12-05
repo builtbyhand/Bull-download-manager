@@ -31,9 +31,20 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private class ActiveDownloadState(
+    val job: Job,
+    val speedMeter: SpeedMeter,
+    val downloadedBytes: AtomicLong,
+    val totalBytes: AtomicLong,
+    @Volatile var segmentFractions: List<Float>,
+    val isTransferring: AtomicBoolean = AtomicBoolean(false),
+)
 
 @Singleton
 class DownloadScheduler @Inject constructor(
@@ -43,15 +54,21 @@ class DownloadScheduler @Inject constructor(
     private val httpDownloader: HttpDownloader,
     private val storageManager: StorageManager,
     private val connectivityObserver: ConnectivityObserver,
+    private val speedLimiter: SpeedLimiter,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val exceptionHandler = CoroutineExceptionHandler { _, _ -> }
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher + exceptionHandler)
     private val scheduleMutex = Mutex()
 
-    private var activeJob: Job? = null
-    private var activeDownloadId: String? = null
+    private val activeDownloads = ConcurrentHashMap<String, ActiveDownloadState>()
     private var tickerJob: Job? = null
+
+    @Volatile
+    private var wifiOnlySetting: Boolean = false
+
+    @Volatile
+    private var maxSimultaneousSetting: Int = 3
 
     private val _liveProgress = MutableStateFlow<Map<String, LiveProgress>>(emptyMap())
     val liveProgress: StateFlow<Map<String, LiveProgress>> = _liveProgress.asStateFlow()
@@ -62,10 +79,22 @@ class DownloadScheduler @Inject constructor(
     private val _events = Channel<EngineEvent>(Channel.BUFFERED)
     val events: Flow<EngineEvent> = _events.receiveAsFlow()
 
-    private val currentDownloaded = AtomicLong(0L)
-    private val currentTotal = AtomicLong(-1L)
-
     init {
+        scope.launch {
+            settingsRepository.settingsFlow.collect { settings ->
+                speedLimiter.setLimitBytesPerSec(settings.speedLimitBytesPerSec)
+                val oldWifiOnly = wifiOnlySetting
+                wifiOnlySetting = settings.wifiOnly
+                maxSimultaneousSetting = settings.simultaneousDownloads.coerceIn(1, 5)
+
+                if (settings.wifiOnly && !oldWifiOnly && !connectivityObserver.isNetworkAvailable(true)) {
+                    moveRunningToWaitingWifi()
+                } else {
+                    kick()
+                }
+            }
+        }
+
         scope.launch {
             connectivityObserver.status.collect { status ->
                 val settings = settingsRepository.getSettings()
@@ -82,6 +111,8 @@ class DownloadScheduler @Inject constructor(
                     if (moved > 0) {
                         kick()
                     }
+                } else if (settings.wifiOnly && status.isConnected && !status.isWifiOrEthernet) {
+                    moveRunningToWaitingWifi()
                 }
             }
         }
@@ -109,16 +140,18 @@ class DownloadScheduler @Inject constructor(
 
     suspend fun pause(downloadId: String, message: String? = null) {
         scheduleMutex.withLock {
-            if (activeDownloadId == downloadId) {
-                activeDownloadId = null
-                activeJob?.cancelAndJoin()
-                activeJob = null
-                stopTicker(downloadId)
-                _isTransferring.value = false
+            val active = activeDownloads.remove(downloadId)
+            if (active != null) {
+                active.job.cancelAndJoin()
+                updateTransferringFlag()
+                _liveProgress.update { it - downloadId }
+                val latestBytes = active.downloadedBytes.get()
+                if (latestBytes > 0L) {
+                    repository.updateProgress(downloadId, latestBytes)
+                }
             }
-            val latestBytes = currentDownloaded.get()
-            if (latestBytes > 0L) {
-                repository.updateProgress(downloadId, latestBytes)
+            if (activeDownloads.isEmpty()) {
+                stopTicker()
             }
             repository.updateStatus(downloadId, DownloadStatus.PAUSED, message)
         }
@@ -127,13 +160,17 @@ class DownloadScheduler @Inject constructor(
 
     suspend fun pauseAll(message: String? = null) {
         scheduleMutex.withLock {
-            val runningId = activeDownloadId
-            activeDownloadId = null
-            activeJob?.cancelAndJoin()
-            activeJob = null
-            if (runningId != null) {
-                stopTicker(runningId)
+            val entries = activeDownloads.entries.toList()
+            activeDownloads.clear()
+            entries.forEach { (id, state) ->
+                state.job.cancelAndJoin()
+                val latestBytes = state.downloadedBytes.get()
+                if (latestBytes > 0L) {
+                    repository.updateProgress(id, latestBytes)
+                }
             }
+            stopTicker()
+            _liveProgress.value = emptyMap()
             _isTransferring.value = false
 
             val active = repository.getByStatuses(
@@ -153,12 +190,14 @@ class DownloadScheduler @Inject constructor(
 
     suspend fun cancel(downloadId: String) {
         scheduleMutex.withLock {
-            if (activeDownloadId == downloadId) {
-                activeDownloadId = null
-                activeJob?.cancelAndJoin()
-                activeJob = null
-                stopTicker(downloadId)
-                _isTransferring.value = false
+            val active = activeDownloads.remove(downloadId)
+            if (active != null) {
+                active.job.cancelAndJoin()
+                updateTransferringFlag()
+                _liveProgress.update { it - downloadId }
+            }
+            if (activeDownloads.isEmpty()) {
+                stopTicker()
             }
             val task = repository.getById(downloadId)
             if (task != null) {
@@ -169,54 +208,96 @@ class DownloadScheduler @Inject constructor(
         kick()
     }
 
+    private suspend fun moveRunningToWaitingWifi() {
+        scheduleMutex.withLock {
+            val entries = activeDownloads.entries.toList()
+            activeDownloads.clear()
+            entries.forEach { (id, state) ->
+                state.job.cancelAndJoin()
+                val latestBytes = state.downloadedBytes.get()
+                if (latestBytes > 0L) {
+                    repository.updateProgress(id, latestBytes)
+                }
+                repository.updateStatus(id, DownloadStatus.WAITING_WIFI)
+            }
+            if (activeDownloads.isEmpty()) {
+                stopTicker()
+            }
+            _liveProgress.value = emptyMap()
+            _isTransferring.value = false
+        }
+    }
+
     private suspend fun scheduleNext() {
         scheduleMutex.withLock {
-            if (activeJob?.isActive == true) return
-            val next = repository.getNextQueued() ?: return
             val settings = settingsRepository.getSettings()
+            maxSimultaneousSetting = settings.simultaneousDownloads.coerceIn(1, 5)
+            wifiOnlySetting = settings.wifiOnly
 
-            if (!connectivityObserver.isNetworkAvailable(settings.wifiOnly)) {
-                val netStatus = connectivityObserver.status.value
-                val waitingStatus = if (settings.wifiOnly && netStatus.isConnected && !netStatus.isWifiOrEthernet) {
-                    DownloadStatus.WAITING_WIFI
-                } else {
-                    DownloadStatus.WAITING_NETWORK
+            while (activeDownloads.size < maxSimultaneousSetting) {
+                val next = repository.getNextQueued() ?: break
+
+                if (!connectivityObserver.isNetworkAvailable(settings.wifiOnly)) {
+                    val netStatus = connectivityObserver.status.value
+                    val waitingStatus = if (settings.wifiOnly && netStatus.isConnected && !netStatus.isWifiOrEthernet) {
+                        DownloadStatus.WAITING_WIFI
+                    } else {
+                        DownloadStatus.WAITING_NETWORK
+                    }
+                    repository.updateStatus(next.id, waitingStatus)
+                    continue
                 }
-                repository.updateStatus(next.id, waitingStatus)
-                return
-            }
 
-            activeDownloadId = next.id
-            currentDownloaded.set(next.downloadedBytes)
-            currentTotal.set(next.totalBytes)
-            repository.updateStatus(next.id, DownloadStatus.CONNECTING)
+                repository.updateStatus(next.id, DownloadStatus.CONNECTING)
+                val speedMeter = SpeedMeter()
+                val downloadedAtomic = AtomicLong(next.downloadedBytes)
+                val totalAtomic = AtomicLong(next.totalBytes)
 
-            activeJob = scope.launch {
-                runDownload(next.id, settings.wifiOnly)
+                val state = ActiveDownloadState(
+                    job = Job(),
+                    speedMeter = speedMeter,
+                    downloadedBytes = downloadedAtomic,
+                    totalBytes = totalAtomic,
+                    segmentFractions = emptyList(),
+                )
+                val job = scope.launch {
+                    runDownload(next.id, state)
+                }
+                val trackedState = ActiveDownloadState(
+                    job = job,
+                    speedMeter = speedMeter,
+                    downloadedBytes = downloadedAtomic,
+                    totalBytes = totalAtomic,
+                    segmentFractions = emptyList(),
+                )
+                activeDownloads[next.id] = trackedState
+                ensureTickerRunning()
             }
         }
     }
 
-    private suspend fun runDownload(downloadId: String, wifiOnly: Boolean) {
+    private suspend fun runDownload(downloadId: String, state: ActiveDownloadState) {
         val task = repository.getById(downloadId) ?: return
-        val downloadSpeedMeter = SpeedMeter()
-        startTicker(downloadId, downloadSpeedMeter)
         repository.updateStatus(downloadId, DownloadStatus.DOWNLOADING)
 
         val outcome = try {
-            httpDownloader.downloadSingleConnection(
+            httpDownloader.download(
                 initialTask = task,
-                wifiOnly = wifiOnly,
-                speedMeter = downloadSpeedMeter,
-                onProgress = { downloaded, total ->
-                    if (activeDownloadId == downloadId) {
-                        currentDownloaded.set(downloaded)
-                        currentTotal.set(total)
+                wifiOnly = { wifiOnlySetting },
+                speedMeter = state.speedMeter,
+                onProgress = { downloaded, total, fractions ->
+                    val current = activeDownloads[downloadId]
+                    if (current != null) {
+                        current.downloadedBytes.set(downloaded)
+                        current.totalBytes.set(total)
+                        current.segmentFractions = fractions
                     }
                 },
                 onTransferringChanged = { transferring ->
-                    if (activeDownloadId == downloadId) {
-                        _isTransferring.value = transferring
+                    val current = activeDownloads[downloadId]
+                    if (current != null) {
+                        current.isTransferring.set(transferring)
+                        updateTransferringFlag()
                     }
                 },
             )
@@ -225,10 +306,8 @@ class DownloadScheduler @Inject constructor(
         } catch (_: Exception) {
             DownloadOutcome.Failed(context.getString(R.string.error_unexpected))
         } finally {
-            if (activeDownloadId == downloadId) {
-                _isTransferring.value = false
-            }
-            stopTicker(downloadId)
+            state.isTransferring.set(false)
+            updateTransferringFlag()
         }
 
         val updatedTask = repository.getById(downloadId) ?: task
@@ -244,15 +323,15 @@ class DownloadScheduler @Inject constructor(
                 _events.trySend(EngineEvent.Completed(completedTask))
             }
             is DownloadOutcome.Failed -> {
-                repository.updateProgress(downloadId, currentDownloaded.get())
+                repository.updateProgress(downloadId, state.downloadedBytes.get())
                 repository.updateStatus(downloadId, DownloadStatus.FAILED, outcome.message)
                 val failedTask = repository.getById(downloadId) ?: updatedTask
                 _events.trySend(EngineEvent.Failed(failedTask, outcome.message))
             }
             DownloadOutcome.NetworkLost -> {
-                repository.updateProgress(downloadId, currentDownloaded.get())
+                repository.updateProgress(downloadId, state.downloadedBytes.get())
                 val netStatus = connectivityObserver.status.value
-                val waitingStatus = if (wifiOnly && netStatus.isConnected && !netStatus.isWifiOrEthernet) {
+                val waitingStatus = if (wifiOnlySetting && netStatus.isConnected && !netStatus.isWifiOrEthernet) {
                     DownloadStatus.WAITING_WIFI
                 } else {
                     DownloadStatus.WAITING_NETWORK
@@ -263,52 +342,55 @@ class DownloadScheduler @Inject constructor(
         }
 
         scheduleMutex.withLock {
-            if (activeDownloadId == downloadId) {
-                activeDownloadId = null
-                activeJob = null
+            activeDownloads.remove(downloadId)
+            _liveProgress.update { it - downloadId }
+            if (activeDownloads.isEmpty()) {
+                stopTicker()
             }
         }
+        updateTransferringFlag()
         scheduleNext()
     }
 
-    private fun startTicker(downloadId: String, downloadSpeedMeter: SpeedMeter) {
-        tickerJob?.cancel()
+    private fun updateTransferringFlag() {
+        _isTransferring.value = activeDownloads.values.any { it.isTransferring.get() }
+    }
+
+    private fun ensureTickerRunning() {
+        if (tickerJob?.isActive == true) return
         tickerJob = scope.launch {
-            while (isActive && activeDownloadId == downloadId) {
+            while (isActive && activeDownloads.isNotEmpty()) {
                 delay(SpeedMeter.SAMPLE_INTERVAL_MS)
-                if (activeDownloadId != downloadId) break
-                val downloaded = currentDownloaded.get()
-                val total = currentTotal.get()
-                val speed = downloadSpeedMeter.sampleAndGetSpeed()
-                val eta = if (total > 0L && speed >= 1024L) {
-                    ((total - downloaded).coerceAtLeast(0L)) / speed
-                } else {
-                    null
-                }
-                val fraction = if (total > 0L) {
-                    (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                } else {
-                    0f
-                }
-                _liveProgress.update { map ->
-                    map + (
-                        downloadId to LiveProgress(
-                            downloadId = downloadId,
-                            downloadedBytes = downloaded,
-                            totalBytes = total,
-                            speedBytesPerSec = speed,
-                            etaSeconds = eta,
-                            segmentProgress = listOf(fraction),
-                        )
+                val snapshot = mutableMapOf<String, LiveProgress>()
+                activeDownloads.forEach { (id, state) ->
+                    val downloaded = state.downloadedBytes.get()
+                    val total = state.totalBytes.get()
+                    val speed = state.speedMeter.sampleAndGetSpeed()
+                    val eta = if (total > 0L && speed >= 1024L) {
+                        ((total - downloaded).coerceAtLeast(0L)) / speed
+                    } else {
+                        null
+                    }
+                    val fractions = state.segmentFractions.ifEmpty {
+                        val f = if (total > 0L) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+                        listOf(f)
+                    }
+                    snapshot[id] = LiveProgress(
+                        downloadId = id,
+                        downloadedBytes = downloaded,
+                        totalBytes = total,
+                        speedBytesPerSec = speed,
+                        etaSeconds = eta,
+                        segmentProgress = fractions,
                     )
                 }
+                _liveProgress.value = snapshot
             }
         }
     }
 
-    private fun stopTicker(downloadId: String) {
+    private fun stopTicker() {
         tickerJob?.cancel()
         tickerJob = null
-        _liveProgress.update { map -> map - downloadId }
     }
 }

@@ -15,7 +15,13 @@ interface SegmentDao {
     suspend fun getByDownloadId(downloadId: String): List<SegmentEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(segment: SegmentEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(segments: List<SegmentEntity>)
+
+    @Query("UPDATE segments SET endByte = :endByte WHERE id = :segmentId")
+    suspend fun updateEndByte(segmentId: Long, endByte: Long)
 
     @Query("UPDATE segments SET downloadedBytes = :downloadedBytes WHERE id = :segmentId")
     suspend fun updateProgress(segmentId: Long, downloadedBytes: Long)

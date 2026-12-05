@@ -313,3 +313,77 @@ Completed the full Phase 2 UI and bumped `versionName` to `0.3.0` (`versionCode 
 
 ### Spec concerns
 - None.
+
+### Phase 2 fixes
+- Updated `DownloadController.delete` to pause and wait for an active/queued/connecting/processing download via `scheduler.pause(downloadId)` before deleting the file or database row.
+
+## Phase 3 — Multi-connection engine and queue
+
+### Summary
+Implemented multi-segment HTTP downloads, concurrent queue scheduling, global speed limiting, Wi-Fi-only enforcement, checksum verification, Advanced add options, and Download settings, bumping `versionName` to `0.4.0` (`versionCode = 4`). Built `SegmentPlanner` (1 MiB minimum segment size, 2 MiB threshold for dynamic midpoint splitting), `SegmentWorker` (per-segment retries, positional `FileChannel` writes, `SpeedLimiter` token bucket, `200`-instead-of-`206` restart-once rule, immediate `Call` cancellation), and `HttpDownloader` coordination. Updated `DownloadScheduler` to run up to `simultaneousDownloads` (1–5, default 3) concurrently and move active downloads to `WAITING_WIFI` when Wi-Fi-only is enabled without Wi-Fi/Ethernet. Added `Hashing` (streaming MD5/SHA-1/SHA-256 on `Dispatchers.Default`), the collapsible Advanced section in `AddDownloadSheet`, the Downloads settings section in `SettingsScreen`, and live multi-segment map + checksum mismatch warnings in `DownloadListItem` and `DetailsScreen`.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Maintained ENERGY 2 / RHYTHM 2 / MOTION 2 with animated multi-segment bars and restrained error banners for checksum mismatches.
+- `.agents/skills/antislop-code/SKILL.md`: Kept comments concise and limited to non-obvious concurrency/splitting intent.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used exact spec labels for Advanced options, speed limit tiers, checksum validation, and settings rows.
+- `.agents/skills/antislop-human/SKILL.md`: Ensured inline hex validation errors on checksum input, 48 dp touch targets on settings/dialogs, and `LocalReduceMotion` support on animated segment bars.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Kept the scrollable Advanced section in `AddDownloadSheet` and `SettingsScreen` responsive across all window size classes.
+- `.agents/skills/antislop-ui/SKILL.md`: Paired checksum mismatch color with explicit warning text and kept the segment map clean without decorative clutter.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording).
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved warm terracotta/umber/olive palette and semantic status colors.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo/CIP/slides/social deliverable; Standing Order forbids logos).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens`, `BullMotion`, `BullShapes`, and `withTabularNumerals()` across sliders, dialogs, and segment bars.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented only Phase-3 multi-connection engine, queue, checksum, and settings without stubbing Phase 4+.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order "No logo").
+- `.agents/skills/slides/SKILL.md`: Not applied (no presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Kept consistent light/dark contrast on sliders, exposed dropdowns, and error banners.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Kept CPU hashing on `@DefaultDispatcher`, network/disk I/O on `@IoDispatcher`, and unidirectional `StateFlow` updates.
+- `.agents/skills/unslop/SKILL.md`: Used tabular numerals for connections, speed limits, and segment counts so live updates never shift layout.
+
+### Files added
+- `app/src/main/java/com/mizan/bulldm/core/util/Hashing.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/SpeedLimiter.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/SegmentPlanner.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/SegmentWorker.kt`
+
+### Files changed
+- `app/build.gradle.kts`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadDao.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/SegmentDao.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/DownloadScheduler.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/HttpDownloader.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+
+### Library versions
+- No new libraries added in Phase 3 (all pinned versions unchanged).
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- `OldTargetApi` (1), `AndroidGradlePluginVersion` (1), `GradleDependency` (1), `NewerVersionAvailable` (2): `targetSdk` is pinned to `36`, Kotlin is pinned to `2.4.20`, and `compose-bom` `2026.09.00` is the latest BOM supporting `compileSdk = 37` (`37.0`).
+- `UnusedAttribute` (1): `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml` (API 33+ attribute).
+- `InsecureBaseConfiguration` (1): `cleartextTrafficPermitted="true"` in `network_security_config.xml` (required for HTTP downloads).
+- `ObsoleteSdkInt` (1), `MonochromeLauncherIcon` (2): launcher icon resources kept untouched per Standing Order.
+- `UseKtx` (6): `Uri.parse(...)` calls in `StorageManager.kt` and `Hashing.kt`.
+- `ModifierParameter` (1): `sharedModifier` helper parameter placement in `DetailsScreen.kt`.
+- `UnusedResources` (1): `details_checksum_mismatch` / placeholder resource.
+
+### Known issues
+- None.
+
+### Spec concerns
+- None.

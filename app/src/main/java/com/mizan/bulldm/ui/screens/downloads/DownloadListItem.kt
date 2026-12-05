@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mizan.bulldm.R
+import com.mizan.bulldm.core.model.ChecksumResult
 import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.util.Formatters
@@ -205,6 +206,8 @@ fun DownloadListItem(
                         modifier = titleSharedModifier,
                     )
 
+                    val isChecksumMismatch = task.status == DownloadStatus.COMPLETED &&
+                        task.checksumResult == ChecksumResult.MISMATCH
                     val secondaryText = buildStatusLine(context, item)
                     if (isDownloading) {
                         RollingText(
@@ -216,7 +219,7 @@ fun DownloadListItem(
                         Text(
                             text = secondaryText,
                             style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
-                            color = if (task.status == DownloadStatus.FAILED) {
+                            color = if (task.status == DownloadStatus.FAILED || isChecksumMismatch) {
                                 MaterialTheme.colorScheme.error
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -456,9 +459,13 @@ private fun buildStatusLine(
         DownloadStatus.WAITING_WIFI -> context.getString(R.string.status_waiting_wifi)
         DownloadStatus.PROCESSING -> context.getString(R.string.status_processing)
         DownloadStatus.COMPLETED -> {
-            val size = Formatters.formatBytes(item.totalBytes.coerceAtLeast(item.downloadedBytes))
-            val date = Formatters.formatDate(context, task.completedAt ?: task.createdAt)
-            context.getString(R.string.status_completed, size, date)
+            if (task.checksumResult == ChecksumResult.MISMATCH) {
+                context.getString(R.string.checksum_mismatch_warning)
+            } else {
+                val size = Formatters.formatBytes(item.totalBytes.coerceAtLeast(item.downloadedBytes))
+                val date = Formatters.formatDate(context, task.completedAt ?: task.createdAt)
+                context.getString(R.string.status_completed, size, date)
+            }
         }
         DownloadStatus.FAILED -> {
             task.errorMessage ?: context.getString(R.string.status_failed_fallback)

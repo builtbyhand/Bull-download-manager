@@ -10,6 +10,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -89,6 +90,7 @@ import com.mizan.bulldm.ui.components.DeleteDownloadDialog
 import com.mizan.bulldm.ui.components.RollingText
 import com.mizan.bulldm.ui.components.StatusChip
 import com.mizan.bulldm.ui.components.categoryIconVector
+import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.withTabularNumerals
@@ -368,6 +370,30 @@ fun DetailsScreenContent(
                     }
                 }
 
+                if (task.checksumResult == ChecksumResult.MISMATCH) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(Dimens.Space16),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.checksum_mismatch_warning),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            Text(
+                                text = "${task.checksumType.name}: ${task.checksumExpected.orEmpty()}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                        }
+                    }
+                }
+
                 if (task.errorMessage != null) {
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
@@ -408,6 +434,7 @@ fun DetailsScreenContent(
                         )
                         SegmentMapBar(
                             segments = uiState.segments,
+                            liveSegmentProgress = uiState.liveProgress?.segmentProgress,
                             downloadedBytes = uiState.downloadedBytes,
                             totalBytes = uiState.totalBytes,
                             accentColor = statusColor,
@@ -652,7 +679,7 @@ private fun DetailsAnimatedHeader(
                 val activeConnections = if (task.status == DownloadStatus.DOWNLOADING ||
                     task.status == DownloadStatus.CONNECTING
                 ) {
-                    1
+                    uiState.liveProgress?.segmentProgress?.count { it < 1f }?.coerceAtLeast(1) ?: 1
                 } else {
                     0
                 }
@@ -699,11 +726,38 @@ private fun MetricCell(
 @Composable
 private fun SegmentMapBar(
     segments: List<Segment>,
+    liveSegmentProgress: List<Float>?,
     downloadedBytes: Long,
     totalBytes: Long,
     accentColor: androidx.compose.ui.graphics.Color,
     trackColor: androidx.compose.ui.graphics.Color,
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val targetFractions: List<Float> = when {
+        !liveSegmentProgress.isNullOrEmpty() -> liveSegmentProgress
+        segments.isNotEmpty() -> segments.map { seg ->
+            val segLen = if (seg.endByte >= seg.startByte && seg.endByte >= 0L) {
+                (seg.endByte - seg.startByte + 1L)
+            } else {
+                totalBytes
+            }
+            if (segLen > 0L) (seg.downloadedBytes.toFloat() / segLen.toFloat()).coerceIn(0f, 1f) else 0f
+        }
+        else -> {
+            val f = if (totalBytes > 0L) (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
+            listOf(f)
+        }
+    }
+
+    val animatedFractions = targetFractions.mapIndexed { index, target ->
+        val animated by animateFloatAsState(
+            targetValue = target.coerceIn(0f, 1f),
+            animationSpec = if (reduceMotion) BullMotion.feedbackTween() else BullMotion.defaultSpring(),
+            label = "segment_fill_$index",
+        )
+        animated
+    }
+
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -711,22 +765,9 @@ private fun SegmentMapBar(
     ) {
         val gap = 3.dp.toPx()
         val corner = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-        if (segments.isEmpty()) {
-            drawRoundRect(color = trackColor, cornerRadius = corner)
-            val fraction = if (totalBytes > 0L) (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
-            if (fraction > 0f) {
-                drawRoundRect(
-                    color = accentColor,
-                    size = Size(size.width * fraction, size.height),
-                    cornerRadius = corner,
-                )
-            }
-            return@Canvas
-        }
-
-        val count = segments.size
+        val count = animatedFractions.size.coerceAtLeast(1)
         val cellWidth = (size.width - gap * (count - 1)) / count.toFloat()
-        segments.forEachIndexed { index, seg ->
+        animatedFractions.forEachIndexed { index, fraction ->
             val left = index * (cellWidth + gap)
             drawRoundRect(
                 color = trackColor,
@@ -734,16 +775,6 @@ private fun SegmentMapBar(
                 size = Size(cellWidth, size.height),
                 cornerRadius = corner,
             )
-            val segLen = if (seg.endByte >= seg.startByte && seg.endByte >= 0L) {
-                (seg.endByte - seg.startByte + 1L)
-            } else {
-                totalBytes
-            }
-            val fraction = if (segLen > 0L) {
-                (seg.downloadedBytes.toFloat() / segLen.toFloat()).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
             if (fraction > 0f) {
                 drawRoundRect(
                     color = accentColor,

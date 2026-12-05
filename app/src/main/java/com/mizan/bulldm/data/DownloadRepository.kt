@@ -97,4 +97,20 @@ class DownloadRepository @Inject constructor(
     suspend fun updateSegmentProgress(segmentId: Long, downloadedBytes: Long) {
         segmentDao.updateProgress(segmentId, downloadedBytes)
     }
+
+    suspend fun updateChecksumResult(id: String, result: com.mizan.bulldm.core.model.ChecksumResult) {
+        downloadDao.updateChecksumResult(id, result)
+    }
+
+    suspend fun splitSegment(
+        existingSegmentId: Long,
+        newEndByteForExisting: Long,
+        newSegment: Segment,
+    ): Segment {
+        return database.withTransaction {
+            segmentDao.updateEndByte(existingSegmentId, newEndByteForExisting)
+            val newId = segmentDao.insert(newSegment.toEntity())
+            newSegment.copy(id = newId)
+        }
+    }
 }

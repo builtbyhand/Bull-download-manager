@@ -1,7 +1,9 @@
 package com.mizan.bulldm.ui.screens.add
 
 import com.mizan.bulldm.core.model.Category
+import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.network.ProbeResult
+import com.mizan.bulldm.core.util.Hashing
 
 sealed interface ProbeUiState {
     data object Idle : ProbeUiState
@@ -18,10 +20,21 @@ data class AddDownloadUiState(
     val isDuplicate: Boolean = false,
     val duplicateConfirmed: Boolean = false,
     val isSubmitting: Boolean = false,
+    val showAdvanced: Boolean = false,
+    val connections: Int = 8,
+    val referer: String = "",
+    val cookie: String = "",
+    val userAgent: String = "",
+    val checksumType: ChecksumType = ChecksumType.NONE,
+    val checksumValue: String = "",
 ) {
+    val isChecksumValid: Boolean
+        get() = Hashing.isValidHex(checksumValue, checksumType)
+
     val canDownload: Boolean
         get() = probeState is ProbeUiState.Success &&
             fileName.isNotBlank() &&
             (!isDuplicate || duplicateConfirmed) &&
+            isChecksumValid &&
             !isSubmitting
 }
