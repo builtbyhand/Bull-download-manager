@@ -107,6 +107,13 @@ class HlsDownloader @Inject constructor(
             return DownloadOutcome.Failed(context.getString(R.string.error_unexpected))
         }
 
+        val estimatedPlaylistBytes = estimatePlaylistSizeBytes(mediaPlaylist, headers)
+        if (estimatedPlaylistBytes > 0L &&
+            !storageManager.hasEnoughSpace(estimatedPlaylistBytes * 3L, task.destinationType, task.treeUri)
+        ) {
+            return DownloadOutcome.Failed(storageManager.insufficientSpaceMessage())
+        }
+
         val cacheDir = storageManager.hlsCacheDir(task.id)
         val isFmp4 = mediaPlaylist.initSegment != null
         val segExt = if (isFmp4) "m4s" else "ts"
@@ -454,6 +461,37 @@ class HlsDownloader @Inject constructor(
             is BytesOutcome.Failed -> throw HlsFatalException(outcome.message)
             BytesOutcome.NetworkLost -> throw HlsNetworkLostException()
         }
+    }
+
+    private suspend fun estimatePlaylistSizeBytes(
+        playlist: M3u8Playlist.Media,
+        headers: Map<String, String>,
+    ): Long {
+        val rangedLengths = playlist.segments.mapNotNull { it.byteRange?.length }
+        if (rangedLengths.isNotEmpty()) {
+            val avg = rangedLengths.sum() / rangedLengths.size
+            return avg * playlist.segments.size
+        }
+
+        val sampleSegments = playlist.segments.take(3)
+        val sampledSizes = withContext(ioDispatcher) {
+            sampleSegments.mapNotNull { seg ->
+                runCatching {
+                    val reqBuilder = Request.Builder().url(seg.uri).head()
+                    headers.forEach { (k, v) -> reqBuilder.header(k, v) }
+                    okHttpClient.newCall(reqBuilder.build()).execute().use { resp ->
+                        if (resp.isSuccessful) {
+                            resp.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
+                        } else {
+                            null
+                        }
+                    }
+                }.getOrNull()
+            }
+        }
+        if (sampledSizes.isEmpty()) return -1L
+        val averageSegmentSize = sampledSizes.sum() / sampledSizes.size
+        return averageSegmentSize * playlist.segments.size
     }
 
     private fun fetchText(url: String, headers: Map<String, String>): String? {
