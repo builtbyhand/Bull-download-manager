@@ -244,6 +244,23 @@ class StorageManager @Inject constructor(
         }
     }
 
+    fun savePrivateTorrentFile(infoHash: String, bytes: ByteArray): File {
+        val dir = File(context.filesDir, "torrents").apply { mkdirs() }
+        return File(dir, "${infoHash.lowercase()}.torrent").apply {
+            writeBytes(bytes)
+        }
+    }
+
+    fun deletePrivateTorrentFile(infoHash: String?) {
+        if (infoHash.isNullOrBlank()) return
+        runCatching {
+            val file = File(File(context.filesDir, "torrents"), "${infoHash.lowercase()}.torrent")
+            if (file.exists()) {
+                file.delete()
+            }
+        }
+    }
+
     fun openChannel(destinationType: DestinationType, destinationUri: String): DestinationHandle {
         return when (destinationType) {
             DestinationType.MEDIASTORE -> {

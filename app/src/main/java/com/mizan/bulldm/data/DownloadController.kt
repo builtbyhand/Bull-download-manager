@@ -262,6 +262,7 @@ class DownloadController @Inject constructor(
             }
             if (task?.type == DownloadType.TORRENT) {
                 storageManager.deleteTorrentStagingDir(task.infoHash)
+                storageManager.deletePrivateTorrentFile(task.infoHash)
             }
             repository.deleteById(downloadId)
         }

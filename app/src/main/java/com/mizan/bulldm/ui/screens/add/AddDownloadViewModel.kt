@@ -56,6 +56,7 @@ class AddDownloadViewModel @Inject constructor(
 
     private val urlInputFlow = MutableStateFlow("")
     private var probeJob: Job? = null
+    private var pendingTorrentBytes: ByteArray? = null
 
     init {
         viewModelScope.launch {
@@ -182,6 +183,7 @@ class AddDownloadViewModel @Inject constructor(
     fun onReset() {
         probeJob?.cancel()
         urlInputFlow.value = ""
+        pendingTorrentBytes = null
         viewModelScope.launch {
             val settings = settingsRepository.getSettings()
             val treeUri = settings.saveTreeUri
@@ -233,6 +235,7 @@ class AddDownloadViewModel @Inject constructor(
                 torrentEngine.parseTorrentUri(uriString)
             }
             if (parsed != null) {
+                pendingTorrentBytes = parsed.torrentBytes
                 _uiState.update {
                     it.copy(
                         isTorrent = true,
@@ -247,6 +250,7 @@ class AddDownloadViewModel @Inject constructor(
                     )
                 }
             } else {
+                pendingTorrentBytes = null
                 _uiState.update {
                     it.copy(
                         isTorrent = false,
@@ -322,9 +326,29 @@ class AddDownloadViewModel @Inject constructor(
 
     private suspend fun startTorrentDownload(state: AddDownloadUiState) {
         _uiState.update { it.copy(isSubmitting = true) }
+        val sourceUrl = if (state.url.startsWith("magnet:", ignoreCase = true)) {
+            state.url
+        } else {
+            val bytes = pendingTorrentBytes ?: withContext(ioDispatcher) {
+                torrentEngine.parseTorrentUri(state.url)?.torrentBytes
+            }
+            val infoHash = state.torrentInfoHash
+            if (bytes == null || infoHash.isNullOrBlank()) {
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        probeState = ProbeUiState.Error(context.getString(R.string.error_torrent_invalid_file)),
+                    )
+                }
+                return
+            }
+            withContext(ioDispatcher) {
+                storageManager.savePrivateTorrentFile(infoHash, bytes).absolutePath
+            }
+        }
         val total = if (state.torrentFiles.isNotEmpty()) state.selectedTorrentBytes else -1L
         downloadController.addTorrentDownload(
-            url = state.url,
+            url = sourceUrl,
             desiredName = state.fileName.trim().ifBlank { "torrent" },
             totalBytes = total,
             infoHash = state.torrentInfoHash,
@@ -336,12 +360,15 @@ class AddDownloadViewModel @Inject constructor(
     }
 
     private fun runProbe(rawUrl: String) {
+        val cleanPath = rawUrl.substringBefore('?').substringBefore('#')
         if (rawUrl.startsWith("content://", ignoreCase = true) ||
-            rawUrl.startsWith("file://", ignoreCase = true)
+            rawUrl.startsWith("file://", ignoreCase = true) ||
+            cleanPath.endsWith(".torrent", ignoreCase = true)
         ) {
             onTorrentUriSelected(rawUrl)
             return
         }
+        pendingTorrentBytes = null
         if (rawUrl.startsWith("magnet:", ignoreCase = true)) {
             probeJob?.cancel()
             probeJob = viewModelScope.launch {

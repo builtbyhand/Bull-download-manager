@@ -17,12 +17,16 @@ import com.mizan.bulldm.engine.http.DownloadOutcome
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.libtorrent4j.AddTorrentParams
 import org.libtorrent4j.AlertListener
 import org.libtorrent4j.Priority
@@ -69,6 +73,7 @@ class TorrentEngine @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val storageManager: StorageManager,
     private val destinationWriter: DestinationWriter,
+    private val okHttpClient: OkHttpClient,
 ) {
     fun parseTorrentBytes(bytes: ByteArray): ParsedTorrentInfo? {
         return runCatching {
@@ -395,16 +400,16 @@ class TorrentEngine @Inject constructor(
             }
 
             storageManager.deleteTorrentStagingDir(activeInfoHash)
+            storageManager.deletePrivateTorrentFile(activeInfoHash)
             repository.deleteTorrentResumeData(task.id)
             return DownloadOutcome.Completed(wantedTotal)
         } catch (e: SafAccessException) {
             return DownloadOutcome.Failed(e.message ?: storageManager.safInaccessibleMessage())
         } catch (e: CancellationException) {
-            // Save resume data on pause/cancel
-            handle?.let { currentHandle ->
-                runCatching {
-                    if (currentHandle.isValid && currentHandle.torrentFile() != null) {
-                        val saved = saveResumeDataNonSuspend(currentHandle) { d ->
+            withContext(NonCancellable) {
+                handle?.let { currentHandle ->
+                    runCatching {
+                        val saved = saveResumeDataNow(currentHandle) { d ->
                             resumeDeferred = d
                         }
                         if (saved != null) {
@@ -423,7 +428,9 @@ class TorrentEngine @Inject constructor(
                 }
             }
             listener?.let { runCatching { session.removeListener(it) } }
-            sessionHolder.releaseSession()
+            withContext(NonCancellable) {
+                sessionHolder.releaseSession()
+            }
         }
     }
 
@@ -435,24 +442,9 @@ class TorrentEngine @Inject constructor(
         val deferred = CompletableDeferred<ByteArray?>()
         setDeferred(deferred)
         handle.saveResumeData()
-        return withTimeoutOrNull(2_000L) {
+        return withTimeoutOrNull(1_500L) {
             deferred.await()
         }
-    }
-
-    private fun saveResumeDataNonSuspend(
-        handle: TorrentHandle,
-        setDeferred: (CompletableDeferred<ByteArray?>) -> Unit,
-    ): ByteArray? {
-        if (!handle.isValid || handle.torrentFile() == null) return null
-        val deferred = CompletableDeferred<ByteArray?>()
-        setDeferred(deferred)
-        handle.saveResumeData()
-        return runCatching {
-            kotlinx.coroutines.runBlocking {
-                withTimeoutOrNull(1_500L) { deferred.await() }
-            }
-        }.getOrNull()
     }
 
     private fun copyFileThroughDestinationWriter(
@@ -486,6 +478,19 @@ class TorrentEngine @Inject constructor(
 
     private fun readBytesFromUri(uriString: String): ByteArray? {
         return runCatching {
+            if (uriString.startsWith("http://", ignoreCase = true) ||
+                uriString.startsWith("https://", ignoreCase = true)
+            ) {
+                val request = Request.Builder().url(uriString).build()
+                return@runCatching okHttpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    response.body.bytes()
+                }
+            }
+            val directFile = File(uriString)
+            if (directFile.isAbsolute && directFile.exists() && directFile.isFile) {
+                return@runCatching directFile.readBytes()
+            }
             val uri = Uri.parse(uriString)
             if (uri.scheme == "file") {
                 File(uri.path ?: return null).readBytes()

@@ -218,6 +218,7 @@ class DownloadScheduler @Inject constructor(
                 storageManager.deleteOutput(task.destinationType, task.destinationUri)
                 if (task.type == DownloadType.TORRENT) {
                     storageManager.deleteTorrentStagingDir(task.infoHash)
+                    storageManager.deletePrivateTorrentFile(task.infoHash)
                 }
                 repository.deleteById(downloadId)
             }
