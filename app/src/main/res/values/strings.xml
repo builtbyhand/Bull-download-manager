@@ -192,6 +192,8 @@
     <string name="settings_upload_limit_title">Upload limit</string>
     <string name="settings_show_ip_warning_title">Show IP warning again</string>
     <string name="settings_show_ip_warning_done">IP warning will be shown on next torrent</string>
+    <string name="settings_battery_optimization_title">Battery optimization</string>
+    <string name="settings_battery_optimization_summary">Allow background downloads to keep running when the screen is off</string>
 
     <string name="torrent_ip_warning_message">Other people in the torrent can see your IP address. Only download files you have the right to.</string>
     <string name="torrent_ip_warning_dont_show">Don\'t show again</string>

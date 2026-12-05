@@ -26,6 +26,7 @@ private fun SettingsScreenPreview() {
             onTorrentUploadLimitChanged = {},
             onShowIpWarningAgain = {},
             onOpenNotifications = {},
+            onOpenBatteryOptimization = {},
             onThemeModeSelected = {},
             onDynamicColorChanged = {},
             onOpenAbout = {},

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -119,6 +120,10 @@ fun AddDownloadSheet(
     val isCompactWidth = !adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
+    val isCompactHeight = !adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(
+        WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
+    )
+    val contentSpacing = if (isCompactHeight) Dimens.Space8 else Dimens.Space12
 
     val handleDismiss = {
         viewModel.onReset()
@@ -164,8 +169,10 @@ fun AddDownloadSheet(
                 onHlsVariantSelected = viewModel::onHlsVariantSelected,
                 onCancel = handleDismiss,
                 onDownload = viewModel::onDownloadClick,
+                verticalSpacing = contentSpacing,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (isCompactHeight) Modifier.fillMaxHeight() else Modifier)
                     .imePadding()
                     .padding(horizontal = Dimens.Space16)
                     .padding(bottom = Dimens.Space24),
@@ -179,7 +186,8 @@ fun AddDownloadSheet(
                 tonalElevation = 6.dp,
                 modifier = Modifier
                     .widthIn(max = Dimens.MaxDialogWidth)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .then(if (isCompactHeight) Modifier.fillMaxHeight() else Modifier),
             ) {
                 AddDownloadContent(
                     uiState = uiState,
@@ -206,8 +214,10 @@ fun AddDownloadSheet(
                     onHlsVariantSelected = viewModel::onHlsVariantSelected,
                     onCancel = handleDismiss,
                     onDownload = viewModel::onDownloadClick,
+                    verticalSpacing = contentSpacing,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (isCompactHeight) Modifier.fillMaxHeight() else Modifier)
                         .imePadding()
                         .padding(Dimens.Space24),
                 )
@@ -260,11 +270,12 @@ private fun AddDownloadContent(
     onHlsVariantSelected: (String) -> Unit,
     onCancel: () -> Unit,
     onDownload: () -> Unit,
+    verticalSpacing: androidx.compose.ui.unit.Dp = Dimens.Space12,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+        verticalArrangement = Arrangement.spacedBy(verticalSpacing),
     ) {
         Text(
             text = stringResource(R.string.add_sheet_title),

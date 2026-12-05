@@ -125,6 +125,10 @@ fun SettingsScreen(
             }
             context.startActivity(intent)
         },
+        onOpenBatteryOptimization = {
+            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            runCatching { context.startActivity(intent) }
+        },
         onThemeModeSelected = viewModel::onThemeModeSelected,
         onDynamicColorChanged = viewModel::onDynamicColorChanged,
         onOpenAbout = onOpenAbout,
@@ -148,6 +152,7 @@ fun SettingsScreenContent(
     onTorrentUploadLimitChanged: (Long) -> Unit,
     onShowIpWarningAgain: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenBatteryOptimization: () -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onDynamicColorChanged: (Boolean) -> Unit,
     onOpenAbout: () -> Unit,
@@ -419,6 +424,32 @@ fun SettingsScreenContent(
                         Icon(
                             imageVector = Icons.Rounded.Notifications,
                             contentDescription = null,
+                        )
+                    },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable(onClick = onOpenBatteryOptimization),
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_battery_optimization_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.settings_battery_optimization_summary),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
                     trailingContent = {

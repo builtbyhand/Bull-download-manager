@@ -617,3 +617,66 @@ Implemented VOD HLS (`.m3u8`) video downloads and platform MP4 remuxing, bumping
 
 ### Spec concerns
 - None.
+
+
+### Phase 6 fixes
+- Added an early storage space check in `HlsDownloader` before downloading segments using 3x the estimated playlist size (from byte ranges or `HEAD` Content-Length of the first segments), failing with `R.string.error_not_enough_space` when insufficient while keeping the existing final check.
+
+## Phase 7 — Final polish and release configuration
+
+### Summary
+Completed the final polish pass and release configuration, bumping `versionName` to `1.0.0` (`versionCode = 8`). Audited every screen and component against sections 5.1–5.4 and all `.agents/` skills: confirmed all 12 motion items in 5.3 respect `LocalReduceMotion`, verified Compact/Medium/Expanded width layouts (`ListDetailPaneScaffold` on Expanded, `widthIn(max = 720.dp)` on Settings/About, `ModalBottomSheet` vs 560 dp Dialog on Add), and updated `AddDownloadSheet` to use a full-height scrollable layout with `Dimens.Space8` spacing on Compact height. Added the `"Battery optimization"` row in `SettingsScreen` opening `Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` without declaring `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, configured `keystore.properties` release signing in `app/build.gradle.kts` (producing an unsigned APK when missing, with minify/shrinking off and no ABI splits), removed unused `ic_sort.xml`, and wrote the complete `README.md`.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Audited all screens for quiet chrome, single-accent progress/status highlights, and zero generic template patterns.
+- `.agents/skills/antislop-code/SKILL.md`: Verified comments across the codebase explain non-obvious constraints only.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Audited all strings in `strings.xml` and `README.md` for spec wording and plain clarity.
+- `.agents/skills/antislop-human/SKILL.md`: Verified 48 dp touch targets, semantic merging, content descriptions, and `LocalReduceMotion` fallbacks across all screens.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Verified responsive reflow across Compact, Medium, and Expanded widths plus Compact height (`AddDownloadSheet` full-height scrollable layout and `DownloadsScreen` pinned small top bar).
+- `.agents/skills/antislop-ui/SKILL.md`: Verified consistent surface hierarchy, tabular numerals, and typography across all screens.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording).
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved warm terracotta/umber/olive palette and typography.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo/CIP/slides/social deliverable; Standing Order forbids logos).
+- `.agents/skills/design-system/SKILL.md`: Confirmed all spacing, shapes, colors, and motion specs use `ui/theme/` tokens.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Removed unused `ic_sort.xml` resource and kept Phase 7 changes strictly within spec.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order "No logo").
+- `.agents/skills/slides/SKILL.md`: Not applied (no presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Confirmed light/dark parity and dynamic color handling across all screens.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Confirmed unidirectional `StateFlow` + `Channel` events and dispatcher isolation throughout.
+- `.agents/skills/unslop/SKILL.md`: Confirmed zero decorative bloat or unstyled template defaults remain.
+
+### Files added
+- None.
+
+### Files changed
+- `app/build.gradle.kts`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+- `README.md`
+
+### Files removed
+- `app/src/main/res/drawable/ic_sort.xml`
+
+### Library versions
+- No new libraries added in Phase 7 (all pinned versions unchanged).
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- `OldTargetApi` (1), `AndroidGradlePluginVersion` (1), `GradleDependency` (1), `NewerVersionAvailable` (7): `targetSdk` is pinned to `36`, Kotlin is pinned to `2.4.20`, `compose-bom` `2026.09.00` is the latest BOM supporting `compileSdk = 37` (`37.0`), and `libtorrent4j` is pinned to `2.1.0-37`.
+- `UnusedAttribute` (1): `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml` (API 33+ attribute).
+- `InsecureBaseConfiguration` (1): `cleartextTrafficPermitted="true"` in `network_security_config.xml` (required for HTTP downloads).
+- `ObsoleteSdkInt` (1), `MonochromeLauncherIcon` (2): launcher icon resources kept untouched per Standing Order.
+- `UseKtx` (13): `Uri.parse(...)` calls in `StorageManager.kt`, `TorrentEngine.kt`, and `Hashing.kt`.
+- `PluralsCandidate` (3): `<done> of <total> segments` string formatting in `strings.xml`.
+- `ModifierParameter` (2): `sharedModifier` helper parameter placement in `DetailsScreen.kt` and `verticalSpacing` parameter placement in `AddDownloadSheet.kt`.
+
+### Known issues
+- None.
+
+### Spec concerns
+- None.
