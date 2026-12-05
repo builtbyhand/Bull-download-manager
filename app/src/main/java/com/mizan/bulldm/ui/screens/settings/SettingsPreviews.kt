@@ -12,8 +12,12 @@ import com.mizan.bulldm.ui.theme.BullTheme
 @Composable
 private fun SettingsScreenPreview() {
     BullTheme(dynamicColor = false) {
-        SettingsScreen(
+        SettingsScreenContent(
+            uiState = SettingsUiState(),
             onBack = {},
+            onOpenNotifications = {},
+            onThemeModeSelected = {},
+            onDynamicColorChanged = {},
             onOpenAbout = {},
         )
     }

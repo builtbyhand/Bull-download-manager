@@ -1,7 +1,16 @@
 package com.mizan.bulldm.ui.screens.downloads
 
+import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.model.LiveProgress
+import com.mizan.bulldm.core.model.SortOrder
+
+enum class StatusTab {
+    ALL,
+    ACTIVE,
+    COMPLETED,
+    FAILED,
+}
 
 data class DownloadItemUi(
     val task: DownloadTask,
@@ -22,5 +31,14 @@ data class DownloadItemUi(
 
 data class DownloadsUiState(
     val items: List<DownloadItemUi> = emptyList(),
+    val selectedTab: StatusTab = StatusTab.ALL,
+    val allCount: Int = 0,
+    val activeCount: Int = 0,
+    val completedCount: Int = 0,
+    val failedCount: Int = 0,
+    val selectedCategory: Category? = null,
+    val searchQuery: String = "",
+    val isSearchActive: Boolean = false,
+    val sortOrder: SortOrder = SortOrder.NEWEST_FIRST,
     val showAddSheet: Boolean = false,
 )

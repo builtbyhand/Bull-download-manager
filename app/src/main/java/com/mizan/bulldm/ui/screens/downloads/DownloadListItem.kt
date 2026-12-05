@@ -1,11 +1,16 @@
 package com.mizan.bulldm.ui.screens.downloads
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,14 +23,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,19 +64,31 @@ import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 
+@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun DownloadListItem(
     item: DownloadItemUi,
+    isSelected: Boolean,
+    onClick: (String) -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
     onRetry: (String) -> Unit,
+    onRequestCancel: (DownloadTask) -> Unit,
+    onRequestDelete: (DownloadTask) -> Unit,
     onOpen: (DownloadTask) -> Unit,
+    onShare: (DownloadTask) -> Unit,
+    onCopyLink: (String) -> Unit,
+    onRedownload: (DownloadTask) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val reduceMotion = LocalReduceMotion.current
     val task = item.task
+
+    var itemMenuExpanded by rememberSaveable(task.id) { mutableStateOf(false) }
 
     val isDownloading = task.status == DownloadStatus.DOWNLOADING ||
         task.status == DownloadStatus.CONNECTING
@@ -85,18 +109,62 @@ fun DownloadListItem(
 
     val shakeOffset = rememberFailureShakeOffset(task.status == DownloadStatus.FAILED)
 
+    val iconSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedElement(
+                sharedContentState = rememberSharedContentState(key = "icon_${task.id}"),
+                animatedVisibilityScope = animatedVisibilityScope,
+            )
+        }
+    } else {
+        Modifier
+    }
+
+    val titleSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedBounds(
+                sharedContentState = rememberSharedContentState(key = "title_${task.id}"),
+                animatedVisibilityScope = animatedVisibilityScope,
+            )
+        }
+    } else {
+        Modifier
+    }
+
+    val progressSharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedBounds(
+                sharedContentState = rememberSharedContentState(key = "progress_${task.id}"),
+                animatedVisibilityScope = animatedVisibilityScope,
+            )
+        }
+    } else {
+        Modifier
+    }
+
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
         shape = MaterialTheme.shapes.medium,
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer { translationX = shakeOffset }
+            .combinedClickable(
+                onClick = { onClick(task.id) },
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    itemMenuExpanded = true
+                },
+            )
             .semantics(mergeDescendants = true) {},
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.Space16, vertical = Dimens.Space12),
+                .padding(start = Dimens.Space16, end = Dimens.Space4, top = Dimens.Space12, bottom = Dimens.Space12),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -109,7 +177,7 @@ fun DownloadListItem(
                     Surface(
                         shape = CircleShape,
                         color = statusColor.copy(alpha = 0.14f),
-                        modifier = Modifier.size(40.dp),
+                        modifier = iconSharedModifier.size(40.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -134,6 +202,7 @@ fun DownloadListItem(
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.MiddleEllipsis,
+                        modifier = titleSharedModifier,
                     )
 
                     val secondaryText = buildStatusLine(context, item)
@@ -157,8 +226,6 @@ fun DownloadListItem(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.width(Dimens.Space8))
 
                 AnimatedContent(
                     targetState = task.status,
@@ -230,6 +297,110 @@ fun DownloadListItem(
                         }
                     }
                 }
+
+                Box {
+                    IconButton(onClick = { itemMenuExpanded = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(R.string.cd_more_options),
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = itemMenuExpanded,
+                        onDismissRequest = { itemMenuExpanded = false },
+                    ) {
+                        when (task.status) {
+                            DownloadStatus.QUEUED,
+                            DownloadStatus.CONNECTING,
+                            DownloadStatus.DOWNLOADING,
+                            DownloadStatus.WAITING_NETWORK,
+                            DownloadStatus.WAITING_WIFI,
+                            -> {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_pause)) },
+                                    onClick = {
+                                        itemMenuExpanded = false
+                                        onPause(task.id)
+                                    },
+                                )
+                            }
+                            DownloadStatus.PAUSED -> {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_resume)) },
+                                    onClick = {
+                                        itemMenuExpanded = false
+                                        onResume(task.id)
+                                    },
+                                )
+                            }
+                            DownloadStatus.FAILED -> {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_retry)) },
+                                    onClick = {
+                                        itemMenuExpanded = false
+                                        onRetry(task.id)
+                                    },
+                                )
+                            }
+                            else -> Unit
+                        }
+
+                        if (task.status == DownloadStatus.COMPLETED) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_open)) },
+                                onClick = {
+                                    itemMenuExpanded = false
+                                    onOpen(task)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_share)) },
+                                onClick = {
+                                    itemMenuExpanded = false
+                                    onShare(task)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_delete)) },
+                                onClick = {
+                                    itemMenuExpanded = false
+                                    onRequestDelete(task)
+                                },
+                            )
+                        } else if (task.status != DownloadStatus.PROCESSING) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_cancel)) },
+                                onClick = {
+                                    itemMenuExpanded = false
+                                    onRequestCancel(task)
+                                },
+                            )
+                        }
+
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_copy_link)) },
+                            onClick = {
+                                itemMenuExpanded = false
+                                onCopyLink(task.url)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_redownload)) },
+                            onClick = {
+                                itemMenuExpanded = false
+                                onRedownload(task)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_details)) },
+                            onClick = {
+                                itemMenuExpanded = false
+                                onClick(task.id)
+                            },
+                        )
+                    }
+                }
             }
 
             if (isActiveProgress) {
@@ -243,6 +414,7 @@ fun DownloadListItem(
                     progress = progressFraction,
                     accentColor = statusColor,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = progressSharedModifier.padding(end = Dimens.Space12),
                 )
             }
         }

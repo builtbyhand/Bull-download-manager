@@ -68,4 +68,22 @@ class SettingsRepository @Inject constructor(
             prefs[Keys.NOTIFICATIONS_DENIED_PROMPT_SHOWN] = true
         }
     }
+
+    suspend fun setSortOrder(sortOrder: SortOrder) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SORT_ORDER] = sortOrder.name
+        }
+    }
+
+    suspend fun setThemeMode(themeMode: ThemeMode) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = themeMode.name
+        }
+    }
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.DYNAMIC_COLOR] = enabled
+        }
+    }
 }

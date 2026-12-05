@@ -232,3 +232,84 @@ Added Room (`2.8.5`), DataStore Preferences (`1.3.0`), and OkHttp (`5.5.1`) and 
 - Sent `If-Range` only when `resumeFrom > 0` and only with a strong `ETag` (not starting with `W/`), falling back to `Last-Modified`.
 - Added `Accept-Encoding: identity` in `HttpClientFactory` whenever custom headers do not already set it.
 - Checked free storage space in `HttpDownloader` against remaining bytes (`totalBytes - downloadedBytes`) rather than total file size.
+
+- Replaced `invokeOnCompletion` in `HttpDownloader` with a `coroutineScope` + `awaitCancellation()` watcher so blocked OkHttp reads are cancelled immediately on pause or cancel.
+
+## Phase 2 — Full user interface
+
+### Summary
+Completed the full Phase 2 UI and bumped `versionName` to `0.3.0` (`versionCode = 3`). Built live search, status tabs with counts (`All`, `Active`, `Completed`, `Failed`), horizontally scrolling category filter chips, DataStore-persisted sort order, top-bar actions (`Pause all`, `Resume all`, `Clear completed`, `Sort by`, `Settings`), per-item long-press and overflow menus with confirmation dialogs (cancel, delete with optional file deletion, clear completed), and scroll-collapsing FAB. Implemented `DetailsScreen` with an AGSL `RuntimeShader` animated header on Android 13+ (static gradient below 13), segment map `Canvas`, shared-element transitions (`SharedTransitionLayout`) on Compact/Medium, and `ListDetailPaneScaffold` selection on Expanded. Added `Notification settings`, `Theme` (System/Light/Dark), and `Dynamic color` (Android 12+) in `SettingsScreen` with immediate animated theme switching.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Maintained ENERGY 2 / RHYTHM 2 / MOTION 2 across tabs, chips, details header, and shared-element navigation.
+- `.agents/skills/antislop-code/SKILL.md`: Kept code clean with concise, intent-only comments.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used exact spec strings for tabs, empty states, dialogs, details labels, and settings rows.
+- `.agents/skills/antislop-human/SKILL.md`: Ensured 48 dp touch targets on dialogs/rows, status icons paired with text in `StatusChip`, merged list-item semantics, and `LocalReduceMotion` support on shaders and transitions.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Verified adaptive layouts across Compact, Medium, and Expanded widths (including `ListDetailPaneScaffold` selection surviving rotation via `rememberSaveable`).
+- `.agents/skills/antislop-ui/SKILL.md`: Kept chrome restrained, used `StatusChip` and single-accent progress/segment map highlights, and avoided decorative clutter.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording).
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved warm terracotta/umber/olive palette and animated color-scheme transitions.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo/CIP/slides/social deliverable; Standing Order forbids logos).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens`, `BullMotion`, `BullShapes`, and `withTabularNumerals()` across `DetailsScreen`, `SettingsScreen`, and dialogs.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented only Phase-2 UI and actions without stubbing Phase 3+ multi-connection/settings features.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order "No logo").
+- `.agents/skills/slides/SKILL.md`: Not applied (no presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained distinct light/dark parity and animated theme switching.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Used unidirectional `StateFlow` + `Channel` events, `collectAsStateWithLifecycle()`, and stateless `*Content` composables with previews.
+- `.agents/skills/unslop/SKILL.md`: Kept `DetailsScreen` focused on the animated header and segment map with quiet metadata cards below.
+
+### Files added
+- `app/src/main/res/drawable/ic_check_circle.xml`
+- `app/src/main/res/drawable/ic_content_copy.xml`
+- `app/src/main/res/drawable/ic_palette.xml`
+- `app/src/main/res/drawable/ic_schedule.xml`
+- `app/src/main/res/drawable/ic_sort.xml`
+- `app/src/main/java/com/mizan/bulldm/ui/components/StatusChip.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/ConfirmDialog.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+
+### Files changed
+- `app/build.gradle.kts`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/mizan/bulldm/MainActivity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadDao.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/theme/Theme.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/navigation/BullNavHost.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/EmptyState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+
+### Library versions
+- No new libraries added in Phase 2 (all pinned versions unchanged from Phase 0 / Phase 1).
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- `OldTargetApi` (1), `AndroidGradlePluginVersion` (1), `GradleDependency` (1), `NewerVersionAvailable` (2): `targetSdk` is pinned to `36`, Kotlin is pinned to `2.4.20`, and `compose-bom` `2026.09.00` is the latest BOM supporting `compileSdk = 37` (`37.0`).
+- `UnusedAttribute` (1): `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml` (API 33+ attribute).
+- `InsecureBaseConfiguration` (1): `cleartextTrafficPermitted="true"` in `network_security_config.xml` (required for HTTP downloads).
+- `ObsoleteSdkInt` (1), `MonochromeLauncherIcon` (2): launcher icon resources kept untouched per Standing Order.
+- `UseKtx` (5): `Uri.parse(...)` calls in `StorageManager.kt`.
+- `ModifierParameter` (1): `sharedModifier` helper parameter placement in `DetailsScreen.kt` (`DetailsAnimatedHeader`).
+- `UnusedResources` (1): `details_checksum_mismatch` / placeholder resource reserved for checksum results.
+
+### Known issues
+- None.
+
+### Spec concerns
+- None.

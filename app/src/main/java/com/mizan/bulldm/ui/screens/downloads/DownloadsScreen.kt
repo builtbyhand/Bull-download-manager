@@ -3,38 +3,67 @@ package com.mizan.bulldm.ui.screens.downloads
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -44,36 +73,50 @@ import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.mizan.bulldm.R
+import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.DownloadTask
+import com.mizan.bulldm.core.model.SortOrder
+import com.mizan.bulldm.ui.components.CancelDownloadDialog
+import com.mizan.bulldm.ui.components.ClearCompletedDialog
+import com.mizan.bulldm.ui.components.DeleteDownloadDialog
 import com.mizan.bulldm.ui.components.EmptyState
 import com.mizan.bulldm.ui.screens.add.AddDownloadSheet
+import com.mizan.bulldm.ui.screens.details.DetailsScreen
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun DownloadsScreen(
+    onOpenDetails: (String) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,7 +150,7 @@ fun DownloadsScreen(
                 is DownloadsEvent.ShowSnackbar -> {
                     snackbarHostState.showSnackbar(event.message)
                 }
-                is DownloadsEvent.OpenFile -> {
+                is DownloadsEvent.LaunchIntent -> {
                     try {
                         context.startActivity(event.intent)
                     } catch (_: ActivityNotFoundException) {
@@ -121,12 +164,28 @@ fun DownloadsScreen(
     DownloadsScreenContent(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
+        onOpenDetails = onOpenDetails,
         onOpenSettings = onOpenSettings,
+        onTabSelected = viewModel::onTabSelected,
+        onCategorySelected = viewModel::onCategorySelected,
+        onSearchActiveChanged = viewModel::onSearchActiveChanged,
+        onSearchQueryChanged = viewModel::onSearchQueryChanged,
+        onSortOrderSelected = viewModel::onSortOrderSelected,
         onAddClick = viewModel::onAddClick,
         onPause = viewModel::onPause,
         onResume = viewModel::onResume,
         onRetry = viewModel::onRetry,
+        onCancel = viewModel::onCancel,
+        onDelete = viewModel::onDelete,
+        onPauseAll = viewModel::onPauseAll,
+        onResumeAll = viewModel::onResumeAll,
+        onClearCompleted = viewModel::onClearCompleted,
         onOpenFile = viewModel::onOpenFile,
+        onShare = viewModel::onShare,
+        onCopyLink = viewModel::onCopyLink,
+        onRedownload = viewModel::onRedownload,
+        sharedTransitionScope = sharedTransitionScope,
+        animatedVisibilityScope = animatedVisibilityScope,
         modifier = modifier,
     )
 
@@ -137,18 +196,34 @@ fun DownloadsScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun DownloadsScreenContent(
     uiState: DownloadsUiState,
     snackbarHostState: SnackbarHostState,
+    onOpenDetails: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onTabSelected: (StatusTab) -> Unit,
+    onCategorySelected: (Category?) -> Unit,
+    onSearchActiveChanged: (Boolean) -> Unit,
+    onSearchQueryChanged: (String) -> Unit,
+    onSortOrderSelected: (SortOrder) -> Unit,
     onAddClick: () -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
     onRetry: (String) -> Unit,
+    onCancel: (String) -> Unit,
+    onDelete: (String, Boolean) -> Unit,
+    onPauseAll: () -> Unit,
+    onResumeAll: () -> Unit,
+    onClearCompleted: () -> Unit,
     onOpenFile: (DownloadTask) -> Unit,
+    onShare: (DownloadTask) -> Unit,
+    onCopyLink: (String) -> Unit,
+    onRedownload: (DownloadTask) -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpandedWidth = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
@@ -158,13 +233,48 @@ fun DownloadsScreenContent(
         WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
     )
 
-    val scrollBehavior = if (isCompactHeight) {
+    val scrollBehavior = if (isCompactHeight || uiState.isSearchActive) {
         TopAppBarDefaults.pinnedScrollBehavior()
     } else {
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     }
 
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
+    var showSortDialog by rememberSaveable { mutableStateOf(false) }
+    var showClearDialog by rememberSaveable { mutableStateOf(false) }
+    var cancelTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var cancelTargetName by rememberSaveable { mutableStateOf("") }
+    var deleteTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleteTargetName by rememberSaveable { mutableStateOf("") }
+    var selectedDownloadId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    BackHandler(enabled = isExpandedWidth && selectedDownloadId != null) {
+        selectedDownloadId = null
+    }
+
+    val listState = rememberLazyListState()
+    var previousIndex by remember { mutableIntStateOf(0) }
+    var previousOffset by remember { mutableIntStateOf(0) }
+    val isFabExpanded by remember {
+        derivedStateOf {
+            val idx = listState.firstVisibleItemIndex
+            val off = listState.firstVisibleItemScrollOffset
+            val scrollingDown = idx > previousIndex || (idx == previousIndex && off > previousOffset + 12)
+            val scrollingUp = idx < previousIndex || (idx == previousIndex && off < previousOffset - 12)
+            previousIndex = idx
+            previousOffset = off
+            if (idx == 0 && off == 0) {
+                true
+            } else if (scrollingDown) {
+                false
+            } else if (scrollingUp) {
+                true
+            } else {
+                true
+            }
+        }
+    }
+
     val fabInteractionSource = remember { MutableInteractionSource() }
     val isFabPressed by fabInteractionSource.collectIsPressedAsState()
     val reduceMotion = LocalReduceMotion.current
@@ -183,10 +293,11 @@ fun DownloadsScreenContent(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onAddClick,
+                expanded = isFabExpanded,
                 icon = {
                     Icon(
                         imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.fab_add),
                     )
                 },
                 text = { Text(stringResource(R.string.fab_add)) },
@@ -198,44 +309,170 @@ fun DownloadsScreenContent(
             )
         },
         topBar = {
-            val actions: @Composable () -> Unit = {
-                Box {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreVert,
-                            contentDescription = stringResource(R.string.cd_more_options),
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_settings)) },
-                            onClick = {
-                                menuExpanded = false
-                                onOpenSettings()
-                            },
-                        )
-                    }
-                }
-            }
-
-            if (isCompactHeight) {
+            if (uiState.isSearchActive) {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
-                    actions = { actions() },
+                    title = {
+                        TextField(
+                            value = uiState.searchQuery,
+                            onValueChange = onSearchQueryChanged,
+                            placeholder = { Text(stringResource(R.string.search_hint)) },
+                            singleLine = true,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { onSearchActiveChanged(false) }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_close_search),
+                            )
+                        }
+                    },
+                    actions = {
+                        if (uiState.searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onSearchQueryChanged("") }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.cd_clear_search),
+                                )
+                            }
+                        }
+                    },
                     scrollBehavior = scrollBehavior,
                 )
             } else {
-                MediumTopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
-                    actions = { actions() },
-                    scrollBehavior = scrollBehavior,
-                )
+                val actions: @Composable () -> Unit = {
+                    IconButton(onClick = { onSearchActiveChanged(true) }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = stringResource(R.string.cd_search),
+                        )
+                    }
+                    Box {
+                        IconButton(onClick = { menuExpanded = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(R.string.cd_more_options),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_pause_all)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onPauseAll()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_resume_all)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onResumeAll()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_clear_completed)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    showClearDialog = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_sort_by)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    showSortDialog = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_settings)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onOpenSettings()
+                                },
+                            )
+                        }
+                    }
+                }
+
+                if (isCompactHeight) {
+                    TopAppBar(
+                        title = { Text(stringResource(R.string.app_name)) },
+                        actions = { actions() },
+                        scrollBehavior = scrollBehavior,
+                    )
+                } else {
+                    MediumTopAppBar(
+                        title = { Text(stringResource(R.string.app_name)) },
+                        actions = { actions() },
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
             }
         },
     ) { innerPadding ->
+        val onItemClick: (String) -> Unit = { id ->
+            if (isExpandedWidth) {
+                selectedDownloadId = id
+            } else {
+                onOpenDetails(id)
+            }
+        }
+
+        val listContent: @Composable () -> Unit = {
+            Column(modifier = Modifier.fillMaxSize()) {
+                StatusTabRow(
+                    selectedTab = uiState.selectedTab,
+                    allCount = uiState.allCount,
+                    activeCount = uiState.activeCount,
+                    completedCount = uiState.completedCount,
+                    failedCount = uiState.failedCount,
+                    onTabSelected = onTabSelected,
+                )
+
+                CategoryFilterRow(
+                    selectedCategory = uiState.selectedCategory,
+                    onCategorySelected = onCategorySelected,
+                )
+
+                DownloadsListOrEmpty(
+                    items = uiState.items,
+                    selectedTab = uiState.selectedTab,
+                    isFiltering = uiState.selectedCategory != null || uiState.searchQuery.isNotBlank(),
+                    selectedDownloadId = if (isExpandedWidth) selectedDownloadId else null,
+                    listState = listState,
+                    onAddClick = onAddClick,
+                    onClick = onItemClick,
+                    onPause = onPause,
+                    onResume = onResume,
+                    onRetry = onRetry,
+                    onRequestCancel = { task ->
+                        cancelTargetId = task.id
+                        cancelTargetName = task.fileName
+                    },
+                    onRequestDelete = { task ->
+                        deleteTargetId = task.id
+                        deleteTargetName = task.fileName
+                    },
+                    onOpenFile = onOpenFile,
+                    onShare = onShare,
+                    onCopyLink = onCopyLink,
+                    onRedownload = onRedownload,
+                    sharedTransitionScope = if (!isExpandedWidth) sharedTransitionScope else null,
+                    animatedVisibilityScope = if (!isExpandedWidth) animatedVisibilityScope else null,
+                )
+            }
+        }
+
         if (isExpandedWidth) {
             val navigator = rememberListDetailPaneScaffoldNavigator<String>()
             ListDetailPaneScaffold(
@@ -253,29 +490,32 @@ fun DownloadsScreenContent(
                                 .fillMaxSize()
                                 .widthIn(max = Dimens.ListPanePreferredWidth),
                         ) {
-                            DownloadsListOrEmpty(
-                                items = uiState.items,
-                                onPause = onPause,
-                                onResume = onResume,
-                                onRetry = onRetry,
-                                onOpenFile = onOpenFile,
-                            )
+                            listContent()
                         }
                     }
                 },
                 detailPane = {
                     AnimatedPane {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(Dimens.Space24),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.empty_detail_placeholder),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        val activeDetailId = selectedDownloadId
+                        if (activeDetailId != null) {
+                            DetailsScreen(
+                                downloadId = activeDetailId,
+                                showBackButton = false,
+                                onBack = { selectedDownloadId = null },
                             )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(Dimens.Space24),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.empty_detail_placeholder),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 },
@@ -286,34 +526,175 @@ fun DownloadsScreenContent(
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                DownloadsListOrEmpty(
-                    items = uiState.items,
-                    onPause = onPause,
-                    onResume = onResume,
-                    onRetry = onRetry,
-                    onOpenFile = onOpenFile,
-                )
+                listContent()
             }
+        }
+    }
+
+    if (showClearDialog) {
+        ClearCompletedDialog(
+            onConfirm = {
+                showClearDialog = false
+                onClearCompleted()
+            },
+            onDismiss = { showClearDialog = false },
+        )
+    }
+
+    if (showSortDialog) {
+        SortOrderDialog(
+            selected = uiState.sortOrder,
+            onSelect = { order ->
+                showSortDialog = false
+                onSortOrderSelected(order)
+            },
+            onDismiss = { showSortDialog = false },
+        )
+    }
+
+    val cId = cancelTargetId
+    if (cId != null) {
+        CancelDownloadDialog(
+            fileName = cancelTargetName,
+            onConfirm = {
+                cancelTargetId = null
+                onCancel(cId)
+            },
+            onDismiss = { cancelTargetId = null },
+        )
+    }
+
+    val dId = deleteTargetId
+    if (dId != null) {
+        DeleteDownloadDialog(
+            fileName = deleteTargetName,
+            onConfirm = { deleteFile ->
+                deleteTargetId = null
+                onDelete(dId, deleteFile)
+            },
+            onDismiss = { deleteTargetId = null },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StatusTabRow(
+    selectedTab: StatusTab,
+    allCount: Int,
+    activeCount: Int,
+    completedCount: Int,
+    failedCount: Int,
+    onTabSelected: (StatusTab) -> Unit,
+) {
+    val tabs = listOf(
+        StatusTab.ALL to stringResource(R.string.tab_all, allCount),
+        StatusTab.ACTIVE to stringResource(R.string.tab_active, activeCount),
+        StatusTab.COMPLETED to stringResource(R.string.tab_completed, completedCount),
+        StatusTab.FAILED to stringResource(R.string.tab_failed, failedCount),
+    )
+
+    PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
+        tabs.forEach { (tab, label) ->
+            Tab(
+                selected = selectedTab == tab,
+                onClick = { onTabSelected(tab) },
+                text = {
+                    Text(
+                        text = label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
         }
     }
 }
 
 @Composable
+private fun CategoryFilterRow(
+    selectedCategory: Category?,
+    onCategorySelected: (Category?) -> Unit,
+) {
+    val categories = listOf<Pair<Category?, Int>>(
+        null to R.string.category_all,
+        Category.VIDEO to R.string.category_video,
+        Category.AUDIO to R.string.category_audio,
+        Category.IMAGE to R.string.category_image,
+        Category.DOCUMENT to R.string.category_document,
+        Category.ARCHIVE to R.string.category_archive,
+        Category.APK to R.string.category_apk,
+        Category.TORRENT to R.string.category_torrent,
+        Category.OTHER to R.string.category_other,
+    )
+
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = Dimens.Space16, vertical = Dimens.Space8),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        items(categories, key = { it.first?.name ?: "ALL" }) { (category, labelRes) ->
+            val selected = selectedCategory == category
+            FilterChip(
+                selected = selected,
+                onClick = { onCategorySelected(category) },
+                label = { Text(stringResource(labelRes)) },
+                leadingIcon = {
+                    AnimatedVisibility(visible = selected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                },
+                modifier = Modifier.animateContentSize(),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
 private fun DownloadsListOrEmpty(
     items: List<DownloadItemUi>,
+    selectedTab: StatusTab,
+    isFiltering: Boolean,
+    selectedDownloadId: String?,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    onAddClick: () -> Unit,
+    onClick: (String) -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
     onRetry: (String) -> Unit,
+    onRequestCancel: (DownloadTask) -> Unit,
+    onRequestDelete: (DownloadTask) -> Unit,
     onOpenFile: (DownloadTask) -> Unit,
+    onShare: (DownloadTask) -> Unit,
+    onCopyLink: (String) -> Unit,
+    onRedownload: (DownloadTask) -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
     if (items.isEmpty()) {
+        val emptyTitle = when {
+            isFiltering -> stringResource(R.string.empty_search_title)
+            selectedTab == StatusTab.ALL -> stringResource(R.string.empty_downloads_title)
+            selectedTab == StatusTab.ACTIVE -> stringResource(R.string.empty_active_title)
+            selectedTab == StatusTab.COMPLETED -> stringResource(R.string.empty_completed_title)
+            selectedTab == StatusTab.FAILED -> stringResource(R.string.empty_failed_title)
+            else -> stringResource(R.string.empty_downloads_title)
+        }
+        val showAddButton = !isFiltering && selectedTab == StatusTab.ALL
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             EmptyState(
                 icon = ImageVector.vectorResource(R.drawable.ic_download),
-                title = stringResource(R.string.empty_downloads_title),
+                title = emptyTitle,
+                actionLabel = if (showAddButton) stringResource(R.string.empty_add_button) else null,
+                onAction = if (showAddButton) onAddClick else null,
             )
         }
         return
@@ -323,11 +704,12 @@ private fun DownloadsListOrEmpty(
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = Dimens.Space16,
             end = Dimens.Space16,
-            top = Dimens.Space8,
+            top = Dimens.Space4,
             bottom = navBarBottom + 88.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
@@ -352,10 +734,19 @@ private fun DownloadsListOrEmpty(
 
             DownloadListItem(
                 item = item,
+                isSelected = selectedDownloadId == item.task.id,
+                onClick = onClick,
                 onPause = onPause,
                 onResume = onResume,
                 onRetry = onRetry,
+                onRequestCancel = onRequestCancel,
+                onRequestDelete = onRequestDelete,
                 onOpen = onOpenFile,
+                onShare = onShare,
+                onCopyLink = onCopyLink,
+                onRedownload = onRedownload,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
                 modifier = Modifier
                     .animateItem(
                         placementSpec = BullMotion.defaultSpring(),
@@ -364,4 +755,51 @@ private fun DownloadsListOrEmpty(
             )
         }
     }
+}
+
+@Composable
+private fun SortOrderDialog(
+    selected: SortOrder,
+    onSelect: (SortOrder) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val options = listOf(
+        SortOrder.NEWEST_FIRST to R.string.sort_newest,
+        SortOrder.OLDEST_FIRST to R.string.sort_oldest,
+        SortOrder.NAME_AZ to R.string.sort_name_az,
+        SortOrder.LARGEST_FIRST to R.string.sort_largest,
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.menu_sort_by)) },
+        text = {
+            Column {
+                options.forEach { (order, labelRes) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimens.MinTouchTarget)
+                            .clickable { onSelect(order) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = selected == order,
+                            onClick = { onSelect(order) },
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.Space8))
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }

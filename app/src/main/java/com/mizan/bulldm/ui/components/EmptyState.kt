@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,6 +40,8 @@ fun EmptyState(
     icon: ImageVector,
     title: String,
     modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     val reduceMotion = LocalReduceMotion.current
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -133,5 +136,12 @@ fun EmptyState(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+
+        if (actionLabel != null && onAction != null) {
+            Spacer(modifier = Modifier.height(Dimens.Space16))
+            Button(onClick = onAction) {
+                Text(text = actionLabel)
+            }
+        }
     }
 }

@@ -1,6 +1,8 @@
 package com.mizan.bulldm.ui.screens.downloads
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,7 +12,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mizan.bulldm.R
 import com.mizan.bulldm.core.datastore.SettingsRepository
+import com.mizan.bulldm.core.model.Category
+import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
+import com.mizan.bulldm.core.model.SortOrder
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -29,17 +35,25 @@ sealed interface DownloadsEvent {
     data object RequestNotificationPermission : DownloadsEvent
     data object RequestStoragePermission : DownloadsEvent
     data class ShowSnackbar(val message: String) : DownloadsEvent
-    data class OpenFile(val intent: Intent) : DownloadsEvent
+    data class LaunchIntent(val intent: Intent) : DownloadsEvent
 }
+
+private data class FilterState(
+    val selectedTab: StatusTab = StatusTab.ALL,
+    val selectedCategory: Category? = null,
+    val searchQuery: String = "",
+    val isSearchActive: Boolean = false,
+    val showAddSheet: Boolean = false,
+)
 
 @HiltViewModel
 class DownloadsViewModel @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+    @ApplicationContext private val context: Context,
     private val downloadController: DownloadController,
     private val settingsRepository: SettingsRepository,
     private val storageManager: StorageManager,
 ) : ViewModel() {
-    private val showAddSheetFlow = MutableStateFlow(false)
+    private val filterState = MutableStateFlow(FilterState())
 
     private val _events = Channel<DownloadsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -47,22 +61,89 @@ class DownloadsViewModel @Inject constructor(
     val uiState: StateFlow<DownloadsUiState> = combine(
         downloadController.allDownloads,
         downloadController.liveProgress,
-        showAddSheetFlow,
-    ) { tasks, liveMap, showAdd ->
+        settingsRepository.settingsFlow,
+        filterState,
+    ) { tasks, liveMap, settings, filter ->
+        val activeTasks = tasks.filter { it.status in activeStatuses }
+        val completedTasks = tasks.filter { it.status == DownloadStatus.COMPLETED }
+        val failedTasks = tasks.filter { it.status == DownloadStatus.FAILED }
+
+        val tabFiltered = when (filter.selectedTab) {
+            StatusTab.ALL -> tasks
+            StatusTab.ACTIVE -> activeTasks
+            StatusTab.COMPLETED -> completedTasks
+            StatusTab.FAILED -> failedTasks
+        }
+
+        val categoryFiltered = if (filter.selectedCategory == null) {
+            tabFiltered
+        } else {
+            tabFiltered.filter { it.category == filter.selectedCategory }
+        }
+
+        val query = filter.searchQuery.trim()
+        val searchFiltered = if (query.isEmpty()) {
+            categoryFiltered
+        } else {
+            categoryFiltered.filter { it.fileName.contains(query, ignoreCase = true) }
+        }
+
+        val sorted = when (settings.sortOrder) {
+            SortOrder.NEWEST_FIRST -> searchFiltered.sortedByDescending { it.createdAt }
+            SortOrder.OLDEST_FIRST -> searchFiltered.sortedBy { it.createdAt }
+            SortOrder.NAME_AZ -> searchFiltered.sortedBy { it.fileName.lowercase() }
+            SortOrder.LARGEST_FIRST -> searchFiltered.sortedByDescending {
+                if (it.totalBytes > 0L) it.totalBytes else it.downloadedBytes
+            }
+        }
+
         DownloadsUiState(
-            items = tasks.map { task ->
+            items = sorted.map { task ->
                 DownloadItemUi(
                     task = task,
                     liveProgress = liveMap[task.id],
                 )
             },
-            showAddSheet = showAdd,
+            selectedTab = filter.selectedTab,
+            allCount = tasks.size,
+            activeCount = activeTasks.size,
+            completedCount = completedTasks.size,
+            failedCount = failedTasks.size,
+            selectedCategory = filter.selectedCategory,
+            searchQuery = filter.searchQuery,
+            isSearchActive = filter.isSearchActive,
+            sortOrder = settings.sortOrder,
+            showAddSheet = filter.showAddSheet,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = DownloadsUiState(),
     )
+
+    fun onTabSelected(tab: StatusTab) {
+        filterState.update { it.copy(selectedTab = tab) }
+    }
+
+    fun onCategorySelected(category: Category?) {
+        filterState.update { it.copy(selectedCategory = category) }
+    }
+
+    fun onSearchActiveChanged(active: Boolean) {
+        filterState.update {
+            if (active) it.copy(isSearchActive = true) else it.copy(isSearchActive = false, searchQuery = "")
+        }
+    }
+
+    fun onSearchQueryChanged(query: String) {
+        filterState.update { it.copy(searchQuery = query) }
+    }
+
+    fun onSortOrderSelected(sortOrder: SortOrder) {
+        viewModelScope.launch {
+            settingsRepository.setSortOrder(sortOrder)
+        }
+    }
 
     fun onAddClick() {
         viewModelScope.launch {
@@ -107,25 +188,23 @@ class DownloadsViewModel @Inject constructor(
                     )
                 }
             }
-            showAddSheetFlow.value = true
+            filterState.update { it.copy(showAddSheet = true) }
         }
     }
 
     fun onDismissAddSheet() {
-        showAddSheetFlow.value = false
+        filterState.update { it.copy(showAddSheet = false) }
     }
 
-    fun onPause(downloadId: String) {
-        downloadController.pause(downloadId)
-    }
-
-    fun onResume(downloadId: String) {
-        downloadController.resume(downloadId)
-    }
-
-    fun onRetry(downloadId: String) {
-        downloadController.retry(downloadId)
-    }
+    fun onPause(downloadId: String) = downloadController.pause(downloadId)
+    fun onResume(downloadId: String) = downloadController.resume(downloadId)
+    fun onRetry(downloadId: String) = downloadController.retry(downloadId)
+    fun onCancel(downloadId: String) = downloadController.cancel(downloadId)
+    fun onDelete(downloadId: String, deleteFile: Boolean) = downloadController.delete(downloadId, deleteFile)
+    fun onPauseAll() = downloadController.pauseAll()
+    fun onResumeAll() = downloadController.resumeAll()
+    fun onClearCompleted() = downloadController.clearCompleted()
+    fun onRedownload(task: DownloadTask) = downloadController.redownload(task)
 
     fun onOpenFile(task: DownloadTask) {
         val uri = storageManager.getShareableUri(task.destinationType, task.destinationUri)
@@ -142,7 +221,28 @@ class DownloadsViewModel @Inject constructor(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         viewModelScope.launch {
-            _events.send(DownloadsEvent.OpenFile(intent))
+            _events.send(DownloadsEvent.LaunchIntent(intent))
+        }
+    }
+
+    fun onShare(task: DownloadTask) {
+        val uri = storageManager.getShareableUri(task.destinationType, task.destinationUri) ?: return
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = task.mimeType ?: "*/*"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(shareIntent, task.fileName)
+        viewModelScope.launch {
+            _events.send(DownloadsEvent.LaunchIntent(chooser))
+        }
+    }
+
+    fun onCopyLink(url: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(url, url))
+        viewModelScope.launch {
+            _events.send(DownloadsEvent.ShowSnackbar(context.getString(R.string.snackbar_link_copied)))
         }
     }
 
@@ -160,6 +260,18 @@ class DownloadsViewModel @Inject constructor(
                 }
             }
         }
-        showAddSheetFlow.value = true
+        filterState.update { it.copy(showAddSheet = true) }
+    }
+
+    companion object {
+        private val activeStatuses = setOf(
+            DownloadStatus.QUEUED,
+            DownloadStatus.CONNECTING,
+            DownloadStatus.DOWNLOADING,
+            DownloadStatus.PAUSED,
+            DownloadStatus.WAITING_NETWORK,
+            DownloadStatus.WAITING_WIFI,
+            DownloadStatus.PROCESSING,
+        )
     }
 }

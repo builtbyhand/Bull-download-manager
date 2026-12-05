@@ -78,6 +78,10 @@ class DownloadRepository @Inject constructor(
         downloadDao.deleteById(id)
     }
 
+    suspend fun clearCompleted() {
+        downloadDao.clearCompleted()
+    }
+
     suspend fun getSegments(downloadId: String): List<Segment> =
         segmentDao.getByDownloadId(downloadId).map { it.toDomain() }
 

@@ -11,6 +11,7 @@ import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.model.DownloadType
 import com.mizan.bulldm.core.model.LiveProgress
+import com.mizan.bulldm.core.model.Segment
 import com.mizan.bulldm.core.storage.FileNameResolver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.di.IoDispatcher
@@ -42,6 +43,10 @@ class DownloadController @Inject constructor(
 
     val allDownloads: Flow<List<DownloadTask>> = repository.observeAll()
     val liveProgress: StateFlow<Map<String, LiveProgress>> = scheduler.liveProgress
+
+    fun observeById(id: String): Flow<DownloadTask?> = repository.observeById(id)
+
+    fun observeSegments(id: String): Flow<List<Segment>> = repository.observeSegments(id)
 
     suspend fun findDuplicateByUrl(url: String): DownloadTask? {
         return repository.findActiveOrCompletedByUrl(url.trim())
@@ -144,6 +149,53 @@ class DownloadController @Inject constructor(
     fun pauseAll() {
         scope.launch {
             scheduler.pauseAll()
+        }
+    }
+
+    fun resumeAll() {
+        scope.launch {
+            val paused = repository.getByStatuses(listOf(DownloadStatus.PAUSED))
+            if (paused.isNotEmpty()) {
+                repository.updateStatusesBulk(
+                    oldStatuses = listOf(DownloadStatus.PAUSED),
+                    newStatus = DownloadStatus.QUEUED,
+                )
+                startDownloadService()
+                scheduler.kick()
+            }
+        }
+    }
+
+    fun clearCompleted() {
+        scope.launch {
+            repository.clearCompleted()
+        }
+    }
+
+    fun delete(downloadId: String, deleteFile: Boolean) {
+        scope.launch {
+            val task = repository.getById(downloadId)
+            if (deleteFile && task != null) {
+                storageManager.deleteOutput(task.destinationType, task.destinationUri)
+            }
+            repository.deleteById(downloadId)
+        }
+    }
+
+    fun redownload(task: DownloadTask) {
+        scope.launch {
+            addHttpDownload(
+                url = task.url,
+                finalUrl = task.finalUrl,
+                desiredFileName = task.fileName,
+                mimeType = task.mimeType,
+                category = task.category,
+                totalBytes = task.totalBytes,
+                supportsRanges = task.supportsRanges,
+                etag = task.etag,
+                lastModified = task.lastModified,
+                headersJson = task.headersJson,
+            )
         }
     }
 

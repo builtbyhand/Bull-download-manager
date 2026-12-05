@@ -68,6 +68,102 @@
     <string name="error_no_app_to_open">No app found to open this file</string>
     <string name="error_unexpected">Something went wrong. Tap Retry to try again.</string>
 
+    <string name="cd_search">Search downloads</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_close_search">Close search</string>
+    <string name="cd_copy_url">Copy link</string>
+
+    <string name="menu_pause_all">Pause all</string>
+    <string name="menu_resume_all">Resume all</string>
+    <string name="menu_clear_completed">Clear completed</string>
+    <string name="menu_sort_by">Sort by</string>
+
+    <string name="search_hint">Search by file name</string>
+
+    <string name="tab_all">All (%1$d)</string>
+    <string name="tab_active">Active (%1$d)</string>
+    <string name="tab_completed">Completed (%1$d)</string>
+    <string name="tab_failed">Failed (%1$d)</string>
+
+    <string name="category_all">All types</string>
+    <string name="category_video">Video</string>
+    <string name="category_audio">Audio</string>
+    <string name="category_image">Image</string>
+    <string name="category_document">Document</string>
+    <string name="category_archive">Archive</string>
+    <string name="category_apk">APK</string>
+    <string name="category_torrent">Torrent</string>
+    <string name="category_other">Other</string>
+
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_oldest">Oldest first</string>
+    <string name="sort_name_az">Name A–Z</string>
+    <string name="sort_largest">Largest first</string>
+
+    <string name="empty_active_title">Nothing downloading right now</string>
+    <string name="empty_completed_title">Finished downloads show up here</string>
+    <string name="empty_failed_title">No failed downloads</string>
+    <string name="empty_search_title">No matching downloads</string>
+    <string name="empty_add_button">Add download</string>
+
+    <string name="action_resume">Resume</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_open">Open</string>
+    <string name="action_copy_link">Copy link</string>
+    <string name="action_redownload">Re-download</string>
+    <string name="action_details">Details</string>
+
+    <string name="dialog_cancel_title">Cancel download?</string>
+    <string name="dialog_cancel_message">This will stop the download and remove the partial file.</string>
+    <string name="dialog_delete_title">Delete download?</string>
+    <string name="dialog_delete_file_checkbox">Also delete the file</string>
+    <string name="dialog_clear_completed_title">Clear completed?</string>
+    <string name="dialog_clear_completed_message">Removes finished downloads from the list. Files on your device won\'t be deleted.</string>
+    <string name="dialog_confirm_clear">Clear</string>
+    <string name="snackbar_link_copied">Link copied</string>
+
+    <string name="details_title">Details</string>
+    <string name="details_not_found">Download not found</string>
+    <string name="details_status_queued">Queued</string>
+    <string name="details_status_connecting">Connecting</string>
+    <string name="details_status_downloading">Downloading</string>
+    <string name="details_status_paused">Paused</string>
+    <string name="details_status_waiting_network">Waiting for network</string>
+    <string name="details_status_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="details_status_processing">Finishing</string>
+    <string name="details_status_completed">Completed</string>
+    <string name="details_status_failed">Failed</string>
+    <string name="details_percent">%1$d%%</string>
+    <string name="details_downloaded_of">%1$s of %2$s</string>
+    <string name="details_downloaded_unknown">%1$s · Unknown size</string>
+    <string name="details_speed_label">Speed</string>
+    <string name="details_eta_label">Time left</string>
+    <string name="details_connections_label">Connections</string>
+    <string name="details_segments_label">Segment map</string>
+    <string name="details_original_url">Original URL</string>
+    <string name="details_final_url">Final URL</string>
+    <string name="details_saved_to">Saved to</string>
+    <string name="details_created_at">Created</string>
+    <string name="details_completed_at">Completed</string>
+    <string name="details_checksum">Checksum</string>
+    <string name="details_checksum_none">None</string>
+    <string name="details_checksum_match">Match</string>
+    <string name="details_checksum_mismatch">Mismatch</string>
+    <string name="details_resume_support">Resume support</string>
+    <string name="details_resume_unsupported">This server doesn\'t support resuming</string>
+    <string name="details_error_label">Error</string>
+    <string name="details_saved_public">Download/Bull DM/%1$s</string>
+
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_notifications_title">Notification settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color_title">Dynamic color</string>
+    <string name="settings_section_about">About</string>
+
     <string name="snackbar_notifications_off">Notifications are off, so you won\'t see download progress outside the app</string>
     <string name="snackbar_storage_permission_required">Storage permission is required to save downloads</string>
 

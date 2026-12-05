@@ -17,12 +17,26 @@ private fun DownloadsScreenPreview() {
         DownloadsScreenContent(
             uiState = DownloadsUiState(),
             snackbarHostState = remember { SnackbarHostState() },
+            onOpenDetails = {},
             onOpenSettings = {},
+            onTabSelected = {},
+            onCategorySelected = {},
+            onSearchActiveChanged = {},
+            onSearchQueryChanged = {},
+            onSortOrderSelected = {},
             onAddClick = {},
             onPause = {},
             onResume = {},
             onRetry = {},
+            onCancel = {},
+            onDelete = { _, _ -> },
+            onPauseAll = {},
+            onResumeAll = {},
+            onClearCompleted = {},
             onOpenFile = {},
+            onShare = {},
+            onCopyLink = {},
+            onRedownload = {},
         )
     }
 }
