@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
+import kotlin.math.round
 
 object Formatters {
     fun formatBytes(bytes: Long): String {
@@ -20,11 +21,13 @@ object Formatters {
         val units = arrayOf("KB", "MB", "GB", "TB")
         var value = safeBytes / 1024.0
         var unitIndex = 0
-        while (value >= 1024.0 && unitIndex < units.lastIndex) {
+        var rounded = round(value * 10.0) / 10.0
+        while (rounded >= 1024.0 && unitIndex < units.lastIndex) {
             value /= 1024.0
             unitIndex++
+            rounded = round(value * 10.0) / 10.0
         }
-        return String.format(Locale.getDefault(), "%.1f %s", value, units[unitIndex])
+        return String.format(Locale.getDefault(), "%.1f %s", rounded, units[unitIndex])
     }
 
     fun formatSpeed(bytesPerSecond: Long): String {

@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.mizan.bulldm"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.mizan.bulldm"
