@@ -40,6 +40,9 @@ data class DownloadEntity(
     val completedAt: Long?,
     val infoHash: String? = null,
     val selectedFilesJson: String? = null,
+    val hlsVariantUrl: String? = null,
+    val hlsTotalSegments: Int = 0,
+    val hlsDoneSegments: Int = 0,
 )
 
 fun DownloadEntity.toDomain(): DownloadTask = DownloadTask(
@@ -70,6 +73,9 @@ fun DownloadEntity.toDomain(): DownloadTask = DownloadTask(
     completedAt = completedAt,
     infoHash = infoHash,
     selectedFilesJson = selectedFilesJson,
+    hlsVariantUrl = hlsVariantUrl,
+    hlsTotalSegments = hlsTotalSegments,
+    hlsDoneSegments = hlsDoneSegments,
 )
 
 fun DownloadTask.toEntity(): DownloadEntity = DownloadEntity(
@@ -100,4 +106,7 @@ fun DownloadTask.toEntity(): DownloadEntity = DownloadEntity(
     completedAt = completedAt,
     infoHash = infoHash,
     selectedFilesJson = selectedFilesJson,
+    hlsVariantUrl = hlsVariantUrl,
+    hlsTotalSegments = hlsTotalSegments,
+    hlsDoneSegments = hlsDoneSegments,
 )

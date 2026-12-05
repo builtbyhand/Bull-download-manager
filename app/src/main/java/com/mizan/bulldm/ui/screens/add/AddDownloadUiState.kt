@@ -4,6 +4,7 @@ import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.network.ProbeResult
 import com.mizan.bulldm.core.util.Hashing
+import com.mizan.bulldm.engine.hls.HlsVariant
 import com.mizan.bulldm.engine.torrent.TorrentFileEntry
 
 sealed interface ProbeUiState {
@@ -35,6 +36,9 @@ data class AddDownloadUiState(
     val torrentFiles: List<TorrentFileEntry> = emptyList(),
     val selectedFileIndices: Set<Int> = emptySet(),
     val showIpWarningDialog: Boolean = false,
+    val isHls: Boolean = false,
+    val hlsVariants: List<HlsVariant> = emptyList(),
+    val selectedHlsVariantUrl: String? = null,
 ) {
     val isChecksumValid: Boolean
         get() = Hashing.isValidHex(checksumValue, checksumType)
@@ -43,18 +47,28 @@ data class AddDownloadUiState(
         get() = torrentFiles.filter { it.index in selectedFileIndices }.sumOf { it.size }
 
     val canDownload: Boolean
-        get() = if (isTorrent) {
-            val selectionOk = if (torrentFiles.isNotEmpty()) {
-                selectedFileIndices.isNotEmpty() && fileName.isNotBlank()
-            } else {
-                url.startsWith("magnet:", ignoreCase = true) && torrentInfoHash != null
+        get() = when {
+            isTorrent -> {
+                val selectionOk = if (torrentFiles.isNotEmpty()) {
+                    selectedFileIndices.isNotEmpty() && fileName.isNotBlank()
+                } else {
+                    url.startsWith("magnet:", ignoreCase = true) && torrentInfoHash != null
+                }
+                selectionOk && (!isDuplicate || duplicateConfirmed) && !isSubmitting
             }
-            selectionOk && (!isDuplicate || duplicateConfirmed) && !isSubmitting
-        } else {
-            probeState is ProbeUiState.Success &&
-                fileName.isNotBlank() &&
-                (!isDuplicate || duplicateConfirmed) &&
-                isChecksumValid &&
-                !isSubmitting
+            isHls -> {
+                probeState is ProbeUiState.Success &&
+                    fileName.isNotBlank() &&
+                    (!isDuplicate || duplicateConfirmed) &&
+                    !isSubmitting &&
+                    (hlsVariants.isEmpty() || selectedHlsVariantUrl != null)
+            }
+            else -> {
+                probeState is ProbeUiState.Success &&
+                    fileName.isNotBlank() &&
+                    (!isDuplicate || duplicateConfirmed) &&
+                    isChecksumValid &&
+                    !isSubmitting
+            }
         }
 }

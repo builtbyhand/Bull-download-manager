@@ -161,6 +161,7 @@ fun AddDownloadSheet(
                 onToggleTorrentFile = viewModel::onToggleTorrentFile,
                 onSelectAllTorrentFiles = viewModel::onSelectAllTorrentFiles,
                 onSelectNoTorrentFiles = viewModel::onSelectNoTorrentFiles,
+                onHlsVariantSelected = viewModel::onHlsVariantSelected,
                 onCancel = handleDismiss,
                 onDownload = viewModel::onDownloadClick,
                 modifier = Modifier
@@ -202,6 +203,7 @@ fun AddDownloadSheet(
                     onToggleTorrentFile = viewModel::onToggleTorrentFile,
                     onSelectAllTorrentFiles = viewModel::onSelectAllTorrentFiles,
                     onSelectNoTorrentFiles = viewModel::onSelectNoTorrentFiles,
+                    onHlsVariantSelected = viewModel::onHlsVariantSelected,
                     onCancel = handleDismiss,
                     onDownload = viewModel::onDownloadClick,
                     modifier = Modifier
@@ -255,6 +257,7 @@ private fun AddDownloadContent(
     onToggleTorrentFile: (Int) -> Unit,
     onSelectAllTorrentFiles: () -> Unit,
     onSelectNoTorrentFiles: () -> Unit,
+    onHlsVariantSelected: (String) -> Unit,
     onCancel: () -> Unit,
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
@@ -437,22 +440,88 @@ private fun AddDownloadContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                val sizeText = if (probe.result.totalBytes > 0L) {
-                    Formatters.formatBytes(probe.result.totalBytes)
-                } else {
-                    stringResource(R.string.add_unknown_size)
-                }
-                val resumeText = if (probe.result.supportsRanges) {
-                    stringResource(R.string.add_can_resume)
-                } else {
-                    stringResource(R.string.add_cant_resume)
-                }
+                if (uiState.isHls) {
+                    Text(
+                        text = stringResource(R.string.add_hls_detected),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
 
-                Text(
-                    text = "$sizeText · $resumeText",
-                    style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                    if (uiState.hlsVariants.isNotEmpty()) {
+                        var qualityExpanded by remember { mutableStateOf(false) }
+                        val selectedVariant = uiState.hlsVariants.firstOrNull {
+                            it.url == uiState.selectedHlsVariantUrl
+                        } ?: uiState.hlsVariants.first()
+                        val selectedLabel = buildString {
+                            append(selectedVariant.resolution ?: "Auto")
+                            if (selectedVariant.bandwidth > 0L) {
+                                append(" · ")
+                                append(Formatters.formatSpeed(selectedVariant.bandwidth / 8L))
+                            }
+                        }
+
+                        ExposedDropdownMenuBox(
+                            expanded = qualityExpanded,
+                            onExpandedChange = { qualityExpanded = it },
+                        ) {
+                            OutlinedTextField(
+                                value = selectedLabel,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text(stringResource(R.string.add_hls_quality_label)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = qualityExpanded)
+                                },
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth(),
+                            )
+                            ExposedDropdownMenu(
+                                expanded = qualityExpanded,
+                                onDismissRequest = { qualityExpanded = false },
+                            ) {
+                                uiState.hlsVariants.forEach { variant ->
+                                    val label = buildString {
+                                        append(variant.resolution ?: "Auto")
+                                        if (variant.bandwidth > 0L) {
+                                            append(" · ")
+                                            append(Formatters.formatSpeed(variant.bandwidth / 8L))
+                                        }
+                                    }
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                                            )
+                                        },
+                                        onClick = {
+                                            qualityExpanded = false
+                                            onHlsVariantSelected(variant.url)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    val sizeText = if (probe.result.totalBytes > 0L) {
+                        Formatters.formatBytes(probe.result.totalBytes)
+                    } else {
+                        stringResource(R.string.add_unknown_size)
+                    }
+                    val resumeText = if (probe.result.supportsRanges) {
+                        stringResource(R.string.add_can_resume)
+                    } else {
+                        stringResource(R.string.add_cant_resume)
+                    }
+
+                    Text(
+                        text = "$sizeText · $resumeText",
+                        style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 if (uiState.isDuplicate && !uiState.duplicateConfirmed) {
                     Surface(

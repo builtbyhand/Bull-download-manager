@@ -118,6 +118,66 @@ class DownloadController @Inject constructor(
         return id
     }
 
+    suspend fun addHlsDownload(
+        url: String,
+        finalUrl: String?,
+        hlsVariantUrl: String?,
+        desiredFileName: String,
+        headersJson: String = "{}",
+        connections: Int? = null,
+        treeUri: String? = null,
+    ): String {
+        val settings = settingsRepository.getSettings()
+        val effectiveTreeUri = treeUri ?: settings.saveTreeUri
+        val destinationType = if (!effectiveTreeUri.isNullOrBlank()) {
+            DestinationType.SAF_TREE
+        } else {
+            storageManager.defaultDestinationType()
+        }
+        val baseName = FileNameResolver.sanitize(desiredFileName)
+            .substringBeforeLast('.')
+            .ifBlank { "video" }
+        val existingNames = storageManager.listExistingFileNames(destinationType, effectiveTreeUri) +
+            repository.getUnfinishedFileNames()
+        val uniqueName = FileNameResolver.deduplicate("$baseName.mp4", existingNames)
+        val now = System.currentTimeMillis()
+        val id = UUID.randomUUID().toString()
+
+        val task = DownloadTask(
+            id = id,
+            type = DownloadType.HLS,
+            url = url.trim(),
+            finalUrl = finalUrl,
+            fileName = uniqueName,
+            mimeType = "video/mp4",
+            category = Category.VIDEO,
+            totalBytes = -1L,
+            downloadedBytes = 0L,
+            status = DownloadStatus.QUEUED,
+            errorMessage = null,
+            supportsRanges = true,
+            etag = null,
+            lastModified = null,
+            connections = (connections ?: settings.connectionsPerDownload).coerceIn(1, 8),
+            headersJson = headersJson,
+            destinationType = destinationType,
+            destinationUri = null,
+            treeUri = effectiveTreeUri,
+            checksumType = ChecksumType.NONE,
+            checksumExpected = null,
+            checksumResult = ChecksumResult.NOT_CHECKED,
+            queueOrder = repository.nextQueueOrder(),
+            createdAt = now,
+            completedAt = null,
+            hlsVariantUrl = hlsVariantUrl,
+        )
+
+        repository.insert(task)
+        startDownloadService()
+        scheduler.kick()
+        return id
+    }
+
     suspend fun addTorrentDownload(
         url: String,
         desiredName: String,
@@ -263,6 +323,8 @@ class DownloadController @Inject constructor(
             if (task?.type == DownloadType.TORRENT) {
                 storageManager.deleteTorrentStagingDir(task.infoHash)
                 storageManager.deletePrivateTorrentFile(task.infoHash)
+            } else if (task?.type == DownloadType.HLS) {
+                storageManager.deleteHlsCacheDir(downloadId)
             }
             repository.deleteById(downloadId)
         }

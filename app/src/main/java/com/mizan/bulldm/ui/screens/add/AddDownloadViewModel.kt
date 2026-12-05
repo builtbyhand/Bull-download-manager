@@ -13,6 +13,9 @@ import com.mizan.bulldm.core.storage.CategoryResolver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
 import com.mizan.bulldm.di.IoDispatcher
+import com.mizan.bulldm.engine.hls.HlsDownloader
+import com.mizan.bulldm.engine.hls.M3u8Parser
+import com.mizan.bulldm.engine.hls.M3u8Playlist
 import com.mizan.bulldm.engine.torrent.TorrentEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -42,6 +45,7 @@ sealed interface AddDownloadEvent {
 class AddDownloadViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val urlProbe: UrlProbe,
+    private val hlsDownloader: HlsDownloader,
     private val torrentEngine: TorrentEngine,
     private val downloadController: DownloadController,
     private val settingsRepository: SettingsRepository,
@@ -278,6 +282,10 @@ class AddDownloadViewModel @Inject constructor(
         _uiState.update { it.copy(showIpWarningDialog = false) }
     }
 
+    fun onHlsVariantSelected(variantUrl: String) {
+        _uiState.update { it.copy(selectedHlsVariantUrl = variantUrl) }
+    }
+
     fun onDownloadClick() {
         val state = _uiState.value
         if (!state.canDownload) return
@@ -301,24 +309,36 @@ class AddDownloadViewModel @Inject constructor(
 
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            downloadController.addHttpDownload(
-                url = state.url,
-                finalUrl = probe.finalUrl,
-                desiredFileName = state.fileName.trim(),
-                mimeType = probe.mimeType,
-                category = state.category,
-                totalBytes = probe.totalBytes,
-                supportsRanges = probe.supportsRanges,
-                etag = probe.etag,
-                lastModified = probe.lastModified,
-                headersJson = headersJson,
-                connections = state.connections,
-                checksumType = state.checksumType,
-                checksumExpected = state.checksumValue.trim().lowercase().takeIf {
-                    state.checksumType != ChecksumType.NONE && it.isNotEmpty()
-                },
-                treeUri = state.treeUri,
-            )
+            if (state.isHls) {
+                downloadController.addHlsDownload(
+                    url = state.url,
+                    finalUrl = probe.finalUrl,
+                    hlsVariantUrl = state.selectedHlsVariantUrl ?: probe.finalUrl,
+                    desiredFileName = state.fileName.trim(),
+                    headersJson = headersJson,
+                    connections = state.connections,
+                    treeUri = state.treeUri,
+                )
+            } else {
+                downloadController.addHttpDownload(
+                    url = state.url,
+                    finalUrl = probe.finalUrl,
+                    desiredFileName = state.fileName.trim(),
+                    mimeType = probe.mimeType,
+                    category = state.category,
+                    totalBytes = probe.totalBytes,
+                    supportsRanges = probe.supportsRanges,
+                    etag = probe.etag,
+                    lastModified = probe.lastModified,
+                    headersJson = headersJson,
+                    connections = state.connections,
+                    checksumType = state.checksumType,
+                    checksumExpected = state.checksumValue.trim().lowercase().takeIf {
+                        state.checksumType != ChecksumType.NONE && it.isNotEmpty()
+                    },
+                    treeUri = state.treeUri,
+                )
+            }
             onReset()
             _events.send(AddDownloadEvent.Dismiss)
         }
@@ -411,6 +431,9 @@ class AddDownloadViewModel @Inject constructor(
                     torrentInfoHash = null,
                     torrentFiles = emptyList(),
                     selectedFileIndices = emptySet(),
+                    isHls = false,
+                    hlsVariants = emptyList(),
+                    selectedHlsVariantUrl = null,
                     probeState = ProbeUiState.Loading,
                 )
             }
@@ -419,14 +442,89 @@ class AddDownloadViewModel @Inject constructor(
             when (val outcome = urlProbe.probe(rawUrl, headers)) {
                 is ProbeOutcome.Success -> {
                     val result = outcome.result
-                    _uiState.update {
-                        it.copy(
-                            probeState = ProbeUiState.Success(result),
-                            fileName = result.suggestedFileName,
-                            category = result.category,
-                            isDuplicate = duplicate != null,
-                            duplicateConfirmed = false,
-                        )
+                    if (M3u8Parser.isHls(result.finalUrl, result.mimeType)) {
+                        val playlist = withContext(ioDispatcher) {
+                            hlsDownloader.fetchPlaylist(result.finalUrl, headers)
+                        }
+                        when (playlist) {
+                            is M3u8Playlist.Master -> {
+                                val baseName = result.suggestedFileName
+                                    .substringBeforeLast('.')
+                                    .ifBlank { "video" }
+                                _uiState.update {
+                                    it.copy(
+                                        isHls = true,
+                                        hlsVariants = playlist.variants,
+                                        selectedHlsVariantUrl = playlist.variants.firstOrNull()?.url,
+                                        probeState = ProbeUiState.Success(result),
+                                        fileName = "$baseName.mp4",
+                                        category = Category.VIDEO,
+                                        isDuplicate = duplicate != null,
+                                        duplicateConfirmed = false,
+                                    )
+                                }
+                            }
+                            is M3u8Playlist.Media -> {
+                                if (!playlist.isVod) {
+                                    _uiState.update {
+                                        it.copy(
+                                            probeState = ProbeUiState.Error(
+                                                context.getString(R.string.error_hls_live_unsupported),
+                                            ),
+                                            isDuplicate = duplicate != null,
+                                        )
+                                    }
+                                } else if (playlist.hasUnsupportedKey) {
+                                    _uiState.update {
+                                        it.copy(
+                                            probeState = ProbeUiState.Error(
+                                                context.getString(R.string.error_hls_drm_unsupported),
+                                            ),
+                                            isDuplicate = duplicate != null,
+                                        )
+                                    }
+                                } else {
+                                    val baseName = result.suggestedFileName
+                                        .substringBeforeLast('.')
+                                        .ifBlank { "video" }
+                                    _uiState.update {
+                                        it.copy(
+                                            isHls = true,
+                                            hlsVariants = emptyList(),
+                                            selectedHlsVariantUrl = result.finalUrl,
+                                            probeState = ProbeUiState.Success(result),
+                                            fileName = "$baseName.mp4",
+                                            category = Category.VIDEO,
+                                            isDuplicate = duplicate != null,
+                                            duplicateConfirmed = false,
+                                        )
+                                    }
+                                }
+                            }
+                            null -> {
+                                _uiState.update {
+                                    it.copy(
+                                        probeState = ProbeUiState.Error(
+                                            context.getString(R.string.error_unexpected),
+                                        ),
+                                        isDuplicate = duplicate != null,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isHls = false,
+                                hlsVariants = emptyList(),
+                                selectedHlsVariantUrl = null,
+                                probeState = ProbeUiState.Success(result),
+                                fileName = result.suggestedFileName,
+                                category = result.category,
+                                isDuplicate = duplicate != null,
+                                duplicateConfirmed = false,
+                            )
+                        }
                     }
                 }
                 is ProbeOutcome.Failure -> {

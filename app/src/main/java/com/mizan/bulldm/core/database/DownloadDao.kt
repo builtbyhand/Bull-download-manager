@@ -55,6 +55,16 @@ interface DownloadDao {
     suspend fun updateProgress(id: String, downloadedBytes: Long)
 
     @Query(
+        "UPDATE downloads SET downloadedBytes = :downloadedBytes, hlsDoneSegments = :doneSegments, hlsTotalSegments = :totalSegments WHERE id = :id",
+    )
+    suspend fun updateHlsProgress(
+        id: String,
+        downloadedBytes: Long,
+        doneSegments: Int,
+        totalSegments: Int,
+    )
+
+    @Query(
         "UPDATE downloads SET status = :status, downloadedBytes = :downloadedBytes, totalBytes = :totalBytes, completedAt = :completedAt, errorMessage = NULL WHERE id = :id",
     )
     suspend fun markCompleted(

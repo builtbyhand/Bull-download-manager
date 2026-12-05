@@ -54,6 +54,7 @@ import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.ChecksumResult
 import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
+import com.mizan.bulldm.core.model.DownloadType
 import com.mizan.bulldm.core.util.Formatters
 import com.mizan.bulldm.ui.components.ActivityRing
 import com.mizan.bulldm.ui.components.AnimatedDownloadProgressBar
@@ -408,7 +409,12 @@ fun DownloadListItem(
 
             if (isActiveProgress) {
                 Spacer(modifier = Modifier.height(Dimens.Space8))
-                val progressFraction = if (item.totalBytes > 0L) {
+                val hlsTotal = item.liveProgress?.hlsTotalSegments?.takeIf { it > 0 }
+                    ?: task.hlsTotalSegments
+                val hlsDone = item.liveProgress?.hlsDoneSegments ?: task.hlsDoneSegments
+                val progressFraction = if (task.type == DownloadType.HLS && hlsTotal > 0) {
+                    (hlsDone.toFloat() / hlsTotal.toFloat()).coerceIn(0f, 1f)
+                } else if (item.totalBytes > 0L) {
                     (item.downloadedBytes.toFloat() / item.totalBytes.toFloat()).coerceIn(0f, 1f)
                 } else {
                     null
@@ -437,7 +443,13 @@ private fun buildStatusLine(
         DownloadStatus.CONNECTING -> context.getString(R.string.status_connecting)
         DownloadStatus.DOWNLOADING -> {
             val speed = Formatters.formatSpeed(item.speedBytesPerSec)
-            if (total != null) {
+            val hlsTotal = item.liveProgress?.hlsTotalSegments?.takeIf { it > 0 }
+                ?: task.hlsTotalSegments
+            val hlsDone = item.liveProgress?.hlsDoneSegments ?: task.hlsDoneSegments
+            if (task.type == DownloadType.HLS && hlsTotal > 0) {
+                val segText = context.getString(R.string.hls_segments_progress, hlsDone, hlsTotal)
+                "$segText · $done · $speed"
+            } else if (total != null) {
                 val eta = Formatters.formatEta(
                     context,
                     (item.totalBytes - item.downloadedBytes).coerceAtLeast(0L),
@@ -449,7 +461,13 @@ private fun buildStatusLine(
             }
         }
         DownloadStatus.PAUSED -> {
-            if (total != null) {
+            val hlsTotal = item.liveProgress?.hlsTotalSegments?.takeIf { it > 0 }
+                ?: task.hlsTotalSegments
+            val hlsDone = item.liveProgress?.hlsDoneSegments ?: task.hlsDoneSegments
+            if (task.type == DownloadType.HLS && hlsTotal > 0) {
+                val segText = context.getString(R.string.hls_segments_progress, hlsDone, hlsTotal)
+                "${context.getString(R.string.status_paused_unknown, done)} · $segText"
+            } else if (total != null) {
                 context.getString(R.string.status_paused_known, done, total)
             } else {
                 context.getString(R.string.status_paused_unknown, done)

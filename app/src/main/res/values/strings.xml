@@ -205,6 +205,12 @@
     <string name="details_peers_seeds">Peers / Seeds</string>
     <string name="details_peers_seeds_value">%1$d peers · %2$d seeds</string>
     <string name="details_torrent_files">Files</string>
+    <string name="add_hls_quality_label">Quality</string>
+    <string name="add_hls_detected">HLS video stream</string>
+    <string name="hls_segments_progress">%1$d of %2$d segments</string>
+    <string name="hls_remux_fallback_note">Saved as .ts (MP4 remux unavailable)</string>
+    <string name="error_hls_live_unsupported">Live streams aren\'t supported</string>
+    <string name="error_hls_drm_unsupported">This video uses protection that isn\'t supported</string>
 
     <string name="add_save_to_label">Save to</string>
     <string name="snackbar_copied_link_prompt">Download the copied link?</string>

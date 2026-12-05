@@ -261,6 +261,20 @@ class StorageManager @Inject constructor(
         }
     }
 
+    fun hlsCacheDir(downloadId: String): File {
+        val root = File(context.cacheDir, "hls")
+        return File(root, downloadId).apply { mkdirs() }
+    }
+
+    fun deleteHlsCacheDir(downloadId: String) {
+        runCatching {
+            val dir = File(File(context.cacheDir, "hls"), downloadId)
+            if (dir.exists()) {
+                dir.deleteRecursively()
+            }
+        }
+    }
+
     fun openChannel(destinationType: DestinationType, destinationUri: String): DestinationHandle {
         return when (destinationType) {
             DestinationType.MEDIASTORE -> {

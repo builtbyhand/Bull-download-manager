@@ -28,4 +28,7 @@ data class DownloadTask(
     val completedAt: Long?,
     val infoHash: String? = null,
     val selectedFilesJson: String? = null,
+    val hlsVariantUrl: String? = null,
+    val hlsTotalSegments: Int = 0,
+    val hlsDoneSegments: Int = 0,
 )

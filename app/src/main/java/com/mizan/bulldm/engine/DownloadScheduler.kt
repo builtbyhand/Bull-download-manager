@@ -13,6 +13,7 @@ import com.mizan.bulldm.data.DownloadRepository
 import com.mizan.bulldm.di.IoDispatcher
 import com.mizan.bulldm.engine.http.DownloadOutcome
 import com.mizan.bulldm.engine.http.HttpDownloader
+import com.mizan.bulldm.engine.hls.HlsDownloader
 import com.mizan.bulldm.engine.torrent.TorrentEngine
 import com.mizan.bulldm.engine.torrent.TorrentSessionHolder
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -52,6 +53,8 @@ private class ActiveDownloadState(
     @Volatile var torrentPeers: Int = 0,
     @Volatile var torrentSeeds: Int = 0,
     @Volatile var torrentFiles: List<TorrentFileProgress> = emptyList(),
+    @Volatile var hlsDoneSegments: Int = 0,
+    @Volatile var hlsTotalSegments: Int = 0,
 )
 
 @Singleton
@@ -60,6 +63,7 @@ class DownloadScheduler @Inject constructor(
     private val repository: DownloadRepository,
     private val settingsRepository: SettingsRepository,
     private val httpDownloader: HttpDownloader,
+    private val hlsDownloader: HlsDownloader,
     private val torrentEngine: TorrentEngine,
     private val torrentSessionHolder: TorrentSessionHolder,
     private val storageManager: StorageManager,
@@ -219,6 +223,8 @@ class DownloadScheduler @Inject constructor(
                 if (task.type == DownloadType.TORRENT) {
                     storageManager.deleteTorrentStagingDir(task.infoHash)
                     storageManager.deletePrivateTorrentFile(task.infoHash)
+                } else if (task.type == DownloadType.HLS) {
+                    storageManager.deleteHlsCacheDir(downloadId)
                 }
                 repository.deleteById(downloadId)
             }
@@ -301,44 +307,75 @@ class DownloadScheduler @Inject constructor(
         }
 
         val outcome = try {
-            if (task.type == DownloadType.TORRENT) {
-                state.isTransferring.set(true)
-                updateTransferringFlag()
-                torrentEngine.download(
-                    task = task,
-                    onProgress = { downloaded, total, speed, peers, seeds, files ->
-                        val current = activeDownloads[downloadId]
-                        if (current != null) {
-                            current.downloadedBytes.set(downloaded)
-                            current.totalBytes.set(total)
-                            current.directSpeedBytesPerSec = speed
-                            current.torrentPeers = peers
-                            current.torrentSeeds = seeds
-                            current.torrentFiles = files
-                        }
-                    },
-                )
-            } else {
-                httpDownloader.download(
-                    initialTask = task,
-                    wifiOnly = { wifiOnlySetting },
-                    speedMeter = state.speedMeter,
-                    onProgress = { downloaded, total, fractions ->
-                        val current = activeDownloads[downloadId]
-                        if (current != null) {
-                            current.downloadedBytes.set(downloaded)
-                            current.totalBytes.set(total)
-                            current.segmentFractions = fractions
-                        }
-                    },
-                    onTransferringChanged = { transferring ->
-                        val current = activeDownloads[downloadId]
-                        if (current != null) {
-                            current.isTransferring.set(transferring)
-                            updateTransferringFlag()
-                        }
-                    },
-                )
+            when (task.type) {
+                DownloadType.TORRENT -> {
+                    state.isTransferring.set(true)
+                    updateTransferringFlag()
+                    torrentEngine.download(
+                        task = task,
+                        onProgress = { downloaded, total, speed, peers, seeds, files ->
+                            val current = activeDownloads[downloadId]
+                            if (current != null) {
+                                current.downloadedBytes.set(downloaded)
+                                current.totalBytes.set(total)
+                                current.directSpeedBytesPerSec = speed
+                                current.torrentPeers = peers
+                                current.torrentSeeds = seeds
+                                current.torrentFiles = files
+                            }
+                        },
+                    )
+                }
+                DownloadType.HLS -> {
+                    hlsDownloader.download(
+                        task = task,
+                        wifiOnly = { wifiOnlySetting },
+                        speedMeter = state.speedMeter,
+                        onProgress = { downloaded, doneSegments, totalSegments ->
+                            val current = activeDownloads[downloadId]
+                            if (current != null) {
+                                current.downloadedBytes.set(downloaded)
+                                current.hlsDoneSegments = doneSegments
+                                current.hlsTotalSegments = totalSegments
+                                val frac = if (totalSegments > 0) {
+                                    (doneSegments.toFloat() / totalSegments.toFloat()).coerceIn(0f, 1f)
+                                } else {
+                                    0f
+                                }
+                                current.segmentFractions = listOf(frac)
+                            }
+                        },
+                        onTransferringChanged = { transferring ->
+                            val current = activeDownloads[downloadId]
+                            if (current != null) {
+                                current.isTransferring.set(transferring)
+                                updateTransferringFlag()
+                            }
+                        },
+                    )
+                }
+                DownloadType.HTTP -> {
+                    httpDownloader.download(
+                        initialTask = task,
+                        wifiOnly = { wifiOnlySetting },
+                        speedMeter = state.speedMeter,
+                        onProgress = { downloaded, total, fractions ->
+                            val current = activeDownloads[downloadId]
+                            if (current != null) {
+                                current.downloadedBytes.set(downloaded)
+                                current.totalBytes.set(total)
+                                current.segmentFractions = fractions
+                            }
+                        },
+                        onTransferringChanged = { transferring ->
+                            val current = activeDownloads[downloadId]
+                            if (current != null) {
+                                current.isTransferring.set(transferring)
+                                updateTransferringFlag()
+                            }
+                        },
+                    )
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -424,6 +461,8 @@ class DownloadScheduler @Inject constructor(
                         peers = state.torrentPeers,
                         seeds = state.torrentSeeds,
                         torrentFiles = state.torrentFiles,
+                        hlsDoneSegments = state.hlsDoneSegments,
+                        hlsTotalSegments = state.hlsTotalSegments,
                     )
                 }
                 _liveProgress.value = snapshot

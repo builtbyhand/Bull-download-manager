@@ -65,6 +65,15 @@ class DownloadRepository @Inject constructor(
         downloadDao.updateProgress(id, downloadedBytes)
     }
 
+    suspend fun updateHlsProgress(
+        id: String,
+        downloadedBytes: Long,
+        doneSegments: Int,
+        totalSegments: Int,
+    ) {
+        downloadDao.updateHlsProgress(id, downloadedBytes, doneSegments, totalSegments)
+    }
+
     suspend fun markCompleted(id: String, downloadedBytes: Long, totalBytes: Long, completedAt: Long) {
         downloadDao.markCompleted(
             id = id,

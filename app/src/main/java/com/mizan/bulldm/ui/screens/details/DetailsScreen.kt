@@ -397,6 +397,24 @@ fun DetailsScreenContent(
                     }
                 }
 
+                if (task.type == DownloadType.HLS &&
+                    task.status == DownloadStatus.COMPLETED &&
+                    task.fileName.endsWith(".ts", ignoreCase = true)
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.hls_remux_fallback_note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(Dimens.Space16),
+                        )
+                    }
+                }
+
                 if (task.errorMessage != null) {
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
@@ -709,7 +727,12 @@ private fun DetailsAnimatedHeader(
 
             val doneStr = Formatters.formatBytes(uiState.downloadedBytes)
             val totalStr = if (uiState.totalBytes > 0L) Formatters.formatBytes(uiState.totalBytes) else null
-            val progressFraction = if (uiState.totalBytes > 0L) {
+            val hlsTotal = uiState.liveProgress?.hlsTotalSegments?.takeIf { it > 0 }
+                ?: task.hlsTotalSegments
+            val hlsDone = uiState.liveProgress?.hlsDoneSegments ?: task.hlsDoneSegments
+            val progressFraction = if (task.type == DownloadType.HLS && hlsTotal > 0) {
+                (hlsDone.toFloat() / hlsTotal.toFloat()).coerceIn(0f, 1f)
+            } else if (uiState.totalBytes > 0L) {
                 (uiState.downloadedBytes.toFloat() / uiState.totalBytes.toFloat()).coerceIn(0f, 1f)
             } else {
                 null
@@ -727,7 +750,9 @@ private fun DetailsAnimatedHeader(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val sizeLabel = if (totalStr != null) {
+                val sizeLabel = if (task.type == DownloadType.HLS && hlsTotal > 0) {
+                    "${stringResource(R.string.hls_segments_progress, hlsDone, hlsTotal)} · $doneStr"
+                } else if (totalStr != null) {
                     stringResource(R.string.details_downloaded_of, doneStr, totalStr)
                 } else {
                     stringResource(R.string.details_downloaded_unknown, doneStr)

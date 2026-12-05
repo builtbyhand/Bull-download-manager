@@ -541,3 +541,79 @@ Implemented BitTorrent and magnet link support, bumping `versionName` to `0.6.0`
 
 ### Spec concerns
 - None.
+
+
+### Phase 5 fixes
+- Copied `.torrent` file bytes into `filesDir/torrents/<infoHash>.torrent` at add time (failing immediately if unreadable) and deleted the private copy on completion, cancellation, or deletion.
+- Wrapped torrent resume-data saving and `sessionHolder.releaseSession()` in `withContext(NonCancellable)` so pause/cancel resume data persists and the session active count never leaks.
+
+## Phase 6 — HLS (M3U8) videos
+
+### Summary
+Implemented VOD HLS (`.m3u8`) video downloads and platform MP4 remuxing, bumping `versionName` to `0.7.0` (`versionCode = 7`). Added Room `MIGRATION_2_3` (`hlsVariantUrl`, `hlsTotalSegments`, `hlsDoneSegments` on `downloads`), `M3u8Parser` (master variants, `#EXTINF`, `#EXT-X-MEDIA-SEQUENCE`, `#EXT-X-BYTERANGE`, `#EXT-X-MAP`, `AES-128` keys/IVs, `#EXT-X-ENDLIST` VOD check, and unsupported-DRM/live-stream errors), `HlsDownloader` (up to 8 parallel workers, `.part` → `.ts`/`.m4s` atomic rename for resume, AES-128-CBC decryption, `SpeedLimiter` + `SpeedMeter`, and `DestinationWriter` copy + cache cleanup), and `TsToMp4Remuxer` using only Android `MediaExtractor` + `MediaMuxer` with `.ts` fallback. Added the quality picker in `AddDownloadSheet` and `"<done> of <total> segments"` progress in `DownloadListItem` and `DetailsScreen`.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Maintained restrained surfaces for the HLS quality picker and `.ts` fallback note in `DetailsScreen`.
+- `.agents/skills/antislop-code/SKILL.md`: Kept comments concise and focused on HLS segment rename-resume and remux behavior.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used exact spec strings (`"Live streams aren't supported"`, `"This video uses protection that isn't supported"`, `"%1$d of %2$d segments"`).
+- `.agents/skills/antislop-human/SKILL.md`: Preserved 48 dp touch targets on the quality dropdown and paired segment progress bars with text counts.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Verified quality picker and segment progress labels reflow cleanly across all window size classes.
+- `.agents/skills/antislop-ui/SKILL.md`: Kept HLS controls integrated into existing `AddDownloadSheet`, `DownloadListItem`, and `DetailsScreen` containers.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording).
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved warm terracotta/umber/olive palette and typography.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo/CIP/slides/social deliverable; Standing Order forbids logos).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens`, `BullMotion`, and `withTabularNumerals()` for segment counts and bitrates.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented only Phase-6 HLS parsing, downloading, remuxing, and UI without starting Phase 7.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order "No logo").
+- `.agents/skills/slides/SKILL.md`: Not applied (no presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained consistent light/dark contrast on quality dropdowns and fallback notes.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Kept playlist/segment I/O on `@IoDispatcher` and MP4 remuxing on `@DefaultDispatcher`.
+- `.agents/skills/unslop/SKILL.md`: Used rolling-digit tabular numerals for live segment progress and speeds.
+
+### Files added
+- `app/src/main/java/com/mizan/bulldm/engine/hls/M3u8Parser.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/hls/TsToMp4Remuxer.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/hls/HlsDownloader.kt`
+- `app/schemas/com.mizan.bulldm.core.database.BullDatabase/3.json`
+
+### Files changed
+- `app/build.gradle.kts`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/mizan/bulldm/core/model/DownloadTask.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/LiveProgress.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadEntity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadDao.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/BullDatabase.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/Migrations.kt`
+- `app/src/main/java/com/mizan/bulldm/core/storage/StorageManager.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/DownloadScheduler.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsScreen.kt`
+
+### Library versions
+- No new libraries added in Phase 6 (uses Android platform `MediaExtractor`, `MediaMuxer`, and `javax.crypto`).
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- `OldTargetApi` (1), `AndroidGradlePluginVersion` (1), `GradleDependency` (1), `NewerVersionAvailable` (7): `targetSdk` is pinned to `36`, Kotlin is pinned to `2.4.20`, `compose-bom` `2026.09.00` is the latest BOM supporting `compileSdk = 37` (`37.0`), and `libtorrent4j` is pinned to `2.1.0-37`.
+- `UnusedAttribute` (1): `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml` (API 33+ attribute).
+- `InsecureBaseConfiguration` (1): `cleartextTrafficPermitted="true"` in `network_security_config.xml` (required for HTTP downloads).
+- `ObsoleteSdkInt` (1), `MonochromeLauncherIcon` (2): launcher icon resources kept untouched per Standing Order.
+- `UseKtx` (13): `Uri.parse(...)` calls in `StorageManager.kt`, `TorrentEngine.kt`, and `Hashing.kt`.
+- `PluralsCandidate` (3): `<done> of <total> segments` string formatting in `strings.xml`.
+- `ModifierParameter` (1): `sharedModifier` helper parameter placement in `DetailsScreen.kt`.
+- `UnusedResources` (1): `details_checksum_mismatch` / placeholder resource.
+
+### Known issues
+- None.
+
+### Spec concerns
+- None.

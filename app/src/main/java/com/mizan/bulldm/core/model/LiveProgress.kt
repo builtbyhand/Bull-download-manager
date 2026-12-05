@@ -18,4 +18,6 @@ data class LiveProgress(
     val peers: Int = 0,
     val seeds: Int = 0,
     val torrentFiles: List<TorrentFileProgress> = emptyList(),
+    val hlsDoneSegments: Int = 0,
+    val hlsTotalSegments: Int = 0,
 )
