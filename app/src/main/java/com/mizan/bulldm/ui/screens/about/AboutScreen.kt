@@ -39,20 +39,23 @@ private data class LibraryLicense(
     val license: String,
 )
 
-private val Phase0Libraries = listOf(
+private val AppLibraries = listOf(
     LibraryLicense("AndroidX Activity Compose", "Apache-2.0"),
     LibraryLicense("AndroidX Compose BOM & UI", "Apache-2.0"),
     LibraryLicense("AndroidX Compose Material 3", "Apache-2.0"),
     LibraryLicense("AndroidX Compose Material 3 Adaptive", "Apache-2.0"),
     LibraryLicense("AndroidX Core KTX", "Apache-2.0"),
     LibraryLicense("AndroidX Core SplashScreen", "Apache-2.0"),
+    LibraryLicense("AndroidX DataStore Preferences", "Apache-2.0"),
     LibraryLicense("AndroidX Graphics Shapes", "Apache-2.0"),
     LibraryLicense("AndroidX Hilt Lifecycle ViewModel Compose", "Apache-2.0"),
     LibraryLicense("AndroidX Lifecycle", "Apache-2.0"),
     LibraryLicense("AndroidX Navigation Compose", "Apache-2.0"),
+    LibraryLicense("AndroidX Room", "Apache-2.0"),
     LibraryLicense("Dagger Hilt", "Apache-2.0"),
     LibraryLicense("Kotlin Coroutines", "Apache-2.0"),
     LibraryLicense("Kotlinx Serialization", "Apache-2.0"),
+    LibraryLicense("OkHttp", "Apache-2.0"),
     LibraryLicense("Plus Jakarta Sans & IBM Plex Sans", "SIL OFL 1.1"),
 )
 
@@ -138,7 +141,7 @@ fun AboutScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        Phase0Libraries.forEachIndexed { index, item ->
+                        AppLibraries.forEachIndexed { index, item ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -163,7 +166,7 @@ fun AboutScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            if (index < Phase0Libraries.lastIndex) {
+                            if (index < AppLibraries.lastIndex) {
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant,
                                     modifier = Modifier.padding(horizontal = Dimens.Space16),

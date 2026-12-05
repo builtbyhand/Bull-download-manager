@@ -1,6 +1,8 @@
 package com.mizan.bulldm.ui.screens.downloads
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -12,6 +14,15 @@ import com.mizan.bulldm.ui.theme.BullTheme
 @Composable
 private fun DownloadsScreenPreview() {
     BullTheme(dynamicColor = false) {
-        DownloadsScreen(onOpenSettings = {})
+        DownloadsScreenContent(
+            uiState = DownloadsUiState(),
+            snackbarHostState = remember { SnackbarHostState() },
+            onOpenSettings = {},
+            onAddClick = {},
+            onPause = {},
+            onResume = {},
+            onRetry = {},
+            onOpenFile = {},
+        )
     }
 }

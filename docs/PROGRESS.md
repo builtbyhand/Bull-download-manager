@@ -74,21 +74,21 @@ Created the single-module `:app` Gradle project using AGP 9.5.3 with built-in Ko
 - Kotlin (`kotlin-compose`, `kotlin-serialization`): `2.4.20`
 - Gradle wrapper: `9.6.0`
 - KSP (`com.google.devtools.ksp`): `2.3.15`
-- Compose BOM (`androidx.compose:compose-bom`): `2026.06.01`
-- Compose Material 3 Adaptive (`adaptive`, `adaptive-layout`, `adaptive-navigation`): `1.2.0`
-- `androidx.core:core-ktx`: `1.18.0`
+- Compose BOM (`androidx.compose:compose-bom`): `2026.09.00`
+- Compose Material 3 Adaptive (`adaptive`, `adaptive-layout`, `adaptive-navigation`): `1.3.0`
+- `androidx.core:core-ktx`: `1.19.1`
 - `androidx.core:core-splashscreen`: `1.2.0`
 - `androidx.activity:activity-compose`: `1.13.0`
-- `androidx.lifecycle:lifecycle-runtime-compose`, `lifecycle-viewmodel-compose`, `lifecycle-service`: `2.10.0`
-- `androidx.navigation:navigation-compose`: `2.9.8`
+- `androidx.lifecycle:lifecycle-runtime-compose`, `lifecycle-viewmodel-compose`, `lifecycle-service`: `2.11.1`
+- `androidx.navigation:navigation-compose`: `2.10.2`
 - `androidx.graphics:graphics-shapes`: `1.1.0`
 - `org.jetbrains.kotlinx:kotlinx-serialization-json`: `1.13.0`
 - `org.jetbrains.kotlinx:kotlinx-coroutines-android`: `1.11.0`
 - `com.google.dagger:hilt-android`, `hilt-compiler`: `2.61`
-- `androidx.hilt:hilt-lifecycle-viewmodel-compose`: `1.3.0`
+- `androidx.hilt:hilt-lifecycle-viewmodel-compose`: `1.4.0`
 
 ### Deviations from the spec
-- Pinned `compose-bom` to `2026.06.01` (Compose UI `1.11.4`), `core-ktx` to `1.18.0`, `lifecycle` to `2.10.0`, `navigation-compose` to `2.9.8`, `adaptive` to `1.2.0`, and `hilt-lifecycle-viewmodel-compose` to `1.3.0` instead of the `2026.09.00`+ / latest releases because those newer releases require `compileSdk = 37`, whereas `BULLDM.md` 2.1 pins `compileSdk / targetSdk = 36 / 36`.
+- None.
 
 ### Lint warnings left and why
 - `OldTargetApi` (1), `AndroidGradlePluginVersion` (1), `GradleDependency` (11), `NewerVersionAvailable` (2): `compileSdk`/`targetSdk` is fixed at `36` per `BULLDM.md` 2.1, and newer AndroidX/AGP versions target SDK 37.
@@ -101,3 +101,126 @@ Created the single-module `:app` Gradle project using AGP 9.5.3 with built-in Ko
 
 ### Spec concerns
 - `BULLDM.md` 2.1 pins `compileSdk / targetSdk` to `36 / 36`, while 2.2 requires `androidx.compose:compose-bom` `2026.09.00 or newer stable`. Starting with `2026.08.00` (`ui 1.12.0`), Compose BOM and recent AndroidX libraries require `compileSdk = 37` in their AAR metadata, causing `checkDebugAarMetadata` to fail when `compileSdk = 36`.
+
+### Phase 0 fixes
+- Added `FontVariation.Settings(FontVariation.weight(...))` to each `Font(...)` entry in `Type.kt` so variable font weights render accurately.
+- Updated `compileSdk` to `37` (keeping `targetSdk = 36`) and bumped Compose BOM (`2026.09.00`), `adaptive` (`1.3.0`), `core-ktx` (`1.19.1`), `lifecycle` (`2.11.1`), `navigation-compose` (`2.10.2`), and `hilt-lifecycle-viewmodel-compose` (`1.4.0`), plus switched to `currentWindowAdaptiveInfoV2()`.
+- Updated `Formatters.formatBytes` to round to one decimal before checking `>= 1024.0` so values roll over to the next unit cleanly.
+- Added `res/values-night/themes.xml` (`android:Theme.Material.NoActionBar`) alongside `res/values/themes.xml` (`android:Theme.Material.Light.NoActionBar`).
+- Added `DownloadsPreviews.kt`, `SettingsPreviews.kt`, and `AboutPreviews.kt` using `@PreviewScreenSizes`, `@PreviewLightDark`, and `@PreviewFontScale`.
+
+
+## Phase 1 — Core download engine (single connection)
+
+### Summary
+Added Room (`2.8.5`), DataStore Preferences (`1.3.0`), and OkHttp (`5.5.1`) and bumped `versionName` to `0.2.0` (`versionCode = 2`). Implemented Room database v1 (`DownloadEntity`, `SegmentEntity`, DAOs with `Flow`, `Converters`, schema export to `app/schemas`), `SettingsRepository`, `HttpClientFactory`, `UrlProbe`, `ConnectivityObserver`, `FileNameResolver`, `CategoryResolver`, `StorageManager`/`DestinationWriter` (`MEDIASTORE` on API 29+ and `LEGACY_FILE` with `FileProvider` on API 26–28), and single-connection `HttpDownloader` with Range/If-Range resume and retry rules. Built `DownloadScheduler`, `DownloadController`, `DownloadService` (with `PARTIAL_WAKE_LOCK` and Android 15+ `onTimeout`), `NotificationHelper`, `NotificationActionReceiver`, `BootReceiver`, app-reopen recovery, runtime permission flow, `AddDownloadSheet`, `DownloadsViewModel`, `DownloadListItem`, and Phase-1 motion (`RollingText`, `ActivityRing`, `AnimatedDownloadProgressBar`, failure shake, staggered list entrance, FAB press scale).
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Maintained ENERGY 2 / RHYTHM 2 / MOTION 2 with purposeful progress, status, and activity-ring motion.
+- `.agents/skills/antislop-code/SKILL.md`: Kept comments concise and limited to non-obvious platform constraints (e.g., API 26–28 legacy storage deprecation note).
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used exact error, status, notification, and dialog strings from `BULLDM.md` in `strings.xml`.
+- `.agents/skills/antislop-human/SKILL.md`: Merged list-item semantics, exposed progress bar range semantics, paired status colors with text/icons, and respected `LocalReduceMotion`.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Adapted `AddDownloadSheet` between `ModalBottomSheet` (Compact) and 560 dp `Dialog` (Medium/Expanded), with `imePadding()` and nav-bar bottom list padding.
+- `.agents/skills/antislop-ui/SKILL.md`: Used tonal surface containers, single-accent active progress/ring highlights, and restrained status colors.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording).
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Kept consistent terracotta/umber/olive semantic status mapping across list items and notifications.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo/CIP/slides/social deliverable; Standing Order forbids logos).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens`, `BullMotion`, `BullShapes`, and `withTabularNumerals()` across all new UI components.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented single-connection download engine and Phase-1 UI without stubbing Phase 2+ features.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order "No logo").
+- `.agents/skills/slides/SKILL.md`: Not applied (no presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Kept distinct pressed/disabled/error states and accessible form labels on `AddDownloadSheet`.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Applied `StateFlow` + `Channel` unidirectional flow, `collectAsStateWithLifecycle()`, injected `@IoDispatcher`, and stable `LazyColumn` keys.
+- `.agents/skills/unslop/SKILL.md`: Used tabular numerals and rolling-digit transitions so live speed/size/ETA updates never jitter layout.
+
+### Files added
+- `app/proguard-rules.pro`
+- `app/schemas/com.mizan.bulldm.core.database.BullDatabase/1.json`
+- `app/src/main/res/xml/network_security_config.xml`
+- `app/src/main/res/xml/file_paths.xml`
+- `app/src/main/res/drawable/ic_android.xml`
+- `app/src/main/res/drawable/ic_audio_file.xml`
+- `app/src/main/res/drawable/ic_content_paste.xml`
+- `app/src/main/res/drawable/ic_description.xml`
+- `app/src/main/res/drawable/ic_folder_zip.xml`
+- `app/src/main/res/drawable/ic_image_file.xml`
+- `app/src/main/res/drawable/ic_insert_drive_file.xml`
+- `app/src/main/res/drawable/ic_open_in_new.xml`
+- `app/src/main/res/drawable/ic_pause.xml`
+- `app/src/main/res/drawable/ic_stat_download.xml`
+- `app/src/main/res/drawable/ic_torrent.xml`
+- `app/src/main/res/drawable/ic_video_file.xml`
+- `app/src/main/java/com/mizan/bulldm/core/model/Enums.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/DownloadTask.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/Segment.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/LiveProgress.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/AppSettings.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/Converters.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadEntity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/SegmentEntity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadDao.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/SegmentDao.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/Migrations.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/BullDatabase.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/network/HttpClientFactory.kt`
+- `app/src/main/java/com/mizan/bulldm/core/network/UrlProbe.kt`
+- `app/src/main/java/com/mizan/bulldm/core/network/ConnectivityObserver.kt`
+- `app/src/main/java/com/mizan/bulldm/core/storage/CategoryResolver.kt`
+- `app/src/main/java/com/mizan/bulldm/core/storage/FileNameResolver.kt`
+- `app/src/main/java/com/mizan/bulldm/core/storage/StorageManager.kt`
+- `app/src/main/java/com/mizan/bulldm/core/storage/DestinationWriter.kt`
+- `app/src/main/java/com/mizan/bulldm/di/DispatchersModule.kt`
+- `app/src/main/java/com/mizan/bulldm/di/DatabaseModule.kt`
+- `app/src/main/java/com/mizan/bulldm/di/NetworkModule.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/SpeedMeter.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/EngineEvent.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/DownloadScheduler.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/HttpDownloader.kt`
+- `app/src/main/java/com/mizan/bulldm/service/NotificationHelper.kt`
+- `app/src/main/java/com/mizan/bulldm/service/NotificationActionReceiver.kt`
+- `app/src/main/java/com/mizan/bulldm/service/BootReceiver.kt`
+- `app/src/main/java/com/mizan/bulldm/service/DownloadService.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/CategoryIcon.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/MotionComponents.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+
+### Files changed
+- `gradle/libs.versions.toml`
+- `build.gradle.kts`
+- `app/build.gradle.kts`
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/mizan/bulldm/BullApp.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/about/AboutScreen.kt`
+
+### Library versions
+- `androidx.room:room-runtime`, `room-ktx`, `room-compiler` (+ `androidx.room` plugin): `2.8.5`
+- `androidx.datastore:datastore-preferences`: `1.3.0`
+- `com.squareup.okhttp3:okhttp`: `5.5.1`
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- `OldTargetApi` (1), `AndroidGradlePluginVersion` (1), `GradleDependency` (1), `NewerVersionAvailable` (2): `targetSdk` is pinned to `36`, Kotlin is pinned to `2.4.20`, and `compose-bom` `2026.09.00` is the latest BOM supporting `compileSdk = 37` (`37.0`).
+- `UnusedAttribute` (1): `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml` (API 33+ attribute).
+- `InsecureBaseConfiguration` (1): `cleartextTrafficPermitted="true"` in `network_security_config.xml` is required by `BULLDM.md` 3.1 so HTTP downloads work.
+- `ObsoleteSdkInt` (1), `MonochromeLauncherIcon` (2): launcher icon resources kept untouched per Standing Order.
+- `UseKtx` (5): `Uri.parse(...)` calls in `StorageManager.kt`.
+
+### Known issues
+- None.
+
+### Spec concerns
+- None.

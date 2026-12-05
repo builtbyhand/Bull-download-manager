@@ -1,0 +1,70 @@
+package com.mizan.bulldm.core.database
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import com.mizan.bulldm.core.model.DownloadStatus
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface DownloadDao {
+    @Query("SELECT * FROM downloads ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<DownloadEntity>>
+
+    @Query("SELECT * FROM downloads WHERE id = :id")
+    fun observeById(id: String): Flow<DownloadEntity?>
+
+    @Query("SELECT * FROM downloads WHERE id = :id")
+    suspend fun getById(id: String): DownloadEntity?
+
+    @Query("SELECT * FROM downloads WHERE status = :status ORDER BY queueOrder ASC LIMIT 1")
+    suspend fun getNextQueued(status: DownloadStatus = DownloadStatus.QUEUED): DownloadEntity?
+
+    @Query("SELECT * FROM downloads WHERE status IN (:statuses)")
+    suspend fun getByStatuses(statuses: List<DownloadStatus>): List<DownloadEntity>
+
+    @Query("SELECT * FROM downloads WHERE url = :url AND status != :excludedStatus LIMIT 1")
+    suspend fun findActiveOrCompletedByUrl(
+        url: String,
+        excludedStatus: DownloadStatus = DownloadStatus.FAILED,
+    ): DownloadEntity?
+
+    @Query("SELECT fileName FROM downloads WHERE status != :completedStatus")
+    suspend fun getUnfinishedFileNames(
+        completedStatus: DownloadStatus = DownloadStatus.COMPLETED,
+    ): List<String>
+
+    @Query("SELECT COALESCE(MAX(queueOrder), 0) + 1 FROM downloads")
+    suspend fun nextQueueOrder(): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entity: DownloadEntity)
+
+    @Update
+    suspend fun update(entity: DownloadEntity)
+
+    @Query("UPDATE downloads SET status = :status, errorMessage = :errorMessage WHERE id = :id")
+    suspend fun updateStatus(id: String, status: DownloadStatus, errorMessage: String? = null)
+
+    @Query("UPDATE downloads SET downloadedBytes = :downloadedBytes WHERE id = :id")
+    suspend fun updateProgress(id: String, downloadedBytes: Long)
+
+    @Query(
+        "UPDATE downloads SET status = :status, downloadedBytes = :downloadedBytes, totalBytes = :totalBytes, completedAt = :completedAt, errorMessage = NULL WHERE id = :id",
+    )
+    suspend fun markCompleted(
+        id: String,
+        status: DownloadStatus = DownloadStatus.COMPLETED,
+        downloadedBytes: Long,
+        totalBytes: Long,
+        completedAt: Long,
+    )
+
+    @Query("UPDATE downloads SET status = :newStatus WHERE status IN (:oldStatuses)")
+    suspend fun updateStatusesBulk(oldStatuses: List<DownloadStatus>, newStatus: DownloadStatus): Int
+
+    @Query("DELETE FROM downloads WHERE id = :id")
+    suspend fun deleteById(id: String)
+}

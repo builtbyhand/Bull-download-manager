@@ -1,0 +1,153 @@
+package com.mizan.bulldm.ui.screens.add
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.mizan.bulldm.core.network.ProbeOutcome
+import com.mizan.bulldm.core.network.UrlProbe
+import com.mizan.bulldm.core.storage.CategoryResolver
+import com.mizan.bulldm.data.DownloadController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed interface AddDownloadEvent {
+    data object Dismiss : AddDownloadEvent
+}
+
+@OptIn(FlowPreview::class)
+@HiltViewModel
+class AddDownloadViewModel @Inject constructor(
+    private val urlProbe: UrlProbe,
+    private val downloadController: DownloadController,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(AddDownloadUiState())
+    val uiState: StateFlow<AddDownloadUiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<AddDownloadEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+
+    private val urlInputFlow = MutableStateFlow("")
+    private var probeJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            urlInputFlow
+                .debounce(600L)
+                .distinctUntilChanged()
+                .collect { rawUrl ->
+                    if (rawUrl.isBlank()) {
+                        _uiState.update {
+                            it.copy(
+                                probeState = ProbeUiState.Idle,
+                                isDuplicate = false,
+                                duplicateConfirmed = false,
+                            )
+                        }
+                    } else {
+                        runProbe(rawUrl)
+                    }
+                }
+        }
+    }
+
+    fun onUrlChanged(newUrl: String) {
+        _uiState.update {
+            it.copy(
+                url = newUrl,
+                isDuplicate = false,
+                duplicateConfirmed = false,
+            )
+        }
+        urlInputFlow.value = newUrl
+    }
+
+    fun onFileNameChanged(newName: String) {
+        _uiState.update { state ->
+            val currentProbe = (state.probeState as? ProbeUiState.Success)?.result
+            state.copy(
+                fileName = newName,
+                category = CategoryResolver.resolve(newName, currentProbe?.mimeType),
+            )
+        }
+    }
+
+    fun onRetryProbe() {
+        val currentUrl = _uiState.value.url
+        if (currentUrl.isNotBlank()) {
+            runProbe(currentUrl)
+        }
+    }
+
+    fun onConfirmDuplicate() {
+        _uiState.update { it.copy(duplicateConfirmed = true) }
+    }
+
+    fun onReset() {
+        probeJob?.cancel()
+        urlInputFlow.value = ""
+        _uiState.value = AddDownloadUiState()
+    }
+
+    fun onDownloadClick() {
+        val state = _uiState.value
+        val probe = (state.probeState as? ProbeUiState.Success)?.result ?: return
+        if (!state.canDownload) return
+
+        _uiState.update { it.copy(isSubmitting = true) }
+        viewModelScope.launch {
+            downloadController.addHttpDownload(
+                url = state.url,
+                finalUrl = probe.finalUrl,
+                desiredFileName = state.fileName.trim(),
+                mimeType = probe.mimeType,
+                category = state.category,
+                totalBytes = probe.totalBytes,
+                supportsRanges = probe.supportsRanges,
+                etag = probe.etag,
+                lastModified = probe.lastModified,
+            )
+            onReset()
+            _events.send(AddDownloadEvent.Dismiss)
+        }
+    }
+
+    private fun runProbe(rawUrl: String) {
+        probeJob?.cancel()
+        probeJob = viewModelScope.launch {
+            _uiState.update { it.copy(probeState = ProbeUiState.Loading) }
+            val duplicate = downloadController.findDuplicateByUrl(rawUrl)
+            when (val outcome = urlProbe.probe(rawUrl)) {
+                is ProbeOutcome.Success -> {
+                    val result = outcome.result
+                    _uiState.update {
+                        it.copy(
+                            probeState = ProbeUiState.Success(result),
+                            fileName = result.suggestedFileName,
+                            category = result.category,
+                            isDuplicate = duplicate != null,
+                            duplicateConfirmed = false,
+                        )
+                    }
+                }
+                is ProbeOutcome.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            probeState = ProbeUiState.Error(outcome.message),
+                            isDuplicate = duplicate != null,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

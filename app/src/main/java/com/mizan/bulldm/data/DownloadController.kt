@@ -1,0 +1,174 @@
+package com.mizan.bulldm.data
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
+import com.mizan.bulldm.core.datastore.SettingsRepository
+import com.mizan.bulldm.core.model.Category
+import com.mizan.bulldm.core.model.ChecksumResult
+import com.mizan.bulldm.core.model.ChecksumType
+import com.mizan.bulldm.core.model.DownloadStatus
+import com.mizan.bulldm.core.model.DownloadTask
+import com.mizan.bulldm.core.model.DownloadType
+import com.mizan.bulldm.core.model.LiveProgress
+import com.mizan.bulldm.core.storage.FileNameResolver
+import com.mizan.bulldm.core.storage.StorageManager
+import com.mizan.bulldm.di.IoDispatcher
+import com.mizan.bulldm.engine.DownloadScheduler
+import com.mizan.bulldm.service.DownloadService
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class DownloadController @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val repository: DownloadRepository,
+    private val settingsRepository: SettingsRepository,
+    private val storageManager: StorageManager,
+    private val scheduler: DownloadScheduler,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
+
+    val allDownloads: Flow<List<DownloadTask>> = repository.observeAll()
+    val liveProgress: StateFlow<Map<String, LiveProgress>> = scheduler.liveProgress
+
+    suspend fun findDuplicateByUrl(url: String): DownloadTask? {
+        return repository.findActiveOrCompletedByUrl(url.trim())
+    }
+
+    suspend fun addHttpDownload(
+        url: String,
+        finalUrl: String?,
+        desiredFileName: String,
+        mimeType: String?,
+        category: Category,
+        totalBytes: Long,
+        supportsRanges: Boolean,
+        etag: String?,
+        lastModified: String?,
+        headersJson: String = "{}",
+    ): String {
+        val existingNames = storageManager.listExistingFileNames() + repository.getUnfinishedFileNames()
+        val uniqueName = FileNameResolver.deduplicate(desiredFileName, existingNames)
+        val settings = settingsRepository.getSettings()
+        val now = System.currentTimeMillis()
+        val id = UUID.randomUUID().toString()
+
+        val task = DownloadTask(
+            id = id,
+            type = DownloadType.HTTP,
+            url = url.trim(),
+            finalUrl = finalUrl,
+            fileName = uniqueName,
+            mimeType = mimeType,
+            category = category,
+            totalBytes = totalBytes,
+            downloadedBytes = 0L,
+            status = DownloadStatus.QUEUED,
+            errorMessage = null,
+            supportsRanges = supportsRanges,
+            etag = etag,
+            lastModified = lastModified,
+            connections = settings.connectionsPerDownload,
+            headersJson = headersJson,
+            destinationType = storageManager.defaultDestinationType(),
+            destinationUri = null,
+            treeUri = null,
+            checksumType = ChecksumType.NONE,
+            checksumExpected = null,
+            checksumResult = ChecksumResult.NOT_CHECKED,
+            queueOrder = repository.nextQueueOrder(),
+            createdAt = now,
+            completedAt = null,
+        )
+
+        repository.insert(task)
+        startDownloadService()
+        scheduler.kick()
+        return id
+    }
+
+    fun pause(downloadId: String) {
+        scope.launch {
+            scheduler.pause(downloadId)
+        }
+    }
+
+    fun resume(downloadId: String) {
+        scope.launch {
+            repository.updateStatus(downloadId, DownloadStatus.QUEUED, errorMessage = null)
+            startDownloadService()
+            scheduler.kick()
+        }
+    }
+
+    fun retry(downloadId: String) {
+        scope.launch {
+            val task = repository.getById(downloadId) ?: return@launch
+            if (!task.supportsRanges || task.totalBytes == -1L) {
+                storageManager.deleteOutput(task.destinationType, task.destinationUri)
+                repository.update(
+                    task.copy(
+                        destinationUri = null,
+                        downloadedBytes = 0L,
+                        status = DownloadStatus.QUEUED,
+                        errorMessage = null,
+                    ),
+                )
+                repository.replaceSegments(downloadId, emptyList())
+            } else {
+                repository.updateStatus(downloadId, DownloadStatus.QUEUED, errorMessage = null)
+            }
+            startDownloadService()
+            scheduler.kick()
+        }
+    }
+
+    fun cancel(downloadId: String) {
+        scope.launch {
+            scheduler.cancel(downloadId)
+        }
+    }
+
+    fun pauseAll() {
+        scope.launch {
+            scheduler.pauseAll()
+        }
+    }
+
+    fun recoverOnAppLaunch() {
+        if (DownloadService.isRunning) return
+        scope.launch {
+            repository.updateStatusesBulk(
+                oldStatuses = listOf(
+                    DownloadStatus.CONNECTING,
+                    DownloadStatus.DOWNLOADING,
+                    DownloadStatus.PROCESSING,
+                ),
+                newStatus = DownloadStatus.QUEUED,
+            )
+            val queued = repository.getByStatuses(listOf(DownloadStatus.QUEUED))
+            val settings = settingsRepository.getSettings()
+            if (queued.isNotEmpty() && settings.resumeOnAppOpen) {
+                startDownloadService()
+                scheduler.kick()
+            }
+        }
+    }
+
+    private fun startDownloadService() {
+        val intent = Intent(context, DownloadService::class.java).apply {
+            action = DownloadService.ACTION_START_OR_KICK
+        }
+        ContextCompat.startForegroundService(context, intent)
+    }
+}

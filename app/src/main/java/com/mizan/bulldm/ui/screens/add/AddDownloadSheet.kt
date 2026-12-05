@@ -1,0 +1,305 @@
+package com.mizan.bulldm.ui.screens.add
+
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
+import com.mizan.bulldm.R
+import com.mizan.bulldm.core.util.Formatters
+import com.mizan.bulldm.ui.components.categoryIconVector
+import com.mizan.bulldm.ui.theme.Dimens
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddDownloadSheet(
+    onDismiss: () -> Unit,
+    viewModel: AddDownloadViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                AddDownloadEvent.Dismiss -> onDismiss()
+            }
+        }
+    }
+
+    val adaptiveInfo = currentWindowAdaptiveInfoV2()
+    val isCompactWidth = !adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+        WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
+    )
+
+    val handleDismiss = {
+        viewModel.onReset()
+        onDismiss()
+    }
+
+    val handlePaste = {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val text = clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
+        if (!text.isNullOrBlank()) {
+            viewModel.onUrlChanged(text)
+        }
+    }
+
+    if (isCompactWidth) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = handleDismiss,
+            sheetState = sheetState,
+        ) {
+            AddDownloadContent(
+                uiState = uiState,
+                onUrlChanged = viewModel::onUrlChanged,
+                onFileNameChanged = viewModel::onFileNameChanged,
+                onPasteClick = handlePaste,
+                onRetryProbe = viewModel::onRetryProbe,
+                onConfirmDuplicate = viewModel::onConfirmDuplicate,
+                onCancel = handleDismiss,
+                onDownload = viewModel::onDownloadClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .padding(horizontal = Dimens.Space16)
+                    .padding(bottom = Dimens.Space24),
+            )
+        }
+    } else {
+        Dialog(onDismissRequest = handleDismiss) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 6.dp,
+                modifier = Modifier
+                    .widthIn(max = Dimens.MaxDialogWidth)
+                    .fillMaxWidth(),
+            ) {
+                AddDownloadContent(
+                    uiState = uiState,
+                    onUrlChanged = viewModel::onUrlChanged,
+                    onFileNameChanged = viewModel::onFileNameChanged,
+                    onPasteClick = handlePaste,
+                    onRetryProbe = viewModel::onRetryProbe,
+                    onConfirmDuplicate = viewModel::onConfirmDuplicate,
+                    onCancel = handleDismiss,
+                    onDownload = viewModel::onDownloadClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .imePadding()
+                        .padding(Dimens.Space24),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddDownloadContent(
+    uiState: AddDownloadUiState,
+    onUrlChanged: (String) -> Unit,
+    onFileNameChanged: (String) -> Unit,
+    onPasteClick: () -> Unit,
+    onRetryProbe: () -> Unit,
+    onConfirmDuplicate: () -> Unit,
+    onCancel: () -> Unit,
+    onDownload: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+    ) {
+        Text(
+            text = stringResource(R.string.add_sheet_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+
+        OutlinedTextField(
+            value = uiState.url,
+            onValueChange = onUrlChanged,
+            label = { Text(stringResource(R.string.add_url_label)) },
+            placeholder = { Text(stringResource(R.string.add_url_placeholder)) },
+            singleLine = true,
+            trailingIcon = {
+                IconButton(onClick = onPasteClick) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_content_paste),
+                        contentDescription = stringResource(R.string.cd_paste_url),
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        when (val probe = uiState.probeState) {
+            ProbeUiState.Idle -> Unit
+            ProbeUiState.Loading -> {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = Dimens.Space8),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Text(
+                        text = stringResource(R.string.add_probing),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            is ProbeUiState.Success -> {
+                OutlinedTextField(
+                    value = uiState.fileName,
+                    onValueChange = onFileNameChanged,
+                    label = { Text(stringResource(R.string.add_file_name_label)) },
+                    singleLine = true,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = categoryIconVector(uiState.category),
+                            contentDescription = null,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                val sizeText = if (probe.result.totalBytes > 0L) {
+                    Formatters.formatBytes(probe.result.totalBytes)
+                } else {
+                    stringResource(R.string.add_unknown_size)
+                }
+                val resumeText = if (probe.result.supportsRanges) {
+                    stringResource(R.string.add_can_resume)
+                } else {
+                    stringResource(R.string.add_cant_resume)
+                }
+
+                Text(
+                    text = "$sizeText · $resumeText",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                if (uiState.isDuplicate && !uiState.duplicateConfirmed) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(Dimens.Space12),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.add_duplicate_warning),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                            ) {
+                                TextButton(onClick = onCancel) {
+                                    Text(stringResource(R.string.action_cancel))
+                                }
+                                Button(onClick = onConfirmDuplicate) {
+                                    Text(stringResource(R.string.add_download_again))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            is ProbeUiState.Error -> {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Dimens.Space12),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = probe.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.Space8))
+                        OutlinedButton(onClick = onRetryProbe) {
+                            Text(stringResource(R.string.add_try_again))
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Dimens.Space4))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.action_cancel))
+            }
+            Spacer(modifier = Modifier.width(Dimens.Space8))
+            Button(
+                onClick = onDownload,
+                enabled = uiState.canDownload,
+            ) {
+                Text(stringResource(R.string.action_download))
+            }
+        }
+    }
+}

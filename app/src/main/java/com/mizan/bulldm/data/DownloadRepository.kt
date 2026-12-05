@@ -1,0 +1,96 @@
+package com.mizan.bulldm.data
+
+import com.mizan.bulldm.core.database.BullDatabase
+import com.mizan.bulldm.core.database.DownloadDao
+import com.mizan.bulldm.core.database.SegmentDao
+import com.mizan.bulldm.core.database.toDomain
+import com.mizan.bulldm.core.database.toEntity
+import com.mizan.bulldm.core.model.DownloadStatus
+import com.mizan.bulldm.core.model.DownloadTask
+import com.mizan.bulldm.core.model.Segment
+import androidx.room.withTransaction
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class DownloadRepository @Inject constructor(
+    private val database: BullDatabase,
+    private val downloadDao: DownloadDao,
+    private val segmentDao: SegmentDao,
+) {
+    fun observeAll(): Flow<List<DownloadTask>> =
+        downloadDao.observeAll().map { list -> list.map { it.toDomain() } }
+
+    fun observeById(id: String): Flow<DownloadTask?> =
+        downloadDao.observeById(id).map { it?.toDomain() }
+
+    fun observeSegments(downloadId: String): Flow<List<Segment>> =
+        segmentDao.observeByDownloadId(downloadId).map { list -> list.map { it.toDomain() } }
+
+    suspend fun getById(id: String): DownloadTask? =
+        downloadDao.getById(id)?.toDomain()
+
+    suspend fun getNextQueued(): DownloadTask? =
+        downloadDao.getNextQueued()?.toDomain()
+
+    suspend fun getByStatuses(statuses: List<DownloadStatus>): List<DownloadTask> =
+        downloadDao.getByStatuses(statuses).map { it.toDomain() }
+
+    suspend fun findActiveOrCompletedByUrl(url: String): DownloadTask? =
+        downloadDao.findActiveOrCompletedByUrl(url)?.toDomain()
+
+    suspend fun getUnfinishedFileNames(): Set<String> =
+        downloadDao.getUnfinishedFileNames().toSet()
+
+    suspend fun nextQueueOrder(): Long = downloadDao.nextQueueOrder()
+
+    suspend fun insert(task: DownloadTask) {
+        downloadDao.insert(task.toEntity())
+    }
+
+    suspend fun update(task: DownloadTask) {
+        downloadDao.update(task.toEntity())
+    }
+
+    suspend fun updateStatus(id: String, status: DownloadStatus, errorMessage: String? = null) {
+        downloadDao.updateStatus(id, status, errorMessage)
+    }
+
+    suspend fun updateProgress(id: String, downloadedBytes: Long) {
+        downloadDao.updateProgress(id, downloadedBytes)
+    }
+
+    suspend fun markCompleted(id: String, downloadedBytes: Long, totalBytes: Long, completedAt: Long) {
+        downloadDao.markCompleted(
+            id = id,
+            downloadedBytes = downloadedBytes,
+            totalBytes = totalBytes,
+            completedAt = completedAt,
+        )
+    }
+
+    suspend fun updateStatusesBulk(oldStatuses: List<DownloadStatus>, newStatus: DownloadStatus): Int =
+        downloadDao.updateStatusesBulk(oldStatuses, newStatus)
+
+    suspend fun deleteById(id: String) {
+        downloadDao.deleteById(id)
+    }
+
+    suspend fun getSegments(downloadId: String): List<Segment> =
+        segmentDao.getByDownloadId(downloadId).map { it.toDomain() }
+
+    suspend fun replaceSegments(downloadId: String, segments: List<Segment>) {
+        database.withTransaction {
+            segmentDao.deleteByDownloadId(downloadId)
+            if (segments.isNotEmpty()) {
+                segmentDao.insertAll(segments.map { it.toEntity() })
+            }
+        }
+    }
+
+    suspend fun updateSegmentProgress(segmentId: Long, downloadedBytes: Long) {
+        segmentDao.updateProgress(segmentId, downloadedBytes)
+    }
+}
