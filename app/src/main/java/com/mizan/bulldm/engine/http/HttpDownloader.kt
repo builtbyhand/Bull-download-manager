@@ -14,10 +14,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -129,15 +131,17 @@ class HttpDownloader @Inject constructor(
                 }
 
                 val call = okHttpClient.newCall(requestBuilder.build())
-                val cancelHandle = currentCoroutineContext().job.invokeOnCompletion { cause ->
-                    if (cause is CancellationException) {
-                        call.cancel()
+                val outcome: DownloadOutcome? = coroutineScope {
+                    val cancelWatcher = launch {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            call.cancel()
+                        }
                     }
-                }
-
-                try {
-                    val response = call.execute()
-                    response.use { resp ->
+                    try {
+                        val response = call.execute()
+                        response.use { resp ->
                         val code = resp.code
 
                         if (useRange && code == 200) {
@@ -167,9 +171,9 @@ class HttpDownloader @Inject constructor(
                                 repository.replaceSegments(task.id, listOf(fresh))
                                 segment = repository.getSegments(task.id).first()
                                 onProgress(0L, task.totalBytes)
-                                return@use
+                                return@coroutineScope null
                             } else {
-                                return@withContext DownloadOutcome.Failed(
+                                return@coroutineScope DownloadOutcome.Failed(
                                     context.getString(R.string.error_server_file_changed),
                                 )
                             }
@@ -178,40 +182,40 @@ class HttpDownloader @Inject constructor(
                         if (code == 416) {
                             if (task.totalBytes > 0L && resumeFrom >= task.totalBytes) {
                                 storageManager.markCompleted(task.destinationType, task.destinationUri!!, task.mimeType)
-                                return@withContext DownloadOutcome.Completed(task.totalBytes)
+                                return@coroutineScope DownloadOutcome.Completed(task.totalBytes)
                             }
                             writtenTotal = 0L
                             segment = segment.copy(downloadedBytes = 0L)
                             repository.updateSegmentProgress(segment.id, 0L)
                             repository.updateProgress(task.id, 0L)
                             onProgress(0L, task.totalBytes)
-                            return@use
+                            return@coroutineScope null
                         }
 
                         if (code in setOf(401, 403)) {
-                            return@withContext DownloadOutcome.Failed(context.getString(R.string.error_access_denied))
+                            return@coroutineScope DownloadOutcome.Failed(context.getString(R.string.error_access_denied))
                         }
                         if (code == 404) {
-                            return@withContext DownloadOutcome.Failed(context.getString(R.string.error_not_found))
+                            return@coroutineScope DownloadOutcome.Failed(context.getString(R.string.error_not_found))
                         }
                         if (code == 410) {
-                            return@withContext DownloadOutcome.Failed(context.getString(R.string.error_link_expired))
+                            return@coroutineScope DownloadOutcome.Failed(context.getString(R.string.error_link_expired))
                         }
                         if (code in 400..499 && code != 408 && code != 429) {
-                            return@withContext DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
+                            return@coroutineScope DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
                         }
                         if (code == 408 || code == 429 || code >= 500) {
                             attempt++
                             if (attempt > retryDelaysMs.size) {
-                                return@withContext DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
+                                return@coroutineScope DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
                             }
                             delay(resolveRetryDelayMs(resp, attempt))
-                            return@use
+                            return@coroutineScope null
                         }
 
                         val expectedSuccess = if (useRange) code == 206 else resp.isSuccessful
                         if (!expectedSuccess) {
-                            return@withContext DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
+                            return@coroutineScope DownloadOutcome.Failed(context.getString(R.string.error_server_code, code))
                         }
 
                         val body = resp.body
@@ -261,11 +265,15 @@ class HttpDownloader @Inject constructor(
                         }
 
                         val finalTotal = if (effectiveTotal > 0L) effectiveTotal else writtenTotal
-                        storageManager.markCompleted(task.destinationType, task.destinationUri, task.mimeType)
-                        return@withContext DownloadOutcome.Completed(finalTotal)
+                        storageManager.markCompleted(task.destinationType, task.destinationUri!!, task.mimeType)
+                        DownloadOutcome.Completed(finalTotal)
+                        }
+                    } finally {
+                        cancelWatcher.cancel()
                     }
-                } finally {
-                    cancelHandle.dispose()
+                }
+                if (outcome != null) {
+                    return@withContext outcome
                 }
             } catch (e: CancellationException) {
                 throw e
