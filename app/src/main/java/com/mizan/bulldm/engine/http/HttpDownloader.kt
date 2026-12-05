@@ -354,6 +354,19 @@ class HttpDownloader @Inject constructor(
         if (terminalResult != null) return@coroutineScope terminalResult
 
         val finalDone = segmentMap.values.sumOf { it.downloadedBytes }
+        val allSegmentsComplete = if (task.supportsRanges && task.totalBytes > 0L) {
+            segmentMap.values.all { seg ->
+                val end = endOverrides[seg.id]?.get() ?: seg.endByte
+                val segLen = end - seg.startByte + 1L
+                seg.downloadedBytes == segLen
+            }
+        } else {
+            true
+        }
+        val totalMatches = task.totalBytes <= 0L || finalDone == task.totalBytes
+        if (!allSegmentsComplete || !totalMatches) {
+            return@coroutineScope SegmentRunResult.Failed(context.getString(R.string.error_unexpected))
+        }
         val finalTotal = if (task.totalBytes > 0L) task.totalBytes else finalDone
         SegmentRunResult.Completed(finalTotal)
     }

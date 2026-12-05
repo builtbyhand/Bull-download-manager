@@ -223,6 +223,23 @@ class SegmentWorker @Inject constructor(
                                 }
                             }
 
+                            val latestEnd = endByteOverride.get()
+                            if (useRange && latestEnd >= initialSegment.startByte) {
+                                val expectedLen = latestEnd - initialSegment.startByte + 1L
+                                if (writtenInSegment < expectedLen) {
+                                    if (!connectivityObserver.isNetworkAvailable(wifiOnly())) {
+                                        return@coroutineScope SegmentOutcome.NetworkLost
+                                    }
+                                    attempt++
+                                    if (attempt > retryDelaysMs.size) {
+                                        return@coroutineScope SegmentOutcome.Failed(
+                                            context.getString(R.string.error_server_no_response),
+                                        )
+                                    }
+                                    delay(retryDelaysMs[attempt - 1])
+                                    return@coroutineScope null
+                                }
+                            }
                             SegmentOutcome.Completed(writtenInSegment)
                         }
                     } finally {
