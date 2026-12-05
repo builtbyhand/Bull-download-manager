@@ -21,6 +21,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
@@ -43,7 +44,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private class ActiveDownloadState(
-    val job: Job,
+    @Volatile var job: Job,
     val speedMeter: SpeedMeter,
     val downloadedBytes: AtomicLong,
     val totalBytes: AtomicLong,
@@ -284,17 +285,12 @@ class DownloadScheduler @Inject constructor(
                     totalBytes = totalAtomic,
                     segmentFractions = emptyList(),
                 )
-                val job = scope.launch {
+                val job = scope.launch(start = CoroutineStart.LAZY) {
                     runDownload(next.id, state)
                 }
-                val trackedState = ActiveDownloadState(
-                    job = job,
-                    speedMeter = speedMeter,
-                    downloadedBytes = downloadedAtomic,
-                    totalBytes = totalAtomic,
-                    segmentFractions = emptyList(),
-                )
-                activeDownloads[next.id] = trackedState
+                state.job = job
+                activeDownloads[next.id] = state
+                job.start()
                 ensureTickerRunning()
             }
         }

@@ -680,3 +680,10 @@ Completed the final polish pass and release configuration, bumping `versionName`
 
 ### Spec concerns
 - None.
+
+
+### Final fixes
+- Set `android:allowBackup="false"` in `AndroidManifest.xml` with `backup_rules.xml` and `data_extraction_rules.xml` excluding all domains so no app data is backed up.
+- Unified `ActiveDownloadState` creation in `DownloadScheduler.scheduleNext()` using `CoroutineStart.LAZY` so `runDownload` and `activeDownloads` reference the exact same state instance.
+- Updated `TorrentEngine.readBytesFromUri()` to `suspend` and wrapped HTTP(S) `.torrent` fetches in `withTimeoutOrNull(30_000L)` with `awaitCancellation()` call cancellation.
+- Added SIL OFL 1.1 license files (`OFL-PlusJakartaSans.txt` and `OFL-IBMPlexSans.txt`) under `app/src/main/assets/licenses/` and made both font entries clickable in `AboutScreen` to display their full license text.

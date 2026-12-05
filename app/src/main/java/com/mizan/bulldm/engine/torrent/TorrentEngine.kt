@@ -18,8 +18,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
@@ -100,7 +103,7 @@ class TorrentEngine @Inject constructor(
         }.getOrNull()
     }
 
-    fun parseTorrentUri(uriString: String): ParsedTorrentInfo? {
+    suspend fun parseTorrentUri(uriString: String): ParsedTorrentInfo? {
         val bytes = readBytesFromUri(uriString) ?: return null
         return parseTorrentBytes(bytes)
     }
@@ -476,17 +479,35 @@ class TorrentEngine @Inject constructor(
         return (0 until numFiles).toSet()
     }
 
-    private fun readBytesFromUri(uriString: String): ByteArray? {
-        return runCatching {
-            if (uriString.startsWith("http://", ignoreCase = true) ||
-                uriString.startsWith("https://", ignoreCase = true)
-            ) {
-                val request = Request.Builder().url(uriString).build()
-                return@runCatching okHttpClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@use null
-                    response.body.bytes()
-                }
+    private suspend fun readBytesFromUri(uriString: String): ByteArray? {
+        if (uriString.startsWith("http://", ignoreCase = true) ||
+            uriString.startsWith("https://", ignoreCase = true)
+        ) {
+            return withTimeoutOrNull(HTTP_TORRENT_TIMEOUT_MS) {
+                runCatching {
+                    val request = Request.Builder().url(uriString).build()
+                    val call = okHttpClient.newCall(request)
+                    coroutineScope {
+                        val cancelWatcher = launch {
+                            try {
+                                awaitCancellation()
+                            } finally {
+                                call.cancel()
+                            }
+                        }
+                        try {
+                            call.execute().use { response ->
+                                if (!response.isSuccessful) return@use null
+                                response.body.bytes()
+                            }
+                        } finally {
+                            cancelWatcher.cancel()
+                        }
+                    }
+                }.getOrNull()
             }
+        }
+        return runCatching {
             val directFile = File(uriString)
             if (directFile.isAbsolute && directFile.exists() && directFile.isFile) {
                 return@runCatching directFile.readBytes()
@@ -504,6 +525,7 @@ class TorrentEngine @Inject constructor(
         const val POLL_INTERVAL_MS = 500L
         const val RESUME_SAVE_INTERVAL_MS = 60_000L
         const val METADATA_TIMEOUT_MS = 180_000L
+        const val HTTP_TORRENT_TIMEOUT_MS = 30_000L
         const val COPY_BUFFER_SIZE = 64 * 1024
     }
 }

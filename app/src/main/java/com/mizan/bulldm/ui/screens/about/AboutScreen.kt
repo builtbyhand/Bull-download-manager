@@ -1,5 +1,6 @@
 package com.mizan.bulldm.ui.screens.about
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -16,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -24,10 +27,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.mizan.bulldm.BuildConfig
 import com.mizan.bulldm.R
@@ -37,6 +46,7 @@ import com.mizan.bulldm.ui.theme.withTabularNumerals
 private data class LibraryLicense(
     val name: String,
     val license: String,
+    val assetFile: String? = null,
 )
 
 private val AppLibraries = listOf(
@@ -53,11 +63,12 @@ private val AppLibraries = listOf(
     LibraryLicense("AndroidX Navigation Compose", "Apache-2.0"),
     LibraryLicense("AndroidX Room", "Apache-2.0"),
     LibraryLicense("Dagger Hilt", "Apache-2.0"),
+    LibraryLicense("IBM Plex Sans", "SIL OFL 1.1", "licenses/OFL-IBMPlexSans.txt"),
     LibraryLicense("Kotlin Coroutines", "Apache-2.0"),
     LibraryLicense("Kotlinx Serialization", "Apache-2.0"),
     LibraryLicense("libtorrent4j", "MIT"),
     LibraryLicense("OkHttp", "Apache-2.0"),
-    LibraryLicense("Plus Jakarta Sans & IBM Plex Sans", "SIL OFL 1.1"),
+    LibraryLicense("Plus Jakarta Sans", "SIL OFL 1.1", "licenses/OFL-PlusJakartaSans.txt"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -136,6 +147,9 @@ fun AboutScreen(
                     modifier = Modifier.padding(horizontal = Dimens.Space8),
                 )
 
+                val context = LocalContext.current
+                var selectedLicense by remember { mutableStateOf<Pair<String, String>?>(null) }
+
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = MaterialTheme.shapes.large,
@@ -143,13 +157,34 @@ fun AboutScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         AppLibraries.forEachIndexed { index, item ->
-                            Row(
-                                modifier = Modifier
+                            val rowModifier = if (item.assetFile != null) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = Dimens.MinTouchTarget)
+                                    .clickable {
+                                        val text = runCatching {
+                                            context.assets.open(item.assetFile)
+                                                .bufferedReader()
+                                                .use { it.readText() }
+                                        }.getOrNull()
+                                        if (text != null) {
+                                            selectedLicense = item.name to text
+                                        }
+                                    }
+                                    .padding(
+                                        horizontal = Dimens.Space16,
+                                        vertical = Dimens.Space12,
+                                    )
+                            } else {
+                                Modifier
                                     .fillMaxWidth()
                                     .padding(
                                         horizontal = Dimens.Space16,
                                         vertical = Dimens.Space12,
-                                    ),
+                                    )
+                            }
+                            Row(
+                                modifier = rowModifier,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -175,6 +210,25 @@ fun AboutScreen(
                             }
                         }
                     }
+                }
+
+                selectedLicense?.let { (title, licenseText) ->
+                    AlertDialog(
+                        onDismissRequest = { selectedLicense = null },
+                        title = { Text(title) },
+                        text = {
+                            Text(
+                                text = licenseText,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.verticalScroll(rememberScrollState()),
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { selectedLicense = null }) {
+                                Text(stringResource(R.string.action_ok))
+                            }
+                        },
+                    )
                 }
             }
         }
