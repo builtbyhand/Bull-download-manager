@@ -5,7 +5,11 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,8 +46,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -56,8 +66,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -69,8 +81,11 @@ import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.util.Formatters
 import com.mizan.bulldm.core.util.Hashing
+import com.mizan.bulldm.ui.components.RollingText
 import com.mizan.bulldm.ui.components.categoryIconVector
+import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 import kotlin.math.roundToInt
 
@@ -105,6 +120,14 @@ fun AddDownloadSheet(
     ) { uri ->
         if (uri != null) {
             viewModel.onTorrentUriSelected(uri.toString())
+        }
+    }
+
+    val batchTextFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onBatchFileSelected(uri.toString())
         }
     }
 
@@ -146,6 +169,7 @@ fun AddDownloadSheet(
         ) {
             AddDownloadContent(
                 uiState = uiState,
+                onAddModeChanged = viewModel::onAddModeChanged,
                 onUrlChanged = viewModel::onUrlChanged,
                 onFileNameChanged = viewModel::onFileNameChanged,
                 onPasteClick = handlePaste,
@@ -167,6 +191,12 @@ fun AddDownloadSheet(
                 onSelectAllTorrentFiles = viewModel::onSelectAllTorrentFiles,
                 onSelectNoTorrentFiles = viewModel::onSelectNoTorrentFiles,
                 onHlsVariantSelected = viewModel::onHlsVariantSelected,
+                onBatchTextChanged = viewModel::onBatchTextChanged,
+                onImportBatchFile = { batchTextFileLauncher.launch(arrayOf("text/plain")) },
+                onBatchToggleItem = viewModel::onBatchToggleItem,
+                onBatchSelectAll = viewModel::onBatchSelectAll,
+                onBatchSelectNone = viewModel::onBatchSelectNone,
+                onBatchStartNowChanged = viewModel::onBatchStartNowChanged,
                 onCancel = handleDismiss,
                 onDownload = viewModel::onDownloadClick,
                 verticalSpacing = contentSpacing,
@@ -191,6 +221,7 @@ fun AddDownloadSheet(
             ) {
                 AddDownloadContent(
                     uiState = uiState,
+                    onAddModeChanged = viewModel::onAddModeChanged,
                     onUrlChanged = viewModel::onUrlChanged,
                     onFileNameChanged = viewModel::onFileNameChanged,
                     onPasteClick = handlePaste,
@@ -212,6 +243,12 @@ fun AddDownloadSheet(
                     onSelectAllTorrentFiles = viewModel::onSelectAllTorrentFiles,
                     onSelectNoTorrentFiles = viewModel::onSelectNoTorrentFiles,
                     onHlsVariantSelected = viewModel::onHlsVariantSelected,
+                    onBatchTextChanged = viewModel::onBatchTextChanged,
+                    onImportBatchFile = { batchTextFileLauncher.launch(arrayOf("text/plain")) },
+                    onBatchToggleItem = viewModel::onBatchToggleItem,
+                    onBatchSelectAll = viewModel::onBatchSelectAll,
+                    onBatchSelectNone = viewModel::onBatchSelectNone,
+                    onBatchStartNowChanged = viewModel::onBatchStartNowChanged,
                     onCancel = handleDismiss,
                     onDownload = viewModel::onDownloadClick,
                     verticalSpacing = contentSpacing,
@@ -249,6 +286,7 @@ fun AddDownloadSheet(
 @Composable
 private fun AddDownloadContent(
     uiState: AddDownloadUiState,
+    onAddModeChanged: (AddMode) -> Unit,
     onUrlChanged: (String) -> Unit,
     onFileNameChanged: (String) -> Unit,
     onPasteClick: () -> Unit,
@@ -268,11 +306,19 @@ private fun AddDownloadContent(
     onSelectAllTorrentFiles: () -> Unit,
     onSelectNoTorrentFiles: () -> Unit,
     onHlsVariantSelected: (String) -> Unit,
+    onBatchTextChanged: (String) -> Unit,
+    onImportBatchFile: () -> Unit,
+    onBatchToggleItem: (String) -> Unit,
+    onBatchSelectAll: () -> Unit,
+    onBatchSelectNone: () -> Unit,
+    onBatchStartNowChanged: (Boolean) -> Unit,
     onCancel: () -> Unit,
     onDownload: () -> Unit,
     verticalSpacing: androidx.compose.ui.unit.Dp = Dimens.Space12,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = LocalReduceMotion.current
+
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),
@@ -282,6 +328,55 @@ private fun AddDownloadContent(
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
+
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            SegmentedButton(
+                selected = uiState.addMode == AddMode.SINGLE,
+                onClick = { onAddModeChanged(AddMode.SINGLE) },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+            ) {
+                Text(stringResource(R.string.add_mode_single))
+            }
+            SegmentedButton(
+                selected = uiState.addMode == AddMode.MULTIPLE,
+                onClick = { onAddModeChanged(AddMode.MULTIPLE) },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+            ) {
+                Text(stringResource(R.string.add_mode_multiple))
+            }
+        }
+
+        AnimatedContent(
+            targetState = uiState.addMode,
+            transitionSpec = {
+                if (reduceMotion) {
+                    fadeIn(BullMotion.feedbackTween(1)) togetherWith
+                        fadeOut(BullMotion.feedbackTween(1))
+                } else {
+                    fadeIn(BullMotion.containerTween(BullMotion.DurationShortMs)) togetherWith
+                        fadeOut(BullMotion.containerTween(BullMotion.DurationShortMs))
+                }
+            },
+            label = "add_mode_content",
+        ) { mode ->
+            if (mode == AddMode.MULTIPLE) {
+                MultipleModeContent(
+                    uiState = uiState,
+                    verticalSpacing = verticalSpacing,
+                    onBatchTextChanged = onBatchTextChanged,
+                    onImportBatchFile = onImportBatchFile,
+                    onBatchToggleItem = onBatchToggleItem,
+                    onBatchSelectAll = onBatchSelectAll,
+                    onBatchSelectNone = onBatchSelectNone,
+                    onPickSaveFolder = onPickSaveFolder,
+                    onResetSaveFolder = onResetSaveFolder,
+                    onConnectionsChanged = onConnectionsChanged,
+                    onBatchStartNowChanged = onBatchStartNowChanged,
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
 
         OutlinedTextField(
             value = uiState.url,
@@ -618,54 +713,17 @@ private fun AddDownloadContent(
 
         AnimatedVisibility(visible = uiState.showAdvanced) {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
-                ) {
-                    Text(
-                        text = stringResource(R.string.add_save_to_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = Dimens.MinTouchTarget),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = uiState.saveToName ?: stringResource(R.string.settings_save_location_default),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
-                            if (uiState.treeUri != null) {
-                                TextButton(onClick = onResetSaveFolder) {
-                                    Text(stringResource(R.string.settings_save_location_default))
-                                }
-                            }
-                            TextButton(onClick = onPickSaveFolder) {
-                                Text(stringResource(R.string.settings_save_location_choose))
-                            }
-                        }
-                    }
-                }
+                SaveLocationSection(
+                    saveToName = uiState.saveToName,
+                    treeUri = uiState.treeUri,
+                    onPickSaveFolder = onPickSaveFolder,
+                    onResetSaveFolder = onResetSaveFolder,
+                )
 
-                Column {
-                    Text(
-                        text = stringResource(R.string.add_connections_label, uiState.connections),
-                        style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Slider(
-                        value = uiState.connections.toFloat(),
-                        onValueChange = { onConnectionsChanged(it.roundToInt()) },
-                        valueRange = 1f..16f,
-                        steps = 14,
-                    )
-                }
+                ConnectionsSliderSection(
+                    connections = uiState.connections,
+                    onConnectionsChanged = onConnectionsChanged,
+                )
 
                 OutlinedTextField(
                     value = uiState.referer,
@@ -748,6 +806,9 @@ private fun AddDownloadContent(
                 }
             }
         }
+            }
+        }
+        }
 
         Spacer(modifier = Modifier.height(Dimens.Space4))
 
@@ -764,9 +825,296 @@ private fun AddDownloadContent(
                 onClick = onDownload,
                 enabled = uiState.canDownload,
             ) {
-                Text(stringResource(R.string.action_download))
+                if (uiState.addMode == AddMode.MULTIPLE) {
+                    val count = uiState.batchCheckedCount
+                    RollingText(
+                        text = pluralStringResource(R.plurals.add_batch_download_count, count, count),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (uiState.canDownload) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        },
+                    )
+                } else {
+                    Text(stringResource(R.string.action_download))
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun MultipleModeContent(
+    uiState: AddDownloadUiState,
+    verticalSpacing: androidx.compose.ui.unit.Dp,
+    onBatchTextChanged: (String) -> Unit,
+    onImportBatchFile: () -> Unit,
+    onBatchToggleItem: (String) -> Unit,
+    onBatchSelectAll: () -> Unit,
+    onBatchSelectNone: () -> Unit,
+    onPickSaveFolder: () -> Unit,
+    onResetSaveFolder: () -> Unit,
+    onConnectionsChanged: (Int) -> Unit,
+    onBatchStartNowChanged: (Boolean) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
+        OutlinedTextField(
+            value = uiState.batchRawText,
+            onValueChange = onBatchTextChanged,
+            label = { Text(stringResource(R.string.add_batch_links_label)) },
+            placeholder = { Text(stringResource(R.string.add_batch_links_placeholder)) },
+            minLines = 4,
+            maxLines = 8,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedButton(
+            onClick = onImportBatchFile,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget),
+        ) {
+            Text(stringResource(R.string.add_batch_import_file))
+        }
+
+        if (uiState.batchFileError != null) {
+            Text(
+                text = uiState.batchFileError,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        if (uiState.batchHasTorrentFileHint) {
+            Text(
+                text = stringResource(R.string.add_batch_torrent_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (uiState.batchTruncated) {
+            Text(
+                text = stringResource(R.string.add_batch_truncated),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        val validCount = uiState.batchItems.size
+        if (validCount > 0 || uiState.batchSkippedCount > 0 || uiState.batchDuplicateCount > 0) {
+            val parts = buildList {
+                add(pluralStringResource(R.plurals.batch_summary_valid, validCount, validCount))
+                if (uiState.batchSkippedCount > 0) {
+                    add(
+                        pluralStringResource(
+                            R.plurals.batch_summary_skipped,
+                            uiState.batchSkippedCount,
+                            uiState.batchSkippedCount,
+                        ),
+                    )
+                }
+                if (uiState.batchDuplicateCount > 0) {
+                    add(
+                        pluralStringResource(
+                            R.plurals.batch_summary_duplicate,
+                            uiState.batchDuplicateCount,
+                            uiState.batchDuplicateCount,
+                        ),
+                    )
+                }
+            }
+            Text(
+                text = parts.joinToString(", "),
+                style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (uiState.batchItems.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+            ) {
+                TextButton(onClick = onBatchSelectAll) {
+                    Text(stringResource(R.string.add_batch_select_all))
+                }
+                TextButton(onClick = onBatchSelectNone) {
+                    Text(stringResource(R.string.add_batch_select_none))
+                }
+            }
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 240.dp),
+                ) {
+                    items(
+                        items = uiState.batchItems,
+                        key = { it.url },
+                    ) { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .clickable { onBatchToggleItem(item.url) }
+                                .semantics(mergeDescendants = true) {}
+                                .padding(horizontal = Dimens.Space8, vertical = Dimens.Space4),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = item.isChecked,
+                                onCheckedChange = { onBatchToggleItem(item.url) },
+                            )
+                            Spacer(modifier = Modifier.width(Dimens.Space8))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.fileName.ifBlank { item.url },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.MiddleEllipsis,
+                                )
+                                val sizeText = if (item.totalBytes > 0L) {
+                                    Formatters.formatBytes(item.totalBytes)
+                                } else {
+                                    stringResource(R.string.add_unknown_size)
+                                }
+                                val statusText = when {
+                                    item.isDuplicate -> stringResource(R.string.add_duplicate_warning)
+                                    item.status == BatchLinkStatus.CHECKING ->
+                                        stringResource(R.string.add_batch_status_checking)
+                                    item.status == BatchLinkStatus.READY ->
+                                        stringResource(R.string.add_batch_status_ready)
+                                    else -> stringResource(R.string.add_batch_status_unreachable)
+                                }
+                                Text(
+                                    text = "$sizeText · $statusText",
+                                    style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
+                                    color = if (item.status == BatchLinkStatus.UNREACHABLE) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 2,
+                                )
+                            }
+                            if (item.status == BatchLinkStatus.CHECKING) {
+                                Spacer(modifier = Modifier.width(Dimens.Space8))
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SaveLocationSection(
+            saveToName = uiState.saveToName,
+            treeUri = uiState.treeUri,
+            onPickSaveFolder = onPickSaveFolder,
+            onResetSaveFolder = onResetSaveFolder,
+        )
+
+        ConnectionsSliderSection(
+            connections = uiState.connections,
+            onConnectionsChanged = onConnectionsChanged,
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget)
+                .clickable { onBatchStartNowChanged(!uiState.batchStartNow) }
+                .semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.add_batch_start_now),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = Dimens.Space12),
+            )
+            Switch(
+                checked = uiState.batchStartNow,
+                onCheckedChange = onBatchStartNowChanged,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SaveLocationSection(
+    saveToName: String?,
+    treeUri: String?,
+    onPickSaveFolder: () -> Unit,
+    onResetSaveFolder: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+    ) {
+        Text(
+            text = stringResource(R.string.add_save_to_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = saveToName ?: stringResource(R.string.settings_save_location_default),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
+                if (treeUri != null) {
+                    TextButton(onClick = onResetSaveFolder) {
+                        Text(stringResource(R.string.settings_save_location_default))
+                    }
+                }
+                TextButton(onClick = onPickSaveFolder) {
+                    Text(stringResource(R.string.settings_save_location_choose))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnectionsSliderSection(
+    connections: Int,
+    onConnectionsChanged: (Int) -> Unit,
+) {
+    Column {
+        Text(
+            text = stringResource(R.string.add_connections_label, connections),
+            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Slider(
+            value = connections.toFloat(),
+            onValueChange = { onConnectionsChanged(it.roundToInt()) },
+            valueRange = 1f..32f,
+            steps = 30,
+        )
     }
 }
 

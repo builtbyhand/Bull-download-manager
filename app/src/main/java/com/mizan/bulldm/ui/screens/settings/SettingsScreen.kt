@@ -612,8 +612,8 @@ fun SettingsScreenContent(
                     Slider(
                         value = sliderValue.toFloat(),
                         onValueChange = { sliderValue = it.roundToInt() },
-                        valueRange = 1f..16f,
-                        steps = 14,
+                        valueRange = 1f..32f,
+                        steps = 30,
                     )
                 }
             },

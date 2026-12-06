@@ -70,6 +70,7 @@ class DownloadController @Inject constructor(
         checksumType: ChecksumType = ChecksumType.NONE,
         checksumExpected: String? = null,
         treeUri: String? = null,
+        startPaused: Boolean = false,
     ): String {
         val settings = settingsRepository.getSettings()
         val effectiveTreeUri = treeUri ?: settings.saveTreeUri
@@ -94,12 +95,12 @@ class DownloadController @Inject constructor(
             category = category,
             totalBytes = totalBytes,
             downloadedBytes = 0L,
-            status = DownloadStatus.QUEUED,
+            status = if (startPaused) DownloadStatus.PAUSED else DownloadStatus.QUEUED,
             errorMessage = null,
             supportsRanges = supportsRanges,
             etag = etag,
             lastModified = lastModified,
-            connections = (connections ?: settings.connectionsPerDownload).coerceIn(1, 16),
+            connections = (connections ?: settings.connectionsPerDownload).coerceIn(1, 32),
             headersJson = headersJson,
             destinationType = destinationType,
             destinationUri = null,
@@ -113,8 +114,10 @@ class DownloadController @Inject constructor(
         )
 
         repository.insert(task)
-        startDownloadService()
-        scheduler.kick()
+        if (!startPaused) {
+            startDownloadService()
+            scheduler.kick()
+        }
         return id
     }
 
@@ -126,6 +129,7 @@ class DownloadController @Inject constructor(
         headersJson: String = "{}",
         connections: Int? = null,
         treeUri: String? = null,
+        startPaused: Boolean = false,
     ): String {
         val settings = settingsRepository.getSettings()
         val effectiveTreeUri = treeUri ?: settings.saveTreeUri
@@ -173,8 +177,10 @@ class DownloadController @Inject constructor(
         )
 
         repository.insert(task)
-        startDownloadService()
-        scheduler.kick()
+        if (!startPaused) {
+            startDownloadService()
+            scheduler.kick()
+        }
         return id
     }
 
@@ -185,6 +191,7 @@ class DownloadController @Inject constructor(
         infoHash: String?,
         selectedFileIndices: List<Int>,
         treeUri: String? = null,
+        startPaused: Boolean = false,
     ): String {
         val settings = settingsRepository.getSettings()
         val effectiveTreeUri = treeUri ?: settings.saveTreeUri
@@ -207,7 +214,7 @@ class DownloadController @Inject constructor(
             category = Category.TORRENT,
             totalBytes = totalBytes,
             downloadedBytes = 0L,
-            status = DownloadStatus.QUEUED,
+            status = if (startPaused) DownloadStatus.PAUSED else DownloadStatus.QUEUED,
             errorMessage = null,
             supportsRanges = true,
             etag = null,
@@ -232,8 +239,10 @@ class DownloadController @Inject constructor(
         )
 
         repository.insert(task)
-        startDownloadService()
-        scheduler.kick()
+        if (!startPaused) {
+            startDownloadService()
+            scheduler.kick()
+        }
         return id
     }
 

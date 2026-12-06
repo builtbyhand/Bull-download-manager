@@ -246,4 +246,36 @@
         <item quantity="one">%1$d download was interrupted — tap to resume</item>
         <item quantity="other">%1$d downloads were interrupted — tap to resume</item>
     </plurals>
+
+    <string name="add_mode_single">Single</string>
+    <string name="add_mode_multiple">Multiple</string>
+    <string name="add_batch_links_label">Links (one per line)</string>
+    <string name="add_batch_links_placeholder">Paste http, https, or magnet links</string>
+    <string name="add_batch_import_file">Import from text file</string>
+    <string name="add_batch_select_all">Select all</string>
+    <string name="add_batch_select_none">Select none</string>
+    <string name="add_batch_start_now">Start downloads right away</string>
+    <string name="add_batch_status_checking">Checking…</string>
+    <string name="add_batch_status_ready">Ready</string>
+    <string name="add_batch_status_unreachable">Cannot reach</string>
+    <string name="add_batch_truncated">More than 200 links pasted — using the first 200.</string>
+    <string name="add_batch_torrent_hint">Torrent files aren\'t supported in batch mode — use magnet links instead.</string>
+    <string name="add_batch_file_read_error">Couldn\'t read the selected text file</string>
+
+    <plurals name="batch_summary_valid">
+        <item quantity="one">%1$d valid</item>
+        <item quantity="other">%1$d valid</item>
+    </plurals>
+    <plurals name="batch_summary_skipped">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
+    <plurals name="batch_summary_duplicate">
+        <item quantity="one">%1$d already in your downloads</item>
+        <item quantity="other">%1$d already in your downloads</item>
+    </plurals>
+    <plurals name="add_batch_download_count">
+        <item quantity="one">Download %1$d file</item>
+        <item quantity="other">Download %1$d files</item>
+    </plurals>
 </resources>

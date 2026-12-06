@@ -16,8 +16,8 @@ class HttpClientFactory @Inject constructor() {
 
     fun create(): OkHttpClient {
         val dispatcher = Dispatcher().apply {
-            maxRequests = 64
-            maxRequestsPerHost = 16
+            maxRequests = 128
+            maxRequestsPerHost = 32
         }
 
         return OkHttpClient.Builder()
@@ -28,7 +28,7 @@ class HttpClientFactory @Inject constructor() {
             .followRedirects(true)
             .followSslRedirects(false)
             .retryOnConnectionFailure(true)
-            .connectionPool(ConnectionPool(32, 5, TimeUnit.MINUTES))
+            .connectionPool(ConnectionPool(64, 5, TimeUnit.MINUTES))
             .dispatcher(dispatcher)
             .addInterceptor { chain ->
                 val original = chain.request()

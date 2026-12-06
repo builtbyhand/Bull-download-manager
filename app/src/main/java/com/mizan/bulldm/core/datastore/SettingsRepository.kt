@@ -44,7 +44,7 @@ class SettingsRepository @Inject constructor(
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
         AppSettings(
             simultaneousDownloads = (prefs[Keys.SIMULTANEOUS_DOWNLOADS] ?: 3).coerceIn(1, 5),
-            connectionsPerDownload = (prefs[Keys.CONNECTIONS_PER_DOWNLOAD] ?: 8).coerceIn(1, 16),
+            connectionsPerDownload = (prefs[Keys.CONNECTIONS_PER_DOWNLOAD] ?: 8).coerceIn(1, 32),
             speedLimitBytesPerSec = prefs[Keys.SPEED_LIMIT_BYTES_PER_SEC] ?: 0L,
             wifiOnly = prefs[Keys.WIFI_ONLY] ?: false,
             resumeOnAppOpen = prefs[Keys.RESUME_ON_APP_OPEN] ?: true,
@@ -95,7 +95,7 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setConnectionsPerDownload(count: Int) {
         context.settingsDataStore.edit { prefs ->
-            prefs[Keys.CONNECTIONS_PER_DOWNLOAD] = count.coerceIn(1, 16)
+            prefs[Keys.CONNECTIONS_PER_DOWNLOAD] = count.coerceIn(1, 32)
         }
     }
 

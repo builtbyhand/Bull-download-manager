@@ -199,7 +199,7 @@ class HttpDownloader @Inject constructor(
         onTransferringChanged: (Boolean) -> Unit,
     ): SegmentRunResult = coroutineScope {
         val maxWorkers = if (task.supportsRanges && task.totalBytes > 0L) {
-            task.connections.coerceIn(1, 16)
+            task.connections.coerceIn(1, 32)
         } else {
             1
         }

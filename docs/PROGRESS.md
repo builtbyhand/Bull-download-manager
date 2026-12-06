@@ -738,3 +738,56 @@ Audited all three Phase 0 items against the existing codebase and confirmed each
 
 ### Lint warnings left and why
 - Same baseline warnings as v1.0.0 (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`); zero lint errors and zero new warnings introduced.
+
+### Phase 0 fixes
+- Updated the "Show in folder" notification action in `NotificationHelper` to use `PendingIntent.getActivity` (`FLAG_IMMUTABLE`) directly with the primary folder intent and removed `ACTION_SHOW_IN_FOLDER` from `NotificationActionReceiver`.
+- Cached `storageManager.outputExists` results per download ID and `destinationUri` in `DownloadsViewModel`, refreshing only when completed items change or on `ON_START` lifecycle events so progress ticks trigger zero storage queries.
+
+## Update 1.1 — Phase 1 — Batch links and 32 connections
+
+### Summary
+Raised the maximum connections per download from 16 to 32 across `SegmentPlanner`, `SettingsRepository`, `DownloadController`, `HttpDownloader`, `HttpClientFactory` (dispatcher `maxRequests = 128`, `maxRequestsPerHost = 32`, `ConnectionPool(64, 5, TimeUnit.MINUTES)`), `SettingsScreen`, and `AddDownloadSheet`/`AddDownloadViewModel`, while keeping the default at 8 and the 1 MiB minimum segment size. Added a "Single" / "Multiple" segmented mode switch to `AddDownloadSheet` with multi-line link pasting, `OpenDocument` `.txt` import (capped at 1 MiB), line parsing (comment/blank filtering, deduplication, `.torrent` URL hint, 200-link cap, duplicate detection), concurrent `UrlProbe` resolution capped at 4 via `Semaphore(4)` (cancelled on sheet close), Select all / Select none, shared folder/connections/start-now options, and a rolling-digit `Download N files` button that enqueues checked links in order.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Kept the batch UI within the existing design read with quiet surfaces and clear hierarchy.
+- `.agents/skills/antislop-code/SKILL.md`: Added zero narration comments; extracted shared `SaveLocationSection` and `ConnectionsSliderSection` composables.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used plain, direct labels and `<plurals>` resources for batch counts and summaries.
+- `.agents/skills/antislop-human/SKILL.md`: Enforced 48 dp minimum touch targets, `semantics(mergeDescendants = true)` on batch rows, and high-contrast error states.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Bounded the batch list height and preserved `imePadding()` + vertical scrolling across Compact, Medium, and Expanded sizes.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Reused Material 3 `SingleChoiceSegmentedButtonRow`, `Switch`, and `surfaceContainerLow` matching existing sheets.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved Bull DM's warm-industrial tone and terminology.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Used only `Dimens`, `BullMotion`, and `MaterialTheme` tokens.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Kept changes focused on 32 connections and batch link import without altering unrelated screens.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained light/dark parity and tabular numerals on counts and file sizes.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Used `Semaphore(4)` on `@IoDispatcher` with automatic cancellation on sheet reset/clear and `RollingText` for the batch count button.
+- `.agents/skills/unslop/SKILL.md`: Avoided decorative badges or extra chrome in the batch link list.
+
+### Files added
+- None.
+
+### Files changed
+- `app/src/main/java/com/mizan/bulldm/core/network/HttpClientFactory.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/SegmentPlanner.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/HttpDownloader.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/res/values/strings.xml`
+- `docs/PROGRESS.md`
+
+### Library versions
+- No library changes.
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- Same baseline warnings as v1.0.0 (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`); zero lint errors and zero new warnings introduced.

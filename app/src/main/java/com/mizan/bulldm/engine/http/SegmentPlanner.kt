@@ -28,7 +28,7 @@ object SegmentPlanner {
         }
 
         val maxBySize = max(1L, totalBytes / MIN_SEGMENT_BYTES).toInt()
-        val count = min(connectionsSetting.coerceIn(1, 16), maxBySize)
+        val count = min(connectionsSetting.coerceIn(1, 32), maxBySize)
         val chunkSize = totalBytes / count
 
         return List(count) { index ->

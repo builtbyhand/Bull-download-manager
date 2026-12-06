@@ -7,6 +7,32 @@ import com.mizan.bulldm.core.util.Hashing
 import com.mizan.bulldm.engine.hls.HlsVariant
 import com.mizan.bulldm.engine.torrent.TorrentFileEntry
 
+enum class AddMode {
+    SINGLE,
+    MULTIPLE,
+}
+
+enum class BatchLinkStatus {
+    CHECKING,
+    READY,
+    UNREACHABLE,
+}
+
+data class BatchLinkItem(
+    val url: String,
+    val isMagnet: Boolean = false,
+    val fileName: String = "",
+    val totalBytes: Long = -1L,
+    val mimeType: String? = null,
+    val supportsRanges: Boolean = false,
+    val etag: String? = null,
+    val lastModified: String? = null,
+    val finalUrl: String? = null,
+    val status: BatchLinkStatus = BatchLinkStatus.CHECKING,
+    val isDuplicate: Boolean = false,
+    val isChecked: Boolean = true,
+)
+
 sealed interface ProbeUiState {
     data object Idle : ProbeUiState
     data object Loading : ProbeUiState
@@ -15,6 +41,7 @@ sealed interface ProbeUiState {
 }
 
 data class AddDownloadUiState(
+    val addMode: AddMode = AddMode.SINGLE,
     val url: String = "",
     val fileName: String = "",
     val category: Category = Category.OTHER,
@@ -39,6 +66,14 @@ data class AddDownloadUiState(
     val isHls: Boolean = false,
     val hlsVariants: List<HlsVariant> = emptyList(),
     val selectedHlsVariantUrl: String? = null,
+    val batchRawText: String = "",
+    val batchItems: List<BatchLinkItem> = emptyList(),
+    val batchSkippedCount: Int = 0,
+    val batchDuplicateCount: Int = 0,
+    val batchTruncated: Boolean = false,
+    val batchHasTorrentFileHint: Boolean = false,
+    val batchStartNow: Boolean = true,
+    val batchFileError: String? = null,
 ) {
     val isChecksumValid: Boolean
         get() = Hashing.isValidHex(checksumValue, checksumType)
@@ -46,8 +81,12 @@ data class AddDownloadUiState(
     val selectedTorrentBytes: Long
         get() = torrentFiles.filter { it.index in selectedFileIndices }.sumOf { it.size }
 
+    val batchCheckedCount: Int
+        get() = batchItems.count { it.isChecked }
+
     val canDownload: Boolean
         get() = when {
+            addMode == AddMode.MULTIPLE -> batchCheckedCount > 0 && !isSubmitting
             isTorrent -> {
                 val selectionOk = if (torrentFiles.isNotEmpty()) {
                     selectedFileIndices.isNotEmpty() && fileName.isNotBlank()

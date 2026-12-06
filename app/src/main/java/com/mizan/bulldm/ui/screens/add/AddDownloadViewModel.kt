@@ -1,6 +1,7 @@
 package com.mizan.bulldm.ui.screens.add
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mizan.bulldm.R
@@ -22,7 +23,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,9 +35,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
 sealed interface AddDownloadEvent {
@@ -59,7 +67,9 @@ class AddDownloadViewModel @Inject constructor(
     val events = _events.receiveAsFlow()
 
     private val urlInputFlow = MutableStateFlow("")
+    private val batchInputFlow = MutableStateFlow("")
     private var probeJob: Job? = null
+    private var batchProbeJob: Job? = null
     private var pendingTorrentBytes: ByteArray? = null
 
     init {
@@ -94,6 +104,87 @@ class AddDownloadViewModel @Inject constructor(
                     }
                 }
         }
+
+        viewModelScope.launch {
+            batchInputFlow
+                .debounce(350L)
+                .distinctUntilChanged()
+                .collect { rawText ->
+                    parseAndProbeBatch(rawText)
+                }
+        }
+    }
+
+    fun onAddModeChanged(mode: AddMode) {
+        _uiState.update { it.copy(addMode = mode) }
+    }
+
+    fun onBatchTextChanged(text: String) {
+        _uiState.update { it.copy(batchRawText = text, batchFileError = null) }
+        batchInputFlow.value = text
+    }
+
+    fun onBatchFileSelected(uriString: String) {
+        viewModelScope.launch {
+            val loaded = withContext(ioDispatcher) {
+                runCatching {
+                    val uri = Uri.parse(uriString)
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val maxBytes = 1024 * 1024
+                        val out = ByteArrayOutputStream()
+                        val buf = ByteArray(8192)
+                        var total = 0
+                        while (total < maxBytes) {
+                            val toRead = minOf(buf.size, maxBytes - total)
+                            val read = input.read(buf, 0, toRead)
+                            if (read <= 0) break
+                            out.write(buf, 0, read)
+                            total += read
+                        }
+                        out.toByteArray().toString(Charsets.UTF_8)
+                    }
+                }.getOrNull()
+            }
+            if (loaded == null) {
+                _uiState.update {
+                    it.copy(batchFileError = context.getString(R.string.add_batch_file_read_error))
+                }
+                return@launch
+            }
+            val combined = if (_uiState.value.batchRawText.isBlank()) {
+                loaded
+            } else {
+                _uiState.value.batchRawText.trimEnd() + "\n" + loaded
+            }
+            onBatchTextChanged(combined)
+            parseAndProbeBatch(combined)
+        }
+    }
+
+    fun onBatchToggleItem(url: String) {
+        _uiState.update { state ->
+            state.copy(
+                batchItems = state.batchItems.map { item ->
+                    if (item.url == url) item.copy(isChecked = !item.isChecked) else item
+                },
+            )
+        }
+    }
+
+    fun onBatchSelectAll() {
+        _uiState.update { state ->
+            state.copy(batchItems = state.batchItems.map { it.copy(isChecked = true) })
+        }
+    }
+
+    fun onBatchSelectNone() {
+        _uiState.update { state ->
+            state.copy(batchItems = state.batchItems.map { it.copy(isChecked = false) })
+        }
+    }
+
+    fun onBatchStartNowChanged(startNow: Boolean) {
+        _uiState.update { it.copy(batchStartNow = startNow) }
     }
 
     fun onUrlChanged(newUrl: String) {
@@ -145,7 +236,7 @@ class AddDownloadViewModel @Inject constructor(
     }
 
     fun onConnectionsChanged(connections: Int) {
-        _uiState.update { it.copy(connections = connections.coerceIn(1, 16)) }
+        _uiState.update { it.copy(connections = connections.coerceIn(1, 32)) }
     }
 
     fun onRefererChanged(referer: String) {
@@ -186,7 +277,9 @@ class AddDownloadViewModel @Inject constructor(
 
     fun onReset() {
         probeJob?.cancel()
+        batchProbeJob?.cancel()
         urlInputFlow.value = ""
+        batchInputFlow.value = ""
         pendingTorrentBytes = null
         viewModelScope.launch {
             val settings = settingsRepository.getSettings()
@@ -289,6 +382,11 @@ class AddDownloadViewModel @Inject constructor(
     fun onDownloadClick() {
         val state = _uiState.value
         if (!state.canDownload) return
+
+        if (state.addMode == AddMode.MULTIPLE) {
+            submitBatchDownloads(state)
+            return
+        }
 
         if (state.isTorrent) {
             viewModelScope.launch {
@@ -537,6 +635,194 @@ class AddDownloadViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun submitBatchDownloads(state: AddDownloadUiState) {
+        val selected = state.batchItems.filter { it.isChecked }
+        if (selected.isEmpty()) return
+
+        _uiState.update { it.copy(isSubmitting = true) }
+        viewModelScope.launch {
+            val startPaused = !state.batchStartNow
+            for (item in selected) {
+                if (item.isMagnet) {
+                    val magnet = torrentEngine.parseMagnetBasic(item.url)
+                    downloadController.addTorrentDownload(
+                        url = item.url,
+                        desiredName = item.fileName.ifBlank { magnet?.displayName ?: "torrent" },
+                        totalBytes = 0L,
+                        infoHash = magnet?.infoHash,
+                        selectedFileIndices = emptyList(),
+                        treeUri = state.treeUri,
+                        startPaused = startPaused,
+                    )
+                } else {
+                    val name = item.fileName.ifBlank { "download" }
+                    downloadController.addHttpDownload(
+                        url = item.url,
+                        finalUrl = item.finalUrl,
+                        desiredFileName = name,
+                        mimeType = item.mimeType,
+                        category = CategoryResolver.resolve(name, item.mimeType),
+                        totalBytes = item.totalBytes,
+                        supportsRanges = item.supportsRanges,
+                        etag = item.etag,
+                        lastModified = item.lastModified,
+                        connections = state.connections,
+                        treeUri = state.treeUri,
+                        startPaused = startPaused,
+                    )
+                }
+            }
+            onReset()
+            _events.send(AddDownloadEvent.Dismiss)
+        }
+    }
+
+    private fun parseAndProbeBatch(rawText: String) {
+        batchProbeJob?.cancel()
+        if (rawText.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    batchItems = emptyList(),
+                    batchSkippedCount = 0,
+                    batchDuplicateCount = 0,
+                    batchTruncated = false,
+                    batchHasTorrentFileHint = false,
+                )
+            }
+            return
+        }
+
+        batchProbeJob = viewModelScope.launch {
+            val maxLinks = 200
+            val seen = LinkedHashSet<String>()
+            val validUrls = ArrayList<String>()
+            var skipped = 0
+            var truncated = false
+            var hasTorrentHint = false
+
+            for (rawLine in rawText.lines()) {
+                val line = rawLine.trim()
+                if (line.isEmpty() || line.startsWith("#")) continue
+
+                val cleanPath = line.substringBefore('?').substringBefore('#')
+                val isHttp = line.toHttpUrlOrNull() != null
+                val isMagnet = line.startsWith("magnet:", ignoreCase = true) &&
+                    torrentEngine.parseMagnetBasic(line) != null
+
+                if (isHttp && cleanPath.endsWith(".torrent", ignoreCase = true)) {
+                    hasTorrentHint = true
+                    skipped++
+                    continue
+                }
+                if (!isHttp && !isMagnet) {
+                    skipped++
+                    continue
+                }
+                if (!seen.add(line)) {
+                    continue
+                }
+                if (validUrls.size >= maxLinks) {
+                    truncated = true
+                    continue
+                }
+                validUrls.add(line)
+            }
+
+            var duplicateCount = 0
+            val parsedItems = withContext(ioDispatcher) {
+                validUrls.map { url ->
+                    val isDup = downloadController.findDuplicateByUrl(url) != null
+                    if (isDup) duplicateCount++
+                    val isMagnet = url.startsWith("magnet:", ignoreCase = true)
+                    if (isMagnet) {
+                        val magnet = torrentEngine.parseMagnetBasic(url)
+                        BatchLinkItem(
+                            url = url,
+                            isMagnet = true,
+                            fileName = magnet?.displayName ?: "torrent",
+                            status = BatchLinkStatus.READY,
+                            isDuplicate = isDup,
+                            isChecked = !isDup,
+                        )
+                    } else {
+                        val fallbackName = Uri.parse(url).lastPathSegment
+                            ?.takeIf { it.isNotBlank() }
+                            ?: url
+                        BatchLinkItem(
+                            url = url,
+                            isMagnet = false,
+                            fileName = fallbackName,
+                            status = BatchLinkStatus.CHECKING,
+                            isDuplicate = isDup,
+                            isChecked = !isDup,
+                        )
+                    }
+                }
+            }
+
+            _uiState.update {
+                it.copy(
+                    batchItems = parsedItems,
+                    batchSkippedCount = skipped,
+                    batchDuplicateCount = duplicateCount,
+                    batchTruncated = truncated,
+                    batchHasTorrentFileHint = hasTorrentHint,
+                )
+            }
+
+            val semaphore = Semaphore(4)
+            coroutineScope {
+                parsedItems
+                    .filter { !it.isMagnet }
+                    .map { item ->
+                        async(ioDispatcher) {
+                            semaphore.withPermit {
+                                when (val outcome = urlProbe.probe(item.url, emptyMap())) {
+                                    is ProbeOutcome.Success -> {
+                                        val res = outcome.result
+                                        updateBatchItem(item.url) { current ->
+                                            current.copy(
+                                                fileName = res.suggestedFileName,
+                                                totalBytes = res.totalBytes,
+                                                mimeType = res.mimeType,
+                                                supportsRanges = res.supportsRanges,
+                                                etag = res.etag,
+                                                lastModified = res.lastModified,
+                                                finalUrl = res.finalUrl,
+                                                status = BatchLinkStatus.READY,
+                                            )
+                                        }
+                                    }
+                                    is ProbeOutcome.Failure -> {
+                                        updateBatchItem(item.url) { current ->
+                                            current.copy(status = BatchLinkStatus.UNREACHABLE)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .awaitAll()
+            }
+        }
+    }
+
+    private fun updateBatchItem(url: String, transform: (BatchLinkItem) -> BatchLinkItem) {
+        _uiState.update { state ->
+            state.copy(
+                batchItems = state.batchItems.map { item ->
+                    if (item.url == url) transform(item) else item
+                },
+            )
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        probeJob?.cancel()
+        batchProbeJob?.cancel()
     }
 
     private fun buildHeadersMap(state: AddDownloadUiState): Map<String, String> {
