@@ -71,9 +71,11 @@ import com.mizan.bulldm.ui.theme.withTabularNumerals
 fun DownloadListItem(
     item: DownloadItemUi,
     isSelected: Boolean,
+    scheduleStartLabel: String,
     onClick: (String) -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
+    onStartNow: (String) -> Unit,
     onRetry: (String) -> Unit,
     onRequestCancel: (DownloadTask) -> Unit,
     onRequestDelete: (DownloadTask) -> Unit,
@@ -210,7 +212,7 @@ fun DownloadListItem(
 
                     val isChecksumMismatch = task.status == DownloadStatus.COMPLETED &&
                         task.checksumResult == ChecksumResult.MISMATCH
-                    val secondaryText = buildStatusLine(context, item)
+                    val secondaryText = buildStatusLine(context, item, scheduleStartLabel)
                     if (isDownloading) {
                         RollingText(
                             text = secondaryText,
@@ -277,6 +279,19 @@ fun DownloadListItem(
                                 )
                             }
                         }
+                        DownloadStatus.SCHEDULED -> {
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onStartNow(task.id)
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = stringResource(R.string.action_start_now),
+                                )
+                            }
+                        }
                         DownloadStatus.FAILED -> {
                             IconButton(
                                 onClick = { onRetry(task.id) },
@@ -336,6 +351,22 @@ fun DownloadListItem(
                                     onClick = {
                                         itemMenuExpanded = false
                                         onResume(task.id)
+                                    },
+                                )
+                            }
+                            DownloadStatus.SCHEDULED -> {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_start_now)) },
+                                    onClick = {
+                                        itemMenuExpanded = false
+                                        onStartNow(task.id)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_pause)) },
+                                    onClick = {
+                                        itemMenuExpanded = false
+                                        onPause(task.id)
                                     },
                                 )
                             }
@@ -449,6 +480,7 @@ fun DownloadListItem(
 private fun buildStatusLine(
     context: android.content.Context,
     item: DownloadItemUi,
+    scheduleStartLabel: String,
 ): String {
     val task = item.task
     val done = Formatters.formatBytes(item.downloadedBytes)
@@ -456,6 +488,7 @@ private fun buildStatusLine(
 
     return when (task.status) {
         DownloadStatus.QUEUED -> context.getString(R.string.status_queued)
+        DownloadStatus.SCHEDULED -> context.getString(R.string.status_scheduled_time, scheduleStartLabel)
         DownloadStatus.CONNECTING -> context.getString(R.string.status_connecting)
         DownloadStatus.DOWNLOADING -> {
             val speed = Formatters.formatSpeed(item.speedBytesPerSec)

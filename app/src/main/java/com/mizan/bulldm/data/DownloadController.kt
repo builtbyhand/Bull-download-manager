@@ -17,6 +17,7 @@ import com.mizan.bulldm.core.storage.FileNameResolver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.di.IoDispatcher
 import com.mizan.bulldm.engine.DownloadScheduler
+import com.mizan.bulldm.engine.ScheduleWindowCalculator
 import com.mizan.bulldm.service.DownloadService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.time.ZonedDateTime
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -71,8 +73,15 @@ class DownloadController @Inject constructor(
         checksumExpected: String? = null,
         treeUri: String? = null,
         startPaused: Boolean = false,
+        startScheduled: Boolean = false,
     ): String {
         val settings = settingsRepository.getSettings()
+        val inWindow = startScheduled && ScheduleWindowCalculator.isWithinWindow(settings, ZonedDateTime.now())
+        val initialStatus = when {
+            startPaused -> DownloadStatus.PAUSED
+            startScheduled && !inWindow -> DownloadStatus.SCHEDULED
+            else -> DownloadStatus.QUEUED
+        }
         val effectiveTreeUri = treeUri ?: settings.saveTreeUri
         val destinationType = if (!effectiveTreeUri.isNullOrBlank()) {
             DestinationType.SAF_TREE
@@ -95,7 +104,7 @@ class DownloadController @Inject constructor(
             category = category,
             totalBytes = totalBytes,
             downloadedBytes = 0L,
-            status = if (startPaused) DownloadStatus.PAUSED else DownloadStatus.QUEUED,
+            status = initialStatus,
             errorMessage = null,
             supportsRanges = supportsRanges,
             etag = etag,
@@ -111,10 +120,11 @@ class DownloadController @Inject constructor(
             queueOrder = repository.nextQueueOrder(),
             createdAt = now,
             completedAt = null,
+            startedBySchedule = inWindow,
         )
 
         repository.insert(task)
-        if (!startPaused) {
+        if (initialStatus == DownloadStatus.QUEUED) {
             startDownloadService()
             scheduler.kick()
         }
@@ -130,8 +140,15 @@ class DownloadController @Inject constructor(
         connections: Int? = null,
         treeUri: String? = null,
         startPaused: Boolean = false,
+        startScheduled: Boolean = false,
     ): String {
         val settings = settingsRepository.getSettings()
+        val inWindow = startScheduled && ScheduleWindowCalculator.isWithinWindow(settings, ZonedDateTime.now())
+        val initialStatus = when {
+            startPaused -> DownloadStatus.PAUSED
+            startScheduled && !inWindow -> DownloadStatus.SCHEDULED
+            else -> DownloadStatus.QUEUED
+        }
         val effectiveTreeUri = treeUri ?: settings.saveTreeUri
         val destinationType = if (!effectiveTreeUri.isNullOrBlank()) {
             DestinationType.SAF_TREE
@@ -157,7 +174,7 @@ class DownloadController @Inject constructor(
             category = Category.VIDEO,
             totalBytes = -1L,
             downloadedBytes = 0L,
-            status = DownloadStatus.QUEUED,
+            status = initialStatus,
             errorMessage = null,
             supportsRanges = true,
             etag = null,
@@ -174,10 +191,11 @@ class DownloadController @Inject constructor(
             createdAt = now,
             completedAt = null,
             hlsVariantUrl = hlsVariantUrl,
+            startedBySchedule = inWindow,
         )
 
         repository.insert(task)
-        if (!startPaused) {
+        if (initialStatus == DownloadStatus.QUEUED) {
             startDownloadService()
             scheduler.kick()
         }
@@ -192,8 +210,15 @@ class DownloadController @Inject constructor(
         selectedFileIndices: List<Int>,
         treeUri: String? = null,
         startPaused: Boolean = false,
+        startScheduled: Boolean = false,
     ): String {
         val settings = settingsRepository.getSettings()
+        val inWindow = startScheduled && ScheduleWindowCalculator.isWithinWindow(settings, ZonedDateTime.now())
+        val initialStatus = when {
+            startPaused -> DownloadStatus.PAUSED
+            startScheduled && !inWindow -> DownloadStatus.SCHEDULED
+            else -> DownloadStatus.QUEUED
+        }
         val effectiveTreeUri = treeUri ?: settings.saveTreeUri
         val destinationType = if (!effectiveTreeUri.isNullOrBlank()) {
             DestinationType.SAF_TREE
@@ -214,7 +239,7 @@ class DownloadController @Inject constructor(
             category = Category.TORRENT,
             totalBytes = totalBytes,
             downloadedBytes = 0L,
-            status = if (startPaused) DownloadStatus.PAUSED else DownloadStatus.QUEUED,
+            status = initialStatus,
             errorMessage = null,
             supportsRanges = true,
             etag = null,
@@ -236,10 +261,11 @@ class DownloadController @Inject constructor(
             } else {
                 null
             },
+            startedBySchedule = inWindow,
         )
 
         repository.insert(task)
-        if (!startPaused) {
+        if (initialStatus == DownloadStatus.QUEUED) {
             startDownloadService()
             scheduler.kick()
         }
@@ -255,6 +281,27 @@ class DownloadController @Inject constructor(
     fun resume(downloadId: String) {
         scope.launch {
             repository.updateStatus(downloadId, DownloadStatus.QUEUED, errorMessage = null)
+            startDownloadService()
+            scheduler.kick()
+        }
+    }
+
+    fun startNow(downloadId: String) {
+        scope.launch {
+            repository.startScheduledDownloadById(downloadId)
+            startDownloadService()
+            scheduler.kick()
+        }
+    }
+
+    suspend fun startScheduledIfInWindow() {
+        val settings = settingsRepository.getSettings()
+        if (!ScheduleWindowCalculator.isWithinWindow(settings, ZonedDateTime.now())) {
+            return
+        }
+        settingsRepository.setScheduleWindowActive(true)
+        val moved = repository.startScheduledDownloads()
+        if (moved > 0) {
             startDownloadService()
             scheduler.kick()
         }

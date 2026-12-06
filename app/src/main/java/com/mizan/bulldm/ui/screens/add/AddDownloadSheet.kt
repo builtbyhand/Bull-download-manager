@@ -94,6 +94,7 @@ import kotlin.math.roundToInt
 fun AddDownloadSheet(
     onDismiss: () -> Unit,
     initialUrl: String? = null,
+    onOpenScheduleSettings: () -> Unit = {},
     viewModel: AddDownloadViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -197,6 +198,11 @@ fun AddDownloadSheet(
                 onBatchSelectAll = viewModel::onBatchSelectAll,
                 onBatchSelectNone = viewModel::onBatchSelectNone,
                 onBatchStartNowChanged = viewModel::onBatchStartNowChanged,
+                onStartScheduledChanged = viewModel::onStartScheduledChanged,
+                onOpenScheduleSettings = {
+                    handleDismiss()
+                    onOpenScheduleSettings()
+                },
                 onCancel = handleDismiss,
                 onDownload = viewModel::onDownloadClick,
                 verticalSpacing = contentSpacing,
@@ -249,6 +255,11 @@ fun AddDownloadSheet(
                     onBatchSelectAll = viewModel::onBatchSelectAll,
                     onBatchSelectNone = viewModel::onBatchSelectNone,
                     onBatchStartNowChanged = viewModel::onBatchStartNowChanged,
+                    onStartScheduledChanged = viewModel::onStartScheduledChanged,
+                    onOpenScheduleSettings = {
+                        handleDismiss()
+                        onOpenScheduleSettings()
+                    },
                     onCancel = handleDismiss,
                     onDownload = viewModel::onDownloadClick,
                     verticalSpacing = contentSpacing,
@@ -312,6 +323,8 @@ private fun AddDownloadContent(
     onBatchSelectAll: () -> Unit,
     onBatchSelectNone: () -> Unit,
     onBatchStartNowChanged: (Boolean) -> Unit,
+    onStartScheduledChanged: (Boolean) -> Unit,
+    onOpenScheduleSettings: () -> Unit,
     onCancel: () -> Unit,
     onDownload: () -> Unit,
     verticalSpacing: androidx.compose.ui.unit.Dp = Dimens.Space12,
@@ -374,6 +387,8 @@ private fun AddDownloadContent(
                     onResetSaveFolder = onResetSaveFolder,
                     onConnectionsChanged = onConnectionsChanged,
                     onBatchStartNowChanged = onBatchStartNowChanged,
+                    onStartScheduledChanged = onStartScheduledChanged,
+                    onOpenScheduleSettings = onOpenScheduleSettings,
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
@@ -686,6 +701,13 @@ private fun AddDownloadContent(
             }
         }
 
+        StartWhenSection(
+            scheduleEnabled = uiState.scheduleEnabled,
+            startScheduled = uiState.startScheduled,
+            onStartScheduledChanged = onStartScheduledChanged,
+            onOpenScheduleSettings = onOpenScheduleSettings,
+        )
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -857,6 +879,8 @@ private fun MultipleModeContent(
     onResetSaveFolder: () -> Unit,
     onConnectionsChanged: (Int) -> Unit,
     onBatchStartNowChanged: (Boolean) -> Unit,
+    onStartScheduledChanged: (Boolean) -> Unit,
+    onOpenScheduleSettings: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
         OutlinedTextField(
@@ -1042,26 +1066,84 @@ private fun MultipleModeContent(
             onConnectionsChanged = onConnectionsChanged,
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = Dimens.MinTouchTarget)
-                .clickable { onBatchStartNowChanged(!uiState.batchStartNow) }
-                .semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(R.string.add_batch_start_now),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+        StartWhenSection(
+            scheduleEnabled = uiState.scheduleEnabled,
+            startScheduled = uiState.startScheduled,
+            onStartScheduledChanged = onStartScheduledChanged,
+            onOpenScheduleSettings = onOpenScheduleSettings,
+        )
+
+        if (!uiState.startScheduled) {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(end = Dimens.Space12),
-            )
-            Switch(
-                checked = uiState.batchStartNow,
-                onCheckedChange = onBatchStartNowChanged,
+                    .fillMaxWidth()
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .clickable { onBatchStartNowChanged(!uiState.batchStartNow) }
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.add_batch_start_now),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = Dimens.Space12),
+                )
+                Switch(
+                    checked = uiState.batchStartNow,
+                    onCheckedChange = onBatchStartNowChanged,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartWhenSection(
+    scheduleEnabled: Boolean,
+    startScheduled: Boolean,
+    onStartScheduledChanged: (Boolean) -> Unit,
+    onOpenScheduleSettings: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+    ) {
+        Text(
+            text = stringResource(R.string.add_start_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            SegmentedButton(
+                selected = !startScheduled,
+                onClick = { onStartScheduledChanged(false) },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+            ) {
+                Text(stringResource(R.string.add_start_now))
+            }
+            SegmentedButton(
+                selected = startScheduled,
+                enabled = scheduleEnabled,
+                onClick = { onStartScheduledChanged(true) },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+            ) {
+                Text(stringResource(R.string.add_start_scheduled))
+            }
+        }
+        if (!scheduleEnabled) {
+            Text(
+                text = stringResource(R.string.add_schedule_disabled_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .clickable(onClick = onOpenScheduleSettings)
+                    .padding(vertical = Dimens.Space8),
             )
         }
     }

@@ -8,6 +8,7 @@ enum class DownloadType {
 
 enum class DownloadStatus {
     QUEUED,
+    SCHEDULED,
     CONNECTING,
     DOWNLOADING,
     PAUSED,

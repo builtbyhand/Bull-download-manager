@@ -8,6 +8,7 @@ import com.mizan.bulldm.core.model.SortOrder
 enum class StatusTab {
     ALL,
     ACTIVE,
+    SCHEDULED,
     COMPLETED,
     FAILED,
 }
@@ -35,8 +36,10 @@ data class DownloadsUiState(
     val selectedTab: StatusTab = StatusTab.ALL,
     val allCount: Int = 0,
     val activeCount: Int = 0,
+    val scheduledCount: Int = 0,
     val completedCount: Int = 0,
     val failedCount: Int = 0,
+    val scheduleStartLabel: String = "",
     val selectedCategory: Category? = null,
     val searchQuery: String = "",
     val isSearchActive: Boolean = false,

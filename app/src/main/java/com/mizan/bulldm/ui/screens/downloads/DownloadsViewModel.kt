@@ -19,6 +19,7 @@ import com.mizan.bulldm.core.model.SortOrder
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
 import com.mizan.bulldm.di.IoDispatcher
+import com.mizan.bulldm.engine.ScheduleWindowCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,6 +36,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.util.Locale
 import javax.inject.Inject
 
 sealed interface DownloadsEvent {
@@ -110,12 +117,14 @@ class DownloadsViewModel @Inject constructor(
         completedFileExistsCache,
     ) { tasks, liveMap, settings, filter, fileExistsMap ->
         val activeTasks = tasks.filter { it.status in activeStatuses }
+        val scheduledTasks = tasks.filter { it.status == DownloadStatus.SCHEDULED }
         val completedTasks = tasks.filter { it.status == DownloadStatus.COMPLETED }
         val failedTasks = tasks.filter { it.status == DownloadStatus.FAILED }
 
         val tabFiltered = when (filter.selectedTab) {
             StatusTab.ALL -> tasks
             StatusTab.ACTIVE -> activeTasks
+            StatusTab.SCHEDULED -> scheduledTasks
             StatusTab.COMPLETED -> completedTasks
             StatusTab.FAILED -> failedTasks
         }
@@ -142,6 +151,21 @@ class DownloadsViewModel @Inject constructor(
             }
         }
 
+        val locale = Locale.getDefault()
+        val timeFmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+        val now = ZonedDateTime.now()
+        val nextStart = ScheduleWindowCalculator.nextWindowStart(settings, now)
+        val scheduleStartLabel = if (nextStart != null) {
+            val t = nextStart.toLocalTime().format(timeFmt)
+            if (nextStart.toLocalDate() == now.toLocalDate()) {
+                t
+            } else {
+                "${nextStart.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} $t"
+            }
+        } else {
+            LocalTime.of(settings.scheduleStartHour, settings.scheduleStartMinute).format(timeFmt)
+        }
+
         DownloadsUiState(
             items = sorted.map { task ->
                 val exists = task.status == DownloadStatus.COMPLETED &&
@@ -155,8 +179,10 @@ class DownloadsViewModel @Inject constructor(
             selectedTab = filter.selectedTab,
             allCount = tasks.size,
             activeCount = activeTasks.size,
+            scheduledCount = scheduledTasks.size,
             completedCount = completedTasks.size,
             failedCount = failedTasks.size,
+            scheduleStartLabel = scheduleStartLabel,
             selectedCategory = filter.selectedCategory,
             searchQuery = filter.searchQuery,
             isSearchActive = filter.isSearchActive,
@@ -246,6 +272,7 @@ class DownloadsViewModel @Inject constructor(
 
     fun onPause(downloadId: String) = downloadController.pause(downloadId)
     fun onResume(downloadId: String) = downloadController.resume(downloadId)
+    fun onStartNow(downloadId: String) = downloadController.startNow(downloadId)
     fun onRetry(downloadId: String) = downloadController.retry(downloadId)
     fun onCancel(downloadId: String) = downloadController.cancel(downloadId)
     fun onDelete(downloadId: String, deleteFile: Boolean) = downloadController.delete(downloadId, deleteFile)

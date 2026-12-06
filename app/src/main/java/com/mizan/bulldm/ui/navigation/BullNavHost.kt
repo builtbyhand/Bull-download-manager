@@ -17,6 +17,7 @@ import androidx.navigation.toRoute
 import com.mizan.bulldm.ui.screens.about.AboutScreen
 import com.mizan.bulldm.ui.screens.details.DetailsScreen
 import com.mizan.bulldm.ui.screens.downloads.DownloadsScreen
+import com.mizan.bulldm.ui.screens.schedule.ScheduleScreen
 import com.mizan.bulldm.ui.screens.settings.SettingsScreen
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
@@ -86,6 +87,7 @@ fun BullNavHost(
                 DownloadsScreen(
                     onOpenDetails = { id -> navController.navigate(DetailsRoute(id)) },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenScheduleSettings = { navController.navigate(ScheduleRoute) },
                     incomingUrl = incomingUrl,
                     onConsumeIncomingUrl = onConsumeIncomingUrl,
                     copiedLinkFlow = copiedLinkFlow,
@@ -106,7 +108,13 @@ fun BullNavHost(
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
+                    onOpenSchedule = { navController.navigate(ScheduleRoute) },
                     onOpenAbout = { navController.navigate(AboutRoute) },
+                )
+            }
+            composable<ScheduleRoute> {
+                ScheduleScreen(
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable<AboutRoute> {

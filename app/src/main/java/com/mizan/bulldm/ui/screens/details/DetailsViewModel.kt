@@ -85,6 +85,7 @@ class DetailsViewModel @Inject constructor(
 
     fun onPause(id: String) = downloadController.pause(id)
     fun onResume(id: String) = downloadController.resume(id)
+    fun onStartNow(id: String) = downloadController.startNow(id)
     fun onRetry(id: String) = downloadController.retry(id)
 
     fun onCancel(id: String) {

@@ -1,5 +1,7 @@
 package com.mizan.bulldm.core.model
 
+import java.time.DayOfWeek
+
 data class AppSettings(
     val simultaneousDownloads: Int = 3,
     val connectionsPerDownload: Int = 8,
@@ -15,4 +17,14 @@ data class AppSettings(
     val accentColor: AccentColor = AccentColor.TERRACOTTA,
     val sortOrder: SortOrder = SortOrder.NEWEST_FIRST,
     val notificationsDeniedPromptShown: Boolean = false,
+    val scheduleEnabled: Boolean = false,
+    val scheduleStartHour: Int = 2,
+    val scheduleStartMinute: Int = 0,
+    val scheduleStopAtEnd: Boolean = true,
+    val scheduleEndHour: Int = 6,
+    val scheduleEndMinute: Int = 0,
+    val scheduleDays: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
+    val scheduleSpeedLimitBytesPerSec: Long = 0L,
+    val scheduleWifiOnly: Boolean = false,
+    val scheduleWindowActive: Boolean = false,
 )

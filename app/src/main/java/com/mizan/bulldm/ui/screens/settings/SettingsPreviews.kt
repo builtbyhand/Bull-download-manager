@@ -31,6 +31,7 @@ private fun SettingsScreenPreview() {
             onDynamicColorChanged = {},
             onAccentColorSelected = {},
             onOpenLanguage = {},
+            onOpenSchedule = {},
             onOpenAbout = {},
         )
     }

@@ -27,6 +27,7 @@ private fun DownloadsScreenPreview() {
             onAddClick = {},
             onPause = {},
             onResume = {},
+            onStartNow = {},
             onRetry = {},
             onCancel = {},
             onDelete = { _, _ -> },

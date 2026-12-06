@@ -1,22 +1,31 @@
 package com.mizan.bulldm.ui.screens.settings
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mizan.bulldm.R
 import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.AccentColor
 import com.mizan.bulldm.core.model.ThemeMode
 import com.mizan.bulldm.core.storage.StorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
 import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository,
     private val storageManager: StorageManager,
 ) : ViewModel() {
@@ -32,6 +41,21 @@ class SettingsViewModel @Inject constructor(
             val locale = Locale.getDefault()
             val languageName = locale.getDisplayLanguage(locale)
                 .replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString() }
+            val scheduleSummary = if (!settings.scheduleEnabled || settings.scheduleDays.isEmpty()) {
+                context.getString(R.string.settings_schedule_off)
+            } else {
+                val tf = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+                val startStr = LocalTime.of(settings.scheduleStartHour, settings.scheduleStartMinute).format(tf)
+                val endStr = LocalTime.of(settings.scheduleEndHour, settings.scheduleEndMinute).format(tf)
+                if (settings.scheduleDays.size == 7) {
+                    context.getString(R.string.settings_schedule_every_day, startStr, endStr)
+                } else {
+                    val daysStr = DayOfWeek.entries
+                        .filter { it in settings.scheduleDays }
+                        .joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
+                    context.getString(R.string.settings_schedule_days, daysStr, startStr, endStr)
+                }
+            }
             SettingsUiState(
                 simultaneousDownloads = settings.simultaneousDownloads,
                 connectionsPerDownload = settings.connectionsPerDownload,
@@ -45,6 +69,7 @@ class SettingsViewModel @Inject constructor(
                 dynamicColor = settings.dynamicColor,
                 accentColor = settings.accentColor,
                 currentLanguageName = languageName,
+                scheduleSummary = scheduleSummary,
             )
         }
         .stateIn(

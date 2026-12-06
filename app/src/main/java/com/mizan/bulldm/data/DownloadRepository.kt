@@ -145,6 +145,24 @@ class DownloadRepository @Inject constructor(
     suspend fun updateStatusesBulk(oldStatuses: List<DownloadStatus>, newStatus: DownloadStatus): Int =
         downloadDao.updateStatusesBulk(oldStatuses, newStatus)
 
+    suspend fun startScheduledDownloads(): Int =
+        downloadDao.startScheduledDownloads()
+
+    suspend fun startScheduledDownloadById(id: String) {
+        downloadDao.startScheduledDownloadById(id)
+    }
+
+    suspend fun getScheduleStartedIds(statuses: List<DownloadStatus>): List<String> =
+        downloadDao.getScheduleStartedIds(statuses)
+
+    suspend fun returnToScheduled(id: String) {
+        downloadDao.returnToScheduled(id)
+    }
+
+    suspend fun clearStartedBySchedule() {
+        downloadDao.clearStartedBySchedule()
+    }
+
     suspend fun deleteById(id: String) {
         downloadDao.deleteById(id)
     }

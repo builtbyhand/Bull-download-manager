@@ -43,6 +43,7 @@ data class DownloadEntity(
     val hlsVariantUrl: String? = null,
     val hlsTotalSegments: Int = 0,
     val hlsDoneSegments: Int = 0,
+    val startedBySchedule: Boolean = false,
 )
 
 fun DownloadEntity.toDomain(): DownloadTask = DownloadTask(
@@ -76,6 +77,7 @@ fun DownloadEntity.toDomain(): DownloadTask = DownloadTask(
     hlsVariantUrl = hlsVariantUrl,
     hlsTotalSegments = hlsTotalSegments,
     hlsDoneSegments = hlsDoneSegments,
+    startedBySchedule = startedBySchedule,
 )
 
 fun DownloadTask.toEntity(): DownloadEntity = DownloadEntity(
@@ -109,4 +111,5 @@ fun DownloadTask.toEntity(): DownloadEntity = DownloadEntity(
     hlsVariantUrl = hlsVariantUrl,
     hlsTotalSegments = hlsTotalSegments,
     hlsDoneSegments = hlsDoneSegments,
+    startedBySchedule = startedBySchedule,
 )

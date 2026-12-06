@@ -291,4 +291,36 @@
     <string name="accent_rose">Rose</string>
     <string name="accent_slate">Slate</string>
     <string name="settings_language_title">Language</string>
+
+    <string name="details_status_scheduled">Scheduled</string>
+    <string name="tab_scheduled">Scheduled (%1$d)</string>
+    <string name="empty_scheduled_title">No scheduled downloads</string>
+    <string name="status_scheduled_time">Scheduled · starts %1$s</string>
+    <string name="action_start_now">Start now</string>
+    <string name="notif_schedule_ready_title">Downloads are ready — tap to start</string>
+    <string name="add_start_label">Start</string>
+    <string name="add_start_now">Now</string>
+    <string name="add_start_scheduled">When the schedule starts</string>
+    <string name="add_schedule_disabled_hint">Schedule is off — set it up in Settings</string>
+    <string name="settings_schedule_title">Schedule</string>
+    <string name="settings_schedule_off">Off</string>
+    <string name="settings_schedule_every_day">Every day, %1$s – %2$s</string>
+    <string name="settings_schedule_days">%1$s, %2$s – %3$s</string>
+    <string name="schedule_title">Schedule</string>
+    <string name="schedule_enable_title">Enable schedule</string>
+    <string name="schedule_start_time">Start time</string>
+    <string name="schedule_end_time">End time</string>
+    <string name="schedule_stop_at_end">Stop at end</string>
+    <string name="schedule_stop_at_end_summary">Pause scheduled downloads when the window ends</string>
+    <string name="schedule_days_label">Days</string>
+    <string name="schedule_speed_limit_title">Speed limit during window</string>
+    <string name="schedule_speed_no_extra">Use normal limit</string>
+    <string name="schedule_wifi_only_title">Wi-Fi only during window</string>
+    <string name="schedule_exact_alarm_title">Allow exact alarms</string>
+    <string name="schedule_exact_alarm_summary">Without exact alarms, the schedule may start a few minutes late</string>
+    <string name="schedule_next_off">Schedule is off</string>
+    <string name="schedule_next_active">Active now · ends %1$s</string>
+    <string name="schedule_next_tonight">Next: Tonight %1$s</string>
+    <string name="schedule_next_today">Next: Today %1$s</string>
+    <string name="schedule_next_day">Next: %1$s %2$s</string>
 </resources>

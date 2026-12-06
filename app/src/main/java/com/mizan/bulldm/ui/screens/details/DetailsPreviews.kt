@@ -21,6 +21,7 @@ private fun DetailsScreenPreview() {
             onBack = {},
             onPause = {},
             onResume = {},
+            onStartNow = {},
             onRetry = {},
             onCancel = {},
             onDelete = { _, _ -> },

@@ -98,16 +98,24 @@ class DownloadScheduler @Inject constructor(
     init {
         scope.launch {
             settingsRepository.settingsFlow.collect { settings ->
-                speedLimiter.setLimitBytesPerSec(settings.speedLimitBytesPerSec)
+                val useScheduleWindow = settings.scheduleEnabled && settings.scheduleWindowActive
+                val effectiveSpeedLimit = if (useScheduleWindow && settings.scheduleSpeedLimitBytesPerSec > 0L) {
+                    settings.scheduleSpeedLimitBytesPerSec
+                } else {
+                    settings.speedLimitBytesPerSec
+                }
+                val effectiveWifiOnly = settings.wifiOnly || (useScheduleWindow && settings.scheduleWifiOnly)
+
+                speedLimiter.setLimitBytesPerSec(effectiveSpeedLimit)
                 torrentSessionHolder.updateLimits(
-                    downloadLimitBytesPerSec = settings.speedLimitBytesPerSec,
+                    downloadLimitBytesPerSec = effectiveSpeedLimit,
                     uploadLimitBytesPerSec = settings.torrentUploadLimitBytesPerSec,
                 )
                 val oldWifiOnly = wifiOnlySetting
-                wifiOnlySetting = settings.wifiOnly
+                wifiOnlySetting = effectiveWifiOnly
                 maxSimultaneousSetting = settings.simultaneousDownloads.coerceIn(1, 5)
 
-                if (settings.wifiOnly && !oldWifiOnly && !connectivityObserver.isNetworkAvailable(true)) {
+                if (effectiveWifiOnly && !oldWifiOnly && !connectivityObserver.isNetworkAvailable(true)) {
                     moveRunningToWaitingWifi()
                 } else {
                     kick()
@@ -174,6 +182,39 @@ class DownloadScheduler @Inject constructor(
                 stopTicker()
             }
             repository.updateStatus(downloadId, DownloadStatus.PAUSED, message)
+        }
+        kick()
+    }
+
+    suspend fun pauseForScheduleEnd() {
+        scheduleMutex.withLock {
+            val ids = repository.getScheduleStartedIds(
+                listOf(
+                    DownloadStatus.QUEUED,
+                    DownloadStatus.CONNECTING,
+                    DownloadStatus.DOWNLOADING,
+                    DownloadStatus.WAITING_NETWORK,
+                    DownloadStatus.WAITING_WIFI,
+                    DownloadStatus.PROCESSING,
+                ),
+            )
+            ids.forEach { id ->
+                val active = activeDownloads.remove(id)
+                if (active != null) {
+                    active.job.cancelAndJoin()
+                    _liveProgress.update { it - id }
+                    val latestBytes = active.downloadedBytes.get()
+                    if (latestBytes > 0L) {
+                        repository.updateProgress(id, latestBytes)
+                    }
+                }
+                repository.returnToScheduled(id)
+            }
+            repository.clearStartedBySchedule()
+            updateTransferringFlag()
+            if (activeDownloads.isEmpty()) {
+                stopTicker()
+            }
         }
         kick()
     }

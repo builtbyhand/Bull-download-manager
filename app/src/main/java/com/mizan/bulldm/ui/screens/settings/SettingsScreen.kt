@@ -108,6 +108,7 @@ private val TorrentUploadLimitOptionsBytesPerSec = listOf(
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenSchedule: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
@@ -162,6 +163,7 @@ fun SettingsScreen(
                 runCatching { context.startActivity(intent) }
             }
         },
+        onOpenSchedule = onOpenSchedule,
         onOpenAbout = onOpenAbout,
         modifier = modifier,
     )
@@ -188,6 +190,7 @@ fun SettingsScreenContent(
     onDynamicColorChanged: (Boolean) -> Unit,
     onAccentColorSelected: (AccentColor) -> Unit,
     onOpenLanguage: () -> Unit,
+    onOpenSchedule: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -354,6 +357,32 @@ fun SettingsScreenContent(
                                 ?: stringResource(R.string.settings_save_location_default),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable(onClick = onOpenSchedule),
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_schedule_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = uiState.scheduleSummary.ifEmpty { stringResource(R.string.settings_schedule_off) },
+                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
                         )
                     },
                 )

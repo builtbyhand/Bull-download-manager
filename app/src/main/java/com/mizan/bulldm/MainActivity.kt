@@ -19,8 +19,10 @@ import androidx.lifecycle.lifecycleScope
 import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.AppSettings
 import com.mizan.bulldm.core.model.ThemeMode
+import com.mizan.bulldm.data.DownloadController
 import com.mizan.bulldm.intake.ClipboardLinkDetector
 import com.mizan.bulldm.intake.IncomingLinkParser
+import com.mizan.bulldm.service.ScheduleAlarmManager
 import com.mizan.bulldm.ui.components.SplashOverlay
 import com.mizan.bulldm.ui.navigation.BullNavHost
 import com.mizan.bulldm.ui.theme.BullTheme
@@ -39,6 +41,12 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var clipboardLinkDetector: ClipboardLinkDetector
 
+    @Inject
+    lateinit var downloadController: DownloadController
+
+    @Inject
+    lateinit var scheduleAlarmManager: ScheduleAlarmManager
+
     private val pendingIncomingUrl = MutableStateFlow<String?>(null)
     private val copiedLinkEvents = Channel<String>(Channel.BUFFERED)
 
@@ -52,6 +60,11 @@ class MainActivity : ComponentActivity() {
 
         IncomingLinkParser.extractFromIntent(intent)?.let { url ->
             pendingIncomingUrl.value = url
+        }
+
+        lifecycleScope.launch {
+            downloadController.startScheduledIfInWindow()
+            scheduleAlarmManager.rearmAlarms()
         }
 
         enableEdgeToEdge()

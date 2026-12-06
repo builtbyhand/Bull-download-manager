@@ -54,7 +54,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -123,6 +123,7 @@ fun DownloadsScreen(
     onOpenDetails: (String) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenScheduleSettings: () -> Unit = {},
     incomingUrl: String? = null,
     onConsumeIncomingUrl: () -> Unit = {},
     copiedLinkFlow: Flow<String> = emptyFlow(),
@@ -238,6 +239,7 @@ fun DownloadsScreen(
         onAddClick = viewModel::onAddClick,
         onPause = viewModel::onPause,
         onResume = viewModel::onResume,
+        onStartNow = viewModel::onStartNow,
         onRetry = viewModel::onRetry,
         onCancel = viewModel::onCancel,
         onDelete = viewModel::onDelete,
@@ -257,6 +259,7 @@ fun DownloadsScreen(
     if (uiState.showAddSheet) {
         AddDownloadSheet(
             initialUrl = pendingAddUrl,
+            onOpenScheduleSettings = onOpenScheduleSettings,
             onDismiss = {
                 pendingAddUrl = null
                 viewModel.onDismissAddSheet()
@@ -280,6 +283,7 @@ fun DownloadsScreenContent(
     onAddClick: () -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
+    onStartNow: (String) -> Unit,
     onRetry: (String) -> Unit,
     onCancel: (String) -> Unit,
     onDelete: (String, Boolean) -> Unit,
@@ -504,6 +508,7 @@ fun DownloadsScreenContent(
                     selectedTab = uiState.selectedTab,
                     allCount = uiState.allCount,
                     activeCount = uiState.activeCount,
+                    scheduledCount = uiState.scheduledCount,
                     completedCount = uiState.completedCount,
                     failedCount = uiState.failedCount,
                     onTabSelected = onTabSelected,
@@ -519,11 +524,13 @@ fun DownloadsScreenContent(
                     selectedTab = uiState.selectedTab,
                     isFiltering = uiState.selectedCategory != null || uiState.searchQuery.isNotBlank(),
                     selectedDownloadId = if (isExpandedWidth) selectedDownloadId else null,
+                    scheduleStartLabel = uiState.scheduleStartLabel,
                     listState = listState,
                     onAddClick = onAddClick,
                     onClick = onItemClick,
                     onPause = onPause,
                     onResume = onResume,
+                    onStartNow = onStartNow,
                     onRetry = onRetry,
                     onRequestCancel = { task ->
                         cancelTargetId = task.id
@@ -654,6 +661,7 @@ private fun StatusTabRow(
     selectedTab: StatusTab,
     allCount: Int,
     activeCount: Int,
+    scheduledCount: Int,
     completedCount: Int,
     failedCount: Int,
     onTabSelected: (StatusTab) -> Unit,
@@ -661,11 +669,15 @@ private fun StatusTabRow(
     val tabs = listOf(
         StatusTab.ALL to stringResource(R.string.tab_all, allCount),
         StatusTab.ACTIVE to stringResource(R.string.tab_active, activeCount),
+        StatusTab.SCHEDULED to stringResource(R.string.tab_scheduled, scheduledCount),
         StatusTab.COMPLETED to stringResource(R.string.tab_completed, completedCount),
         StatusTab.FAILED to stringResource(R.string.tab_failed, failedCount),
     )
 
-    PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
+    PrimaryScrollableTabRow(
+        selectedTabIndex = selectedTab.ordinal,
+        edgePadding = Dimens.Space16,
+    ) {
         tabs.forEach { (tab, label) ->
             Tab(
                 selected = selectedTab == tab,
@@ -732,11 +744,13 @@ private fun DownloadsListOrEmpty(
     selectedTab: StatusTab,
     isFiltering: Boolean,
     selectedDownloadId: String?,
+    scheduleStartLabel: String,
     listState: androidx.compose.foundation.lazy.LazyListState,
     onAddClick: () -> Unit,
     onClick: (String) -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
+    onStartNow: (String) -> Unit,
     onRetry: (String) -> Unit,
     onRequestCancel: (DownloadTask) -> Unit,
     onRequestDelete: (DownloadTask) -> Unit,
@@ -753,6 +767,7 @@ private fun DownloadsListOrEmpty(
             isFiltering -> stringResource(R.string.empty_search_title)
             selectedTab == StatusTab.ALL -> stringResource(R.string.empty_downloads_title)
             selectedTab == StatusTab.ACTIVE -> stringResource(R.string.empty_active_title)
+            selectedTab == StatusTab.SCHEDULED -> stringResource(R.string.empty_scheduled_title)
             selectedTab == StatusTab.COMPLETED -> stringResource(R.string.empty_completed_title)
             selectedTab == StatusTab.FAILED -> stringResource(R.string.empty_failed_title)
             else -> stringResource(R.string.empty_downloads_title)
@@ -807,9 +822,11 @@ private fun DownloadsListOrEmpty(
             DownloadListItem(
                 item = item,
                 isSelected = selectedDownloadId == item.task.id,
+                scheduleStartLabel = scheduleStartLabel,
                 onClick = onClick,
                 onPause = onPause,
                 onResume = onResume,
+                onStartNow = onStartNow,
                 onRetry = onRetry,
                 onRequestCancel = onRequestCancel,
                 onRequestDelete = onRequestDelete,

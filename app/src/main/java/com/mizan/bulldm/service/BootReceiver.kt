@@ -22,6 +22,9 @@ class BootReceiver : BroadcastReceiver() {
     lateinit var notificationHelper: NotificationHelper
 
     @Inject
+    lateinit var scheduleAlarmManager: ScheduleAlarmManager
+
+    @Inject
     @IoDispatcher
     lateinit var ioDispatcher: CoroutineDispatcher
 
@@ -46,6 +49,7 @@ class BootReceiver : BroadcastReceiver() {
                 if (interruptedCount > 0) {
                     notificationHelper.notifyBootInterrupted(interruptedCount)
                 }
+                scheduleAlarmManager.rearmAlarms()
             } finally {
                 pendingResult.finish()
             }

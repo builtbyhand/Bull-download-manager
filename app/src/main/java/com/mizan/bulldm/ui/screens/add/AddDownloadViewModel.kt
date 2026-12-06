@@ -82,6 +82,7 @@ class AddDownloadViewModel @Inject constructor(
                     connections = settings.connectionsPerDownload,
                     treeUri = treeUri,
                     saveToName = treeName,
+                    scheduleEnabled = settings.scheduleEnabled && settings.scheduleDays.isNotEmpty(),
                 )
             }
         }
@@ -117,6 +118,12 @@ class AddDownloadViewModel @Inject constructor(
 
     fun onAddModeChanged(mode: AddMode) {
         _uiState.update { it.copy(addMode = mode) }
+    }
+
+    fun onStartScheduledChanged(scheduled: Boolean) {
+        _uiState.update { state ->
+            state.copy(startScheduled = scheduled && state.scheduleEnabled)
+        }
     }
 
     fun onBatchTextChanged(text: String) {
@@ -289,6 +296,7 @@ class AddDownloadViewModel @Inject constructor(
                 connections = settings.connectionsPerDownload,
                 treeUri = treeUri,
                 saveToName = treeName,
+                scheduleEnabled = settings.scheduleEnabled && settings.scheduleDays.isNotEmpty(),
             )
         }
     }
@@ -407,6 +415,7 @@ class AddDownloadViewModel @Inject constructor(
 
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
+            val startScheduled = state.startScheduled && state.scheduleEnabled
             if (state.isHls) {
                 downloadController.addHlsDownload(
                     url = state.url,
@@ -416,6 +425,7 @@ class AddDownloadViewModel @Inject constructor(
                     headersJson = headersJson,
                     connections = state.connections,
                     treeUri = state.treeUri,
+                    startScheduled = startScheduled,
                 )
             } else {
                 downloadController.addHttpDownload(
@@ -435,6 +445,7 @@ class AddDownloadViewModel @Inject constructor(
                         state.checksumType != ChecksumType.NONE && it.isNotEmpty()
                     },
                     treeUri = state.treeUri,
+                    startScheduled = startScheduled,
                 )
             }
             onReset()
@@ -472,6 +483,7 @@ class AddDownloadViewModel @Inject constructor(
             infoHash = state.torrentInfoHash,
             selectedFileIndices = state.selectedFileIndices.sorted(),
             treeUri = state.treeUri,
+            startScheduled = state.startScheduled && state.scheduleEnabled,
         )
         onReset()
         _events.send(AddDownloadEvent.Dismiss)
@@ -643,7 +655,8 @@ class AddDownloadViewModel @Inject constructor(
 
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            val startPaused = !state.batchStartNow
+            val startScheduled = state.startScheduled && state.scheduleEnabled
+            val startPaused = !startScheduled && !state.batchStartNow
             for (item in selected) {
                 if (item.isMagnet) {
                     val magnet = torrentEngine.parseMagnetBasic(item.url)
@@ -655,6 +668,7 @@ class AddDownloadViewModel @Inject constructor(
                         selectedFileIndices = emptyList(),
                         treeUri = state.treeUri,
                         startPaused = startPaused,
+                        startScheduled = startScheduled,
                     )
                 } else if (item.status == BatchLinkStatus.READY) {
                     val name = item.fileName.ifBlank { "download" }
@@ -671,6 +685,7 @@ class AddDownloadViewModel @Inject constructor(
                         connections = state.connections,
                         treeUri = state.treeUri,
                         startPaused = startPaused,
+                        startScheduled = startScheduled,
                     )
                 } else {
                     when (val outcome = withContext(ioDispatcher) { urlProbe.probe(item.url, emptyMap()) }) {
@@ -686,6 +701,7 @@ class AddDownloadViewModel @Inject constructor(
                                     connections = state.connections,
                                     treeUri = state.treeUri,
                                     startPaused = startPaused,
+                                    startScheduled = startScheduled,
                                 )
                             } else {
                                 downloadController.addHttpDownload(
@@ -701,6 +717,7 @@ class AddDownloadViewModel @Inject constructor(
                                     connections = if (res.supportsRanges) state.connections else 1,
                                     treeUri = state.treeUri,
                                     startPaused = startPaused,
+                                    startScheduled = startScheduled,
                                 )
                             }
                         }
@@ -719,6 +736,7 @@ class AddDownloadViewModel @Inject constructor(
                                 connections = 1,
                                 treeUri = state.treeUri,
                                 startPaused = startPaused,
+                                startScheduled = startScheduled,
                             )
                         }
                     }

@@ -37,6 +37,7 @@ class NotificationHelper @Inject constructor(
         private const val GROUP_ACTIVE = "bulldm_active"
         private const val TIMEOUT_NOTIFICATION_ID = 2
         private const val BOOT_NOTIFICATION_ID = 3
+        private const val SCHEDULE_READY_NOTIFICATION_ID = 4
         private const val MAX_PER_DOWNLOAD_NOTIFICATIONS = 5
     }
 
@@ -348,6 +349,17 @@ class NotificationHelper @Inject constructor(
             .setAutoCancel(true)
             .build()
         notifySafely(BOOT_NOTIFICATION_ID, notification)
+    }
+
+    fun notifyScheduledReady() {
+        if (!canPostNotifications()) return
+        val notification = NotificationCompat.Builder(context, CHANNEL_ERROR)
+            .setSmallIcon(R.drawable.ic_stat_download)
+            .setContentTitle(context.getString(R.string.notif_schedule_ready_title))
+            .setContentIntent(openAppPendingIntent())
+            .setAutoCancel(true)
+            .build()
+        notifySafely(SCHEDULE_READY_NOTIFICATION_ID, notification)
     }
 
     private fun openAppPendingIntent(): PendingIntent {

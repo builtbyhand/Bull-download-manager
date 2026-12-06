@@ -929,3 +929,84 @@ Added six selectable accent palettes (Terracotta, Blue, Green, Violet, Rose, Sla
 
 ### Lint warnings left and why
 - Same baseline warnings as v1.0.0 (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`); zero lint errors, zero missing translations, and zero missing plural quantities.
+
+## Update 1.1 — Phase 3 — Scheduled downloads
+
+### Summary
+Implemented scheduled downloads with a recurring daily time window and optional speed limit / Wi-Fi-only overrides. Added `DownloadStatus.SCHEDULED` and `startedBySchedule` on `DownloadEntity`/`DownloadTask` with Room `MIGRATION_3_4` (`BullDatabase` version 4 and exported schema `4.json`). Added schedule preferences to `AppSettings` and `SettingsRepository`, `ScheduleWindowCalculator` for cross-midnight and per-day window evaluation, `ScheduleAlarmManager` (`AlarmManager` with `SCHEDULE_EXACT_ALARM` support and inexact fallback), and `ScheduleAlarmReceiver` (handling window start/end, time/timezone changes, and a foreground-service fallback notification `"Downloads are ready — tap to start"`). Updated `BootReceiver`, `DownloadScheduler`, `DownloadController`, and `MainActivity` to start/pause scheduled tasks cleanly across launches and reboots. Added `ScheduleScreen` (time pickers, switches, locale-ordered day chips, window speed-limit dialog, exact-alarm permission prompt, and animated `"Next:"` status), Settings `"Schedule"` summary row, `"Start"` (`Now` / `When the schedule starts`) controls in `AddDownloadSheet` for both Single and Multiple modes, the `Scheduled` tab and `"Start now"` actions in `DownloadsScreen` and `DetailsScreen`, and all 31 new strings across `values/strings.xml` and all 12 localized `strings.xml` files.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Kept `ScheduleScreen` and `"Start"` controls clean and restrained inside existing Material 3 surfaces.
+- `.agents/skills/antislop-code/SKILL.md`: Kept comments concise and focused on non-obvious alarm/FGS fallback and schedule-window boundaries.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Added clear, concise schedule copy and translated all 31 new strings across all 13 locales.
+- `.agents/skills/antislop-human/SKILL.md`: Preserved 48 dp minimum touch targets on day chips, time rows, switches, and `"Start now"` actions, and used `LocalLocale.current.platformLocale` for observable locale formatting.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Used `PrimaryScrollableTabRow` for the 5 status tabs and `FlowRow` for day-of-week chips across all screen widths.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Animated the `"Next:"` schedule summary line with `AnimatedContent` and respected `LocalReduceMotion`.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved Bull DM's colour system, typography, and plain language.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens` and `BullMotion` tokens across `ScheduleScreen` and `AddDownloadSheet`.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented Phase 3 scheduled downloads only without starting Phase 4.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained consistent light/dark contrast across time pickers, day chips, and scheduled status indicators.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Handled Android 12+ foreground-service background-start restrictions cleanly with `notifyScheduledReady()` fallback.
+- `.agents/skills/unslop/SKILL.md`: Kept `ScheduleScreen` structured as a clean settings-style list without decorative clutter.
+
+### Files added
+- `app/schemas/com.mizan.bulldm.core.database.BullDatabase/4.json`
+- `app/src/main/java/com/mizan/bulldm/engine/ScheduleWindowCalculator.kt`
+- `app/src/main/java/com/mizan/bulldm/service/ScheduleAlarmManager.kt`
+- `app/src/main/java/com/mizan/bulldm/service/ScheduleAlarmReceiver.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/schedule/SchedulePreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/schedule/ScheduleScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/schedule/ScheduleUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/schedule/ScheduleViewModel.kt`
+
+### Files changed
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/java/com/mizan/bulldm/MainActivity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/BullDatabase.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadDao.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadEntity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/Migrations.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/AppSettings.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/DownloadTask.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/Enums.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/DownloadScheduler.kt`
+- `app/src/main/java/com/mizan/bulldm/service/BootReceiver.kt`
+- `app/src/main/java/com/mizan/bulldm/service/NotificationHelper.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/StatusChip.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/navigation/BullNavHost.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/navigation/Routes.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`
+
+### Library versions
+- No library changes.
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.

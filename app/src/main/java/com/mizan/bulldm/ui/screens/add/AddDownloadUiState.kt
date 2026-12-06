@@ -74,6 +74,8 @@ data class AddDownloadUiState(
     val batchHasTorrentFileHint: Boolean = false,
     val batchStartNow: Boolean = true,
     val batchFileError: String? = null,
+    val scheduleEnabled: Boolean = false,
+    val startScheduled: Boolean = false,
 ) {
     val isChecksumValid: Boolean
         get() = Hashing.isValidHex(checksumValue, checksumType)

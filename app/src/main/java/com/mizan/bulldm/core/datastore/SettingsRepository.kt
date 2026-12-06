@@ -17,6 +17,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.time.DayOfWeek
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,6 +42,16 @@ class SettingsRepository @Inject constructor(
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val SORT_ORDER = stringPreferencesKey("sort_order")
         val NOTIFICATIONS_DENIED_PROMPT_SHOWN = booleanPreferencesKey("notifications_denied_prompt_shown")
+        val SCHEDULE_ENABLED = booleanPreferencesKey("schedule_enabled")
+        val SCHEDULE_START_HOUR = intPreferencesKey("schedule_start_hour")
+        val SCHEDULE_START_MINUTE = intPreferencesKey("schedule_start_minute")
+        val SCHEDULE_STOP_AT_END = booleanPreferencesKey("schedule_stop_at_end")
+        val SCHEDULE_END_HOUR = intPreferencesKey("schedule_end_hour")
+        val SCHEDULE_END_MINUTE = intPreferencesKey("schedule_end_minute")
+        val SCHEDULE_DAYS = stringPreferencesKey("schedule_days")
+        val SCHEDULE_SPEED_LIMIT = longPreferencesKey("schedule_speed_limit")
+        val SCHEDULE_WIFI_ONLY = booleanPreferencesKey("schedule_wifi_only")
+        val SCHEDULE_WINDOW_ACTIVE = booleanPreferencesKey("schedule_window_active")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -62,6 +73,20 @@ class SettingsRepository @Inject constructor(
             sortOrder = prefs[Keys.SORT_ORDER]?.let { runCatching { SortOrder.valueOf(it) }.getOrNull() }
                 ?: SortOrder.NEWEST_FIRST,
             notificationsDeniedPromptShown = prefs[Keys.NOTIFICATIONS_DENIED_PROMPT_SHOWN] ?: false,
+            scheduleEnabled = prefs[Keys.SCHEDULE_ENABLED] ?: false,
+            scheduleStartHour = (prefs[Keys.SCHEDULE_START_HOUR] ?: 2).coerceIn(0, 23),
+            scheduleStartMinute = (prefs[Keys.SCHEDULE_START_MINUTE] ?: 0).coerceIn(0, 59),
+            scheduleStopAtEnd = prefs[Keys.SCHEDULE_STOP_AT_END] ?: true,
+            scheduleEndHour = (prefs[Keys.SCHEDULE_END_HOUR] ?: 6).coerceIn(0, 23),
+            scheduleEndMinute = (prefs[Keys.SCHEDULE_END_MINUTE] ?: 0).coerceIn(0, 59),
+            scheduleDays = prefs[Keys.SCHEDULE_DAYS]?.let { raw ->
+                raw.split(',')
+                    .mapNotNull { token -> runCatching { DayOfWeek.valueOf(token) }.getOrNull() }
+                    .toSet()
+            } ?: DayOfWeek.entries.toSet(),
+            scheduleSpeedLimitBytesPerSec = (prefs[Keys.SCHEDULE_SPEED_LIMIT] ?: 0L).coerceAtLeast(0L),
+            scheduleWifiOnly = prefs[Keys.SCHEDULE_WIFI_ONLY] ?: false,
+            scheduleWindowActive = prefs[Keys.SCHEDULE_WINDOW_ACTIVE] ?: false,
         )
     }
 
@@ -153,6 +178,57 @@ class SettingsRepository @Inject constructor(
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.ACCENT_COLOR] = accentColor.name
             prefs[Keys.DYNAMIC_COLOR] = false
+        }
+    }
+
+    suspend fun setScheduleEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SCHEDULE_ENABLED] = enabled
+            if (!enabled) prefs[Keys.SCHEDULE_WINDOW_ACTIVE] = false
+        }
+    }
+
+    suspend fun setScheduleStartTime(hour: Int, minute: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SCHEDULE_START_HOUR] = hour.coerceIn(0, 23)
+            prefs[Keys.SCHEDULE_START_MINUTE] = minute.coerceIn(0, 59)
+        }
+    }
+
+    suspend fun setScheduleStopAtEnd(stopAtEnd: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SCHEDULE_STOP_AT_END] = stopAtEnd
+        }
+    }
+
+    suspend fun setScheduleEndTime(hour: Int, minute: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SCHEDULE_END_HOUR] = hour.coerceIn(0, 23)
+            prefs[Keys.SCHEDULE_END_MINUTE] = minute.coerceIn(0, 59)
+        }
+    }
+
+    suspend fun setScheduleDays(days: Set<DayOfWeek>) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SCHEDULE_DAYS] = days.joinToString(",") { it.name }
+        }
+    }
+
+    suspend fun setScheduleSpeedLimitBytesPerSec(limit: Long) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SCHEDULE_SPEED_LIMIT] = limit.coerceAtLeast(0L)
+        }
+    }
+
+    suspend fun setScheduleWifiOnly(wifiOnly: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SCHEDULE_WIFI_ONLY] = wifiOnly
+        }
+    }
+
+    suspend fun setScheduleWindowActive(active: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SCHEDULE_WINDOW_ACTIVE] = active
         }
     }
 }

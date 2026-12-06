@@ -56,6 +56,11 @@ fun StatusChip(
                 ImageVector.vectorResource(R.drawable.ic_schedule),
                 MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            DownloadStatus.SCHEDULED -> Triple(
+                R.string.details_status_scheduled,
+                ImageVector.vectorResource(R.drawable.ic_schedule),
+                MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             DownloadStatus.CONNECTING -> Triple(
                 R.string.details_status_connecting,
                 ImageVector.vectorResource(R.drawable.ic_download),

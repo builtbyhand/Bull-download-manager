@@ -31,4 +31,5 @@ data class DownloadTask(
     val hlsVariantUrl: String? = null,
     val hlsTotalSegments: Int = 0,
     val hlsDoneSegments: Int = 0,
+    val startedBySchedule: Boolean = false,
 )

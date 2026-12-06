@@ -156,6 +156,7 @@ fun DetailsScreen(
         onBack = onBack,
         onPause = viewModel::onPause,
         onResume = viewModel::onResume,
+        onStartNow = viewModel::onStartNow,
         onRetry = viewModel::onRetry,
         onCancel = viewModel::onCancel,
         onDelete = viewModel::onDelete,
@@ -178,6 +179,7 @@ fun DetailsScreenContent(
     onBack: () -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
+    onStartNow: (String) -> Unit,
     onRetry: (String) -> Unit,
     onCancel: (String) -> Unit,
     onDelete: (String, Boolean) -> Unit,
@@ -328,6 +330,23 @@ fun DetailsScreenContent(
                                 )
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_resume))
+                            }
+                            OutlinedButton(onClick = { showCancelDialog = true }) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
+                        }
+                        DownloadStatus.SCHEDULED -> {
+                            Button(onClick = { onStartNow(task.id) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(Dimens.Space8))
+                                Text(stringResource(R.string.action_start_now))
+                            }
+                            OutlinedButton(onClick = { onPause(task.id) }) {
+                                Text(stringResource(R.string.action_pause))
                             }
                             OutlinedButton(onClick = { showCancelDialog = true }) {
                                 Text(stringResource(R.string.action_cancel))

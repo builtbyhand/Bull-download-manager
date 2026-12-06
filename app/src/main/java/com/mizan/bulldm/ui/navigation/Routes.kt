@@ -12,4 +12,7 @@ data class DetailsRoute(val id: String)
 data object SettingsRoute
 
 @Serializable
+data object ScheduleRoute
+
+@Serializable
 data object AboutRoute

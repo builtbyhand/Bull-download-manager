@@ -134,6 +134,34 @@ interface DownloadDao {
     @Query("UPDATE downloads SET status = :newStatus WHERE status IN (:oldStatuses)")
     suspend fun updateStatusesBulk(oldStatuses: List<DownloadStatus>, newStatus: DownloadStatus): Int
 
+    @Query(
+        "UPDATE downloads SET status = :queuedStatus, startedBySchedule = 1, errorMessage = NULL WHERE status = :scheduledStatus",
+    )
+    suspend fun startScheduledDownloads(
+        scheduledStatus: DownloadStatus = DownloadStatus.SCHEDULED,
+        queuedStatus: DownloadStatus = DownloadStatus.QUEUED,
+    ): Int
+
+    @Query(
+        "UPDATE downloads SET status = :queuedStatus, startedBySchedule = 0, errorMessage = NULL WHERE id = :id",
+    )
+    suspend fun startScheduledDownloadById(
+        id: String,
+        queuedStatus: DownloadStatus = DownloadStatus.QUEUED,
+    )
+
+    @Query("SELECT id FROM downloads WHERE startedBySchedule = 1 AND status IN (:statuses)")
+    suspend fun getScheduleStartedIds(statuses: List<DownloadStatus>): List<String>
+
+    @Query("UPDATE downloads SET status = :scheduledStatus, startedBySchedule = 0 WHERE id = :id")
+    suspend fun returnToScheduled(
+        id: String,
+        scheduledStatus: DownloadStatus = DownloadStatus.SCHEDULED,
+    )
+
+    @Query("UPDATE downloads SET startedBySchedule = 0 WHERE startedBySchedule = 1")
+    suspend fun clearStartedBySchedule()
+
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun deleteById(id: String)
 
