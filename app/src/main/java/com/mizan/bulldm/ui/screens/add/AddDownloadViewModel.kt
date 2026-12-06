@@ -233,7 +233,8 @@ class AddDownloadViewModel @Inject constructor(
                     val items = withContext(ioDispatcher) {
                         outcome.links.map { link ->
                             val isDup = downloadController.findDuplicateByUrl(link.url) != null
-                            val startChecked = link.isKnownFile && !isDup
+                            val isTorrentLink = isTorrentFileUrl(link.url)
+                            val startChecked = link.isKnownFile && !isDup && !isTorrentLink
                             BatchLinkItem(
                                 url = link.url,
                                 isMagnet = false,
@@ -274,17 +275,31 @@ class AddDownloadViewModel @Inject constructor(
                 WebPageFilter.ALL_LINKS -> state.webPageItems
             }
             val keepCat = state.webPageCategoryFilter?.takeIf { cat -> nextBase.any { it.category == cat } }
+            val updatedItems = state.webPageItems.map { item ->
+                val inBase = filter == WebPageFilter.ALL_LINKS || item.isKnownFile
+                val inCat = keepCat == null || item.category == keepCat
+                if (inBase && inCat) item else item.copy(isChecked = false)
+            }
             state.copy(
                 webPageFilter = filter,
                 webPageCategoryFilter = keepCat,
+                webPageItems = updatedItems,
             )
         }
     }
 
     fun onWebPageCategoryFilterChanged(category: Category?) {
         _uiState.update { state ->
-            val next = if (state.webPageCategoryFilter == category) null else category
-            state.copy(webPageCategoryFilter = next)
+            val nextCat = if (state.webPageCategoryFilter == category) null else category
+            val updatedItems = state.webPageItems.map { item ->
+                val inBase = state.webPageFilter == WebPageFilter.ALL_LINKS || item.isKnownFile
+                val inCat = nextCat == null || item.category == nextCat
+                if (inBase && inCat) item else item.copy(isChecked = false)
+            }
+            state.copy(
+                webPageCategoryFilter = nextCat,
+                webPageItems = updatedItems,
+            )
         }
     }
 
@@ -567,7 +582,7 @@ class AddDownloadViewModel @Inject constructor(
             val startScheduled = state.startScheduled && state.scheduleEnabled
             val startPaused = !startScheduled && !state.webPageStartNow
             submitBatchItems(
-                selected = state.webPageItems.filter { it.isChecked },
+                selected = state.webPageVisibleItems.filter { it.isChecked },
                 state = state,
                 startPaused = startPaused,
                 startScheduled = startScheduled,
@@ -851,23 +866,58 @@ class AddDownloadViewModel @Inject constructor(
                         startPaused = startPaused,
                         startScheduled = startScheduled,
                     )
+                } else if (isTorrentFileUrl(item.url)) {
+                    val parsed = withContext(ioDispatcher) { torrentEngine.parseTorrentUri(item.url) }
+                    if (parsed != null) {
+                        val privatePath = withContext(ioDispatcher) {
+                            storageManager.savePrivateTorrentFile(
+                                parsed.infoHash,
+                                parsed.torrentBytes,
+                            ).absolutePath
+                        }
+                        downloadController.addTorrentDownload(
+                            url = privatePath,
+                            desiredName = parsed.name.ifBlank { "torrent" },
+                            totalBytes = parsed.files.sumOf { it.size },
+                            infoHash = parsed.infoHash,
+                            selectedFileIndices = parsed.files.map { it.index }.sorted(),
+                            treeUri = state.treeUri,
+                            startPaused = startPaused,
+                            startScheduled = startScheduled,
+                        )
+                    }
                 } else if (item.status == BatchLinkStatus.READY) {
-                    val name = item.fileName.ifBlank { "download" }
-                    downloadController.addHttpDownload(
-                        url = item.url,
-                        finalUrl = item.finalUrl,
-                        desiredFileName = name,
-                        mimeType = item.mimeType,
-                        category = CategoryResolver.resolve(name, item.mimeType),
-                        totalBytes = item.totalBytes,
-                        supportsRanges = item.supportsRanges,
-                        etag = item.etag,
-                        lastModified = item.lastModified,
-                        connections = state.connections,
-                        treeUri = state.treeUri,
-                        startPaused = startPaused,
-                        startScheduled = startScheduled,
-                    )
+                    val effectiveFinalUrl = item.finalUrl ?: item.url
+                    if (M3u8Parser.isHls(effectiveFinalUrl, item.mimeType)) {
+                        val baseName = item.fileName.substringBeforeLast('.').ifBlank { "video" }
+                        downloadController.addHlsDownload(
+                            url = item.url,
+                            finalUrl = effectiveFinalUrl,
+                            hlsVariantUrl = effectiveFinalUrl,
+                            desiredFileName = "$baseName.mp4",
+                            connections = state.connections,
+                            treeUri = state.treeUri,
+                            startPaused = startPaused,
+                            startScheduled = startScheduled,
+                        )
+                    } else {
+                        val name = item.fileName.ifBlank { "download" }
+                        downloadController.addHttpDownload(
+                            url = item.url,
+                            finalUrl = item.finalUrl,
+                            desiredFileName = name,
+                            mimeType = item.mimeType,
+                            category = CategoryResolver.resolve(name, item.mimeType),
+                            totalBytes = item.totalBytes,
+                            supportsRanges = item.supportsRanges,
+                            etag = item.etag,
+                            lastModified = item.lastModified,
+                            connections = state.connections,
+                            treeUri = state.treeUri,
+                            startPaused = startPaused,
+                            startScheduled = startScheduled,
+                        )
+                    }
                 } else {
                     when (val outcome = withContext(ioDispatcher) { urlProbe.probe(item.url, emptyMap()) }) {
                         is ProbeOutcome.Success -> {
@@ -955,16 +1005,10 @@ class AddDownloadViewModel @Inject constructor(
                 val line = rawLine.trim()
                 if (line.isEmpty() || line.startsWith("#")) continue
 
-                val cleanPath = line.substringBefore('?').substringBefore('#')
                 val isHttp = line.toHttpUrlOrNull() != null
                 val isMagnet = line.startsWith("magnet:", ignoreCase = true) &&
                     torrentEngine.parseMagnetBasic(line) != null
 
-                if (isHttp && cleanPath.endsWith(".torrent", ignoreCase = true)) {
-                    hasTorrentHint = true
-                    skipped++
-                    continue
-                }
                 if (!isHttp && !isMagnet) {
                     skipped++
                     continue
@@ -1028,7 +1072,29 @@ class AddDownloadViewModel @Inject constructor(
                     .map { item ->
                         async(ioDispatcher) {
                             semaphore.withPermit {
-                                when (val outcome = urlProbe.probe(item.url, emptyMap())) {
+                                if (isTorrentFileUrl(item.url)) {
+                                    val parsed = torrentEngine.parseTorrentUri(item.url)
+                                    if (parsed != null) {
+                                        updateBatchItem(item.url) { current ->
+                                            current.copy(
+                                                fileName = parsed.name.ifBlank { current.fileName },
+                                                category = Category.TORRENT,
+                                                totalBytes = parsed.files.sumOf { it.size },
+                                                isProbed = true,
+                                                status = BatchLinkStatus.READY,
+                                            )
+                                        }
+                                    } else {
+                                        updateBatchItem(item.url) { current ->
+                                            current.copy(
+                                                isProbed = true,
+                                                status = BatchLinkStatus.UNREACHABLE,
+                                                isChecked = false,
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    when (val outcome = urlProbe.probe(item.url, emptyMap())) {
                                     is ProbeOutcome.Success -> {
                                         val res = outcome.result
                                         updateBatchItem(item.url) { current ->
@@ -1052,6 +1118,7 @@ class AddDownloadViewModel @Inject constructor(
                                             )
                                         }
                                     }
+                                }
                                 }
                             }
                         }
@@ -1080,25 +1147,19 @@ class AddDownloadViewModel @Inject constructor(
                 urls.map { url ->
                     async(ioDispatcher) {
                         semaphore.withPermit {
-                            when (val outcome = urlProbe.probe(url, emptyMap())) {
-                                is ProbeOutcome.Success -> {
-                                    val res = outcome.result
+                            if (isTorrentFileUrl(url)) {
+                                val parsed = torrentEngine.parseTorrentUri(url)
+                                if (parsed != null) {
                                     updateWebPageItem(url) { current ->
                                         current.copy(
-                                            fileName = res.suggestedFileName,
-                                            category = res.category,
-                                            totalBytes = res.totalBytes,
-                                            mimeType = res.mimeType,
-                                            supportsRanges = res.supportsRanges,
-                                            etag = res.etag,
-                                            lastModified = res.lastModified,
-                                            finalUrl = res.finalUrl,
+                                            fileName = parsed.name.ifBlank { current.fileName },
+                                            category = Category.TORRENT,
+                                            totalBytes = parsed.files.sumOf { it.size },
                                             isProbed = true,
                                             status = BatchLinkStatus.READY,
                                         )
                                     }
-                                }
-                                is ProbeOutcome.Failure -> {
+                                } else {
                                     updateWebPageItem(url) { current ->
                                         current.copy(
                                             isProbed = true,
@@ -1107,12 +1168,48 @@ class AddDownloadViewModel @Inject constructor(
                                         )
                                     }
                                 }
+                            } else {
+                                when (val outcome = urlProbe.probe(url, emptyMap())) {
+                                    is ProbeOutcome.Success -> {
+                                        val res = outcome.result
+                                        updateWebPageItem(url) { current ->
+                                            current.copy(
+                                                fileName = res.suggestedFileName,
+                                                category = res.category,
+                                                totalBytes = res.totalBytes,
+                                                mimeType = res.mimeType,
+                                                supportsRanges = res.supportsRanges,
+                                                etag = res.etag,
+                                                lastModified = res.lastModified,
+                                                finalUrl = res.finalUrl,
+                                                isProbed = true,
+                                                status = BatchLinkStatus.READY,
+                                            )
+                                        }
+                                    }
+                                    is ProbeOutcome.Failure -> {
+                                        updateWebPageItem(url) { current ->
+                                            current.copy(
+                                                isProbed = true,
+                                                status = BatchLinkStatus.UNREACHABLE,
+                                                isChecked = false,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }.awaitAll()
             }
         }
+    }
+
+    private fun isTorrentFileUrl(url: String): Boolean {
+        val cleanPath = url.substringBefore('?').substringBefore('#')
+        return (url.startsWith("http://", ignoreCase = true) ||
+            url.startsWith("https://", ignoreCase = true)) &&
+            cleanPath.endsWith(".torrent", ignoreCase = true)
     }
 
     private fun updateWebPageItem(url: String, transform: (BatchLinkItem) -> BatchLinkItem) {

@@ -126,10 +126,10 @@ data class AddDownloadUiState(
         }
 
     val webPageCheckedCount: Int
-        get() = webPageItems.count { it.isChecked }
+        get() = webPageVisibleItems.count { it.isChecked }
 
     val webPageCheckingCheckedCount: Int
-        get() = webPageItems.count { it.isChecked && it.status == BatchLinkStatus.CHECKING }
+        get() = webPageVisibleItems.count { it.isChecked && it.status == BatchLinkStatus.CHECKING }
 
     val canDownload: Boolean
         get() = when {
