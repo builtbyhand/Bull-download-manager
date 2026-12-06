@@ -7,7 +7,7 @@ data class AppSettings(
     val wifiOnly: Boolean = false,
     val resumeOnAppOpen: Boolean = true,
     val saveTreeUri: String? = null,
-    val detectCopiedLinks: Boolean = true,
+    val detectCopiedLinks: Boolean = false,
     val torrentUploadLimitBytesPerSec: Long = 0L,
     val showTorrentIpWarning: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,

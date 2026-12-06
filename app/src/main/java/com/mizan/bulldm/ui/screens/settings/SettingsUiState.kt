@@ -9,7 +9,7 @@ data class SettingsUiState(
     val wifiOnly: Boolean = false,
     val resumeOnAppOpen: Boolean = true,
     val saveLocationName: String? = null,
-    val detectCopiedLinks: Boolean = true,
+    val detectCopiedLinks: Boolean = false,
     val torrentUploadLimitBytesPerSec: Long = 0L,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,

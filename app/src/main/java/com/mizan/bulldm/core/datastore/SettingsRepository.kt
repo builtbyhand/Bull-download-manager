@@ -49,7 +49,7 @@ class SettingsRepository @Inject constructor(
             wifiOnly = prefs[Keys.WIFI_ONLY] ?: false,
             resumeOnAppOpen = prefs[Keys.RESUME_ON_APP_OPEN] ?: true,
             saveTreeUri = prefs[Keys.SAVE_TREE_URI],
-            detectCopiedLinks = prefs[Keys.DETECT_COPIED_LINKS] ?: true,
+            detectCopiedLinks = prefs[Keys.DETECT_COPIED_LINKS] ?: false,
             torrentUploadLimitBytesPerSec = prefs[Keys.TORRENT_UPLOAD_LIMIT_BYTES_PER_SEC] ?: 0L,
             showTorrentIpWarning = prefs[Keys.SHOW_TORRENT_IP_WARNING] ?: true,
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
