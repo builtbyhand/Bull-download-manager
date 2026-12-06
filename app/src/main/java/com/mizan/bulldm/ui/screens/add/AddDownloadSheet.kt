@@ -368,8 +368,8 @@ private fun AddDownloadContent(
     onOpenScheduleSettings: () -> Unit,
     onCancel: () -> Unit,
     onDownload: () -> Unit,
-    verticalSpacing: androidx.compose.ui.unit.Dp = Dimens.Space12,
     modifier: Modifier = Modifier,
+    verticalSpacing: androidx.compose.ui.unit.Dp = Dimens.Space12,
 ) {
     val reduceMotion = LocalReduceMotion.current
 

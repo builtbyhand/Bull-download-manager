@@ -1258,3 +1258,52 @@ Implemented on-demand MPEG-DASH (`.mpd`) video stream downloads without adding n
 - Updated `DashDownloader.buildTrackUnits` to emit `singleFileUrl` as a download unit when set, and always muxed downloaded tracks through `TsToMp4Remuxer.muxTracks` (including single-track streams) with cancellation checks in the final destination copy loop.
 - Updated `TsToMp4Remuxer.muxTracks` to interleave samples across all tracks in presentation-time order (`sampleTime`) without changing `TsToMp4Remuxer.remux` for HLS.
 - Extended `MpdParser` `SegmentTimeline` `S` handling for `r < 0` to repeat until the next `S`'s `t` or the period duration, and wired `.mpd`/DASH probing and `addDashDownload` (best video + audio defaults, unreachable/unchecked on unsupported or protected streams) into batch and web-page link lists.
+
+## Update 1.1 — Phase 8 — Final polish and release 1.1.0
+
+### Summary
+Completed final polish and bumped the app to `versionName = "1.1.0"` (`versionCode = 10`) in `app/build.gradle.kts`. Audited all Update 1.1 screens (`AddDownloadSheet`, `ScheduleScreen`, `SettingsScreen`, `DownloadsScreen`, `DetailsScreen`) for reduce-motion fallbacks (`LocalReduceMotion`), adaptive layouts (`compact`/`medium`/`expanded` + `imePadding`), light and dark contrast, 48 dp minimum touch targets, right-to-left (`Arrangement.Start`/`End`, `AutoMirrored` icons, `start`/`end` padding), 200% font scale wrapping, and complete translations across all 13 languages (`en`, `hi`, `bn`, `es`, `fr`, `de`, `pt-rBR`, `in`, `tr`, `ru`, `ar`, `ja`, `zh-rCN`). Updated `README.md` with the 1.1.0 feature set (batch links, 32 connections, schedules, learned server limits, web page link finder, FTP/FTPS, DASH, 6 accent colours, 13 languages, Show in folder), supported link types, and `jsoup` + `Apache Commons Net` acknowledgements without modifying signing or build instructions. Verified `AboutScreen.kt` includes `jsoup` (MIT) and `Apache Commons Net` (Apache-2.0), cleaned up `EmptySuperCall` in `AddDownloadViewModel.kt` and `ModifierParameter` in `AddDownloadSheet.kt`, and verified zero lint errors and zero missing translations.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Audited all Update 1.1 screens for restrained surfaces, clear hierarchy, and zero decorative clutter.
+- `.agents/skills/antislop-code/SKILL.md`: Removed redundant `super.onCleared()` and fixed `ModifierParameter` ordering in `AddDownloadSheet.kt`.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Verified consistent, concise copy and plural forms across all 13 `strings.xml` files.
+- `.agents/skills/antislop-human/SKILL.md`: Verified 48 dp touch targets, semantic labels, and light/dark contrast across all 6 accent palettes.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Verified compact/medium/expanded reflow, keyboard-open `imePadding`, RTL mirroring, and 200% font scale wrapping.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Verified `LocalReduceMotion` fallbacks on all Update 1.1 transitions and progress indicators.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved Bull DM naming and warm terracotta default identity.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Verified `Dimens`, `BullMotion`, and `withTabularNumerals()` usage across all Update 1.1 screens.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Scoped Phase 8 to final polish, version bump, README/About/PROGRESS updates, and lint cleanup without touching signing or icons.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Verified light/dark parity across all Update 1.1 components.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Confirmed zero lint errors, zero missing translations, and clean Room schema exports (`1.json` through `7.json`).
+- `.agents/skills/unslop/SKILL.md`: Verified every new screen and sheet section remains calm, focused, and free of AI UI tells.
+
+### Files changed
+- `README.md`
+- `app/build.gradle.kts`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `docs/PROGRESS.md`
+
+### Library versions
+- `org.jsoup:jsoup`: `1.18.3` (MIT)
+- `commons-net:commons-net`: `3.11.1` (Apache-2.0)
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- `OldTargetApi` (1), `AndroidGradlePluginVersion` (1), `GradleDependency` (1), `NewerVersionAvailable` (9): SDK, Kotlin, AGP, `compose-bom`, `jsoup`, `commons-net`, and `libtorrent4j` versions are intentionally pinned.
+- `UnusedAttribute` (2): `android:enableOnBackInvokedCallback="true"` and `android:localeConfig="@xml/locales_config"` in `AndroidManifest.xml` (API 33+ attributes).
+- `InsecureBaseConfiguration` (1): `cleartextTrafficPermitted="true"` in `network_security_config.xml` (required for HTTP downloads).
+- `ObsoleteSdkInt` (1): launcher icon `mipmap-anydpi-v26` kept untouched per Standing Order.
+- `ModifierParameter` (1): `sharedModifier` helper parameter in `DetailsScreen.kt`.
+- `PluralsCandidate` (4): existing formatted `%d` strings (`add_batch_found_summary`, `details_peers_seeds_value`, `hls_segments_progress`, `add_webpage_more_found`).
+- `TrustAllX509TrustManager` (2): inside prebuilt `commons-net-3.11.1.jar` (`FtpConnector` explicitly sets `TrustManagerUtils.getDefaultTrustManager(null)` and `HttpsURLConnection.getDefaultHostnameVerifier()`).
+- `UseKtx` (18): existing `Uri.parse(...)` calls.
+- Zero lint errors, zero missing translations, and zero missing plural quantities.

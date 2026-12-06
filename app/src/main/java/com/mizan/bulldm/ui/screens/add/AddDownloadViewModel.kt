@@ -1490,7 +1490,6 @@ class AddDownloadViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        super.onCleared()
         probeJob?.cancel()
         batchProbeJob?.cancel()
         webPageFetchJob?.cancel()

@@ -8,7 +8,7 @@
 
 # Bull DM
 
-### Modern Android download manager for HTTP/HTTPS files, BitTorrent & magnet links, and VOD HLS streams. Multi-segment acceleration, queue control, and privacy-first local storage powered by Kotlin, Jetpack Compose, and Material 3.
+### Modern Android download manager for HTTP/HTTPS files, FTP/FTPS, BitTorrent & magnet links, and VOD HLS/DASH streams. Multi-segment acceleration, scheduled downloads, web page link extraction, and privacy-first local storage powered by Kotlin, Jetpack Compose, and Material 3.
 
 <br/>
 
@@ -34,30 +34,32 @@
 
 ## Bull DM Overview
 
-Bull DM is an independent, native Android download manager built with **Kotlin**, **Jetpack Compose**, **Material 3**, **OkHttp 5**, **Room**, and **libtorrent4j**. Designed for speed, reliability, and calm visual clarity, it handles multi-connection HTTP/HTTPS downloads, BitTorrent/magnet links, and VOD HLS (`.m3u8`) streams in one unified queue.
+Bull DM is an independent, native Android download manager built with **Kotlin**, **Jetpack Compose**, **Material 3**, **OkHttp 5**, **jsoup**, **Apache Commons Net**, **Room**, and **libtorrent4j**. Designed for speed, reliability, and calm visual clarity, it handles multi-connection HTTP/HTTPS downloads, FTP/FTPS transfers, BitTorrent/magnet links, and VOD HLS (`.m3u8`) & MPEG-DASH (`.mpd`) streams in one unified queue.
 
-All download state, segment checkpoints, torrent resume data, and preferences remain strictly on-device, with durable recovery across pauses, network switches, app kills, and device reboots.
+All download state, segment checkpoints, learned per-host limits, torrent resume data, and preferences remain strictly on-device, with durable recovery across pauses, network switches, app kills, and device reboots.
 
 **Key Capabilities:**
 
-- **Multi-Segment HTTP/HTTPS Engine** — Up to 16 parallel connections per file with dynamic midpoint splitting, `If-Range` / `200`-restart safety, `Retry-After` backoff, and positional `FileChannel` writes
+- **Multi-Segment HTTP/HTTPS Engine** — Up to 32 parallel connections per file with dynamic midpoint splitting, `If-Range` / `200`-restart safety, `Retry-After` backoff, adaptive per-host connection limits, and positional `FileChannel` writes
+- **FTP & FTPS Transfers** — Passive binary transfers with explicit/implicit TLS (`AUTH TLS`, `PBSZ 0`, `PROT P`), system trust store validation, `REST` resume, and optional credentials
 - **BitTorrent & Magnet Downloads** — Powered by `libtorrent4j` with DHT, LSD, UPnP, NAT-PMP, per-file selection, 60-second & on-pause resume snapshots, upload rate limiting, and zero post-completion seeding
-- **HLS (`.m3u8`) Video Streams** — Quality variant picker, parallel segment downloading with `.part` → `.ts`/`.m4s` atomic resume, `AES-128` decryption, and platform `MediaExtractor` + `MediaMuxer` MP4 remuxing (with `.ts` fallback)
-- **Queue, Speed & Network Controls** — Configurable simultaneous downloads (1–5), global download speed cap, Wi-Fi-only mode (`WAITING_WIFI` / `WAITING_NETWORK`), and foreground service notifications with pause/resume/cancel/retry actions
-- **Flexible Storage & Link Intake** — Save to public `Download/Bull DM/` (MediaStore on Android 10+, FileProvider on Android 8–9) or any user-picked SAF folder, plus Android Share, "Open with", copied-link snackbar detection, `.torrent` files, and `magnet:` URIs
-- **Checksum Verification & Adaptive UI** — Streaming `MD5` / `SHA-1` / `SHA-256` verification, live segment map, rolling-digit tabular counters, Material You dynamic color, and responsive layouts across phones, foldables, tablets, and Chromebooks
+- **HLS (`.m3u8`) & DASH (`.mpd`) Video Streams** — Quality/audio pickers, parallel segment downloading with `.part` atomic resume, `AES-128` decryption (HLS), and platform `MediaExtractor` + `MediaMuxer` MP4 muxing
+- **Batch Links & Web Page Link Finder** — Paste or import `.txt` lists, or scan any `http`/`https` web page to filter and select downloadable files by type or category
+- **Queue, Schedules & Network Controls** — Configurable simultaneous downloads (1–5), daily download schedule window, global & window speed caps, Wi-Fi-only mode (`WAITING_WIFI` / `WAITING_NETWORK`), and foreground service notifications
+- **Flexible Storage & Link Intake** — Save to public `Download/Bull DM/` or any SAF folder with "Show in folder", plus Android Share, "Open with", and copied-link detection for `http://`, `https://`, `ftp://`, `ftps://`, `magnet:`, `.torrent`, `.m3u8`, and `.mpd`
+- **Checksum Verification, Themes & 13 Languages** — Streaming `MD5` / `SHA-1` / `SHA-256` verification, live segment map, 6 accent colours + Material You dynamic colour, full RTL support, and 13 languages
 
 <div align="center">
   <pre>
 ┌───────────────────────────────┬─────────────────────────────────────────────────┐
 │  ⚡ Multi-Engine Core         │  🎨 Material 3 Adaptive UI                      │
-│   • HTTP (1–16 segments)      │    [Compose + WindowSizeClass]                  │
+│   • HTTP (1–32) & FTP/FTPS    │    [Compose + WindowSizeClass + 6 Accents]      │
 │   • BitTorrent & Magnet       │       ├── Single-Pane (Compact / Medium)        │
-│   • HLS (.m3u8 → .mp4)        │       └── List-Detail Two-Pane (Expanded)       │
+│   • HLS (.m3u8) & DASH (.mpd) │       └── List-Detail Two-Pane (Expanded)       │
 ├───────────────────────────────┼─────────────────────────────────────────────────┤
 │  🔒 Privacy & Durability      │  📁 Storage & Intake                            │
-│   • Zero telemetry or ads     │    • MediaStore / Legacy / SAF Tree             │
-│   • Room + DataStore state    │    • Share, Open With, Clipboard, .torrent      │
+│   • Zero telemetry or ads     │    • MediaStore / Legacy / SAF + Show in folder │
+│   • Room + DataStore state    │    • Batch, Web Page Finder, Share, Clipboard   │
 └───────────────────────────────┴─────────────────────────────────────────────────┘
   </pre>
 </div>
@@ -92,10 +94,11 @@ sequenceDiagram
 
 ## Use Cases
 
-- **Large File Transfers** — Accelerate ISO images, archives, and APKs across up to 16 parallel connections with automatic resume
+- **Large File Transfers** — Accelerate ISO images, archives, and APKs across up to 32 parallel connections with automatic resume and learned host limits
+- **Scheduled Overnight Downloads** — Queue downloads to start and stop automatically inside a daily time window with optional Wi-Fi-only and speed overrides
+- **Web Page & Batch Link Grabbing** — Scan a web page or import a link list to queue multiple files, torrents, or streams in one tap
 - **Torrent & Magnet Downloads** — Pick only the files you want from a `.torrent` or `magnet:` link without seeding after completion
-- **Offline HLS Video Saving** — Download VOD `.m3u8` streams in your chosen resolution and remux cleanly to `.mp4`
-- **Metered-Friendly Queues** — Pause automatically when leaving Wi-Fi and resume automatically when Wi-Fi returns
+- **Offline HLS & DASH Video Saving** — Download VOD `.m3u8` and `.mpd` streams in your chosen video/audio quality and mux cleanly to `.mp4`
 
 ---
 
