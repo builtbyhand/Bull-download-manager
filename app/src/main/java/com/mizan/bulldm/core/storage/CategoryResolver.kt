@@ -3,7 +3,7 @@ package com.mizan.bulldm.core.storage
 import com.mizan.bulldm.core.model.Category
 
 object CategoryResolver {
-    private val videoExts = setOf("mp4", "mkv", "webm", "avi", "mov", "m4v", "3gp", "ts", "m3u8")
+    private val videoExts = setOf("mp4", "mkv", "webm", "avi", "mov", "m4v", "3gp", "ts", "m3u8", "mpd")
     private val audioExts = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "opus")
     private val imageExts = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "svg")
     private val documentExts = setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "epub", "csv")

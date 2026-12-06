@@ -4,6 +4,8 @@ import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.network.ProbeResult
 import com.mizan.bulldm.core.util.Hashing
+import com.mizan.bulldm.engine.dash.DashAudioRepresentation
+import com.mizan.bulldm.engine.dash.DashVideoRepresentation
 import com.mizan.bulldm.engine.ftp.FtpUrlParser
 import com.mizan.bulldm.engine.hls.HlsVariant
 import com.mizan.bulldm.engine.torrent.TorrentFileEntry
@@ -80,6 +82,11 @@ data class AddDownloadUiState(
     val isHls: Boolean = false,
     val hlsVariants: List<HlsVariant> = emptyList(),
     val selectedHlsVariantUrl: String? = null,
+    val isDash: Boolean = false,
+    val dashVideoReps: List<DashVideoRepresentation> = emptyList(),
+    val dashAudioReps: List<DashAudioRepresentation> = emptyList(),
+    val selectedDashVideoId: String? = null,
+    val selectedDashAudioId: String? = null,
     val batchRawText: String = "",
     val batchItems: List<BatchLinkItem> = emptyList(),
     val batchSkippedCount: Int = 0,
@@ -106,6 +113,14 @@ data class AddDownloadUiState(
 
     val isUnencryptedFtp: Boolean
         get() = FtpUrlParser.isUnencryptedFtpUrl(url)
+
+    val dashEstimatedBytes: Long
+        get() {
+            val v = dashVideoReps.firstOrNull { it.id == selectedDashVideoId }?.estimatedBytes ?: 0L
+            val a = dashAudioReps.firstOrNull { it.id == selectedDashAudioId }?.estimatedBytes ?: 0L
+            val sum = (if (v > 0L) v else 0L) + (if (a > 0L) a else 0L)
+            return if (sum > 0L) sum else -1L
+        }
 
     val isChecksumValid: Boolean
         get() = Hashing.isValidHex(checksumValue, checksumType)

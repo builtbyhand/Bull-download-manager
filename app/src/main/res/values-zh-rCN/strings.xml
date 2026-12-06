@@ -345,4 +345,12 @@
     <string name="action_hide">隐藏</string>
     <string name="error_ftp_auth">FTP 登录失败 — 请检查用户名和密码</string>
     <string name="error_ftp_untrusted_cert">服务器的安全证书不受信任</string>
+    <string name="add_dash_detected">检测到 DASH 流</string>
+    <string name="add_dash_video_label">视频画质</string>
+    <string name="add_dash_audio_label">音轨</string>
+    <string name="add_dash_audio_default">默认</string>
+    <string name="add_dash_estimated_size">预计大小：%1$s</string>
+    <string name="error_dash_multi_period">不支持多时段 DASH 流</string>
+    <string name="error_dash_unsupported_codecs">此流使用了 Bull DM 暂无法保存的格式</string>
+    <string name="error_dash_no_representation">在此流中未找到可用的视频或音频</string>
 </resources>

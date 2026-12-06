@@ -354,4 +354,12 @@
     <string name="action_hide">Gizle</string>
     <string name="error_ftp_auth">FTP oturum açma başarısız — kullanıcı adı ve parolayı kontrol edin</string>
     <string name="error_ftp_untrusted_cert">Sunucunun güvenlik sertifikasına güvenilmiyor</string>
+    <string name="add_dash_detected">DASH akışı algılandı</string>
+    <string name="add_dash_video_label">Video kalitesi</string>
+    <string name="add_dash_audio_label">Ses parçası</string>
+    <string name="add_dash_audio_default">Varsayılan</string>
+    <string name="add_dash_estimated_size">Tahmini boyut: %1$s</string>
+    <string name="error_dash_multi_period">Çok dönemli DASH akışları desteklenmiyor</string>
+    <string name="error_dash_unsupported_codecs">Bu akış Bull DM\'nin henüz kaydedemediği biçimleri kullanıyor</string>
+    <string name="error_dash_no_representation">Bu akışta kullanılabilir video veya ses bulunamadı</string>
 </resources>

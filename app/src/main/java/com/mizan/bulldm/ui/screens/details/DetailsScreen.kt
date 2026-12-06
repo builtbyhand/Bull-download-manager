@@ -797,7 +797,7 @@ private fun DetailsAnimatedHeader(
             val hlsTotal = uiState.liveProgress?.hlsTotalSegments?.takeIf { it > 0 }
                 ?: task.hlsTotalSegments
             val hlsDone = uiState.liveProgress?.hlsDoneSegments ?: task.hlsDoneSegments
-            val progressFraction = if (task.type == DownloadType.HLS && hlsTotal > 0) {
+            val progressFraction = if ((task.type == DownloadType.HLS || task.type == DownloadType.DASH) && hlsTotal > 0) {
                 (hlsDone.toFloat() / hlsTotal.toFloat()).coerceIn(0f, 1f)
             } else if (uiState.totalBytes > 0L) {
                 (uiState.downloadedBytes.toFloat() / uiState.totalBytes.toFloat()).coerceIn(0f, 1f)
@@ -817,7 +817,7 @@ private fun DetailsAnimatedHeader(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val sizeLabel = if (task.type == DownloadType.HLS && hlsTotal > 0) {
+                val sizeLabel = if ((task.type == DownloadType.HLS || task.type == DownloadType.DASH) && hlsTotal > 0) {
                     "${stringResource(R.string.hls_segments_progress, hlsDone, hlsTotal)} · $doneStr"
                 } else if (totalStr != null) {
                     stringResource(R.string.details_downloaded_of, doneStr, totalStr)

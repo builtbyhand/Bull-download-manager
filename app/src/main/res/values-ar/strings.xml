@@ -390,4 +390,12 @@
     <string name="action_hide">إخفاء</string>
     <string name="error_ftp_auth">فشل تسجيل دخول FTP — تحقق من اسم المستخدم وكلمة المرور</string>
     <string name="error_ftp_untrusted_cert">شهادة أمان الخادم غير موثوقة</string>
+    <string name="add_dash_detected">تم اكتشاف بث DASH</string>
+    <string name="add_dash_video_label">جودة الفيديو</string>
+    <string name="add_dash_audio_label">مسار الصوت</string>
+    <string name="add_dash_audio_default">افتراضي</string>
+    <string name="add_dash_estimated_size">الحجم التقديري: %1$s</string>
+    <string name="error_dash_multi_period">بثوث DASH متعددة الفترات غير مدعومة</string>
+    <string name="error_dash_unsupported_codecs">يستخدم هذا البث تنسيقات لا يستطيع Bull DM حفظها بعد</string>
+    <string name="error_dash_no_representation">لم يتم العثور على فيديو أو صوت صالح في هذا البث</string>
 </resources>

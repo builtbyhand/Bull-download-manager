@@ -11,6 +11,7 @@ import com.mizan.bulldm.core.network.ConnectivityObserver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadRepository
 import com.mizan.bulldm.di.IoDispatcher
+import com.mizan.bulldm.engine.dash.DashDownloader
 import com.mizan.bulldm.engine.ftp.FtpDownloader
 import com.mizan.bulldm.engine.http.DownloadOutcome
 import com.mizan.bulldm.engine.http.HttpDownloader
@@ -67,6 +68,7 @@ class DownloadScheduler @Inject constructor(
     private val httpDownloader: HttpDownloader,
     private val ftpDownloader: FtpDownloader,
     private val hlsDownloader: HlsDownloader,
+    private val dashDownloader: DashDownloader,
     private val torrentEngine: TorrentEngine,
     private val torrentSessionHolder: TorrentSessionHolder,
     private val storageManager: StorageManager,
@@ -268,7 +270,7 @@ class DownloadScheduler @Inject constructor(
                 if (task.type == DownloadType.TORRENT) {
                     storageManager.deleteTorrentStagingDir(task.infoHash)
                     storageManager.deletePrivateTorrentFile(task.infoHash)
-                } else if (task.type == DownloadType.HLS) {
+                } else if (task.type == DownloadType.HLS || task.type == DownloadType.DASH) {
                     storageManager.deleteHlsCacheDir(downloadId)
                 }
                 repository.deleteById(downloadId)
@@ -368,6 +370,34 @@ class DownloadScheduler @Inject constructor(
                 }
                 DownloadType.HLS -> {
                     hlsDownloader.download(
+                        task = task,
+                        wifiOnly = { wifiOnlySetting },
+                        speedMeter = state.speedMeter,
+                        onProgress = { downloaded, doneSegments, totalSegments ->
+                            val current = activeDownloads[downloadId]
+                            if (current != null) {
+                                current.downloadedBytes.set(downloaded)
+                                current.hlsDoneSegments = doneSegments
+                                current.hlsTotalSegments = totalSegments
+                                val frac = if (totalSegments > 0) {
+                                    (doneSegments.toFloat() / totalSegments.toFloat()).coerceIn(0f, 1f)
+                                } else {
+                                    0f
+                                }
+                                current.segmentFractions = listOf(frac)
+                            }
+                        },
+                        onTransferringChanged = { transferring ->
+                            val current = activeDownloads[downloadId]
+                            if (current != null) {
+                                current.isTransferring.set(transferring)
+                                updateTransferringFlag()
+                            }
+                        },
+                    )
+                }
+                DownloadType.DASH -> {
+                    dashDownloader.download(
                         task = task,
                         wifiOnly = { wifiOnlySetting },
                         speedMeter = state.speedMeter,

@@ -354,4 +354,12 @@
     <string name="action_hide">লুকান</string>
     <string name="error_ftp_auth">FTP লগইন ব্যর্থ হয়েছে — আপনার ব্যবহারকারীর নাম ও পাসওয়ার্ড যাচাই করুন</string>
     <string name="error_ftp_untrusted_cert">সার্ভারের নিরাপত্তা শংসাপত্রটি বিশ্বস্ত নয়</string>
+    <string name="add_dash_detected">DASH স্ট্রিম শনাক্ত হয়েছে</string>
+    <string name="add_dash_video_label">ভিডিও মান</string>
+    <string name="add_dash_audio_label">অডিও ট্র্যাক</string>
+    <string name="add_dash_audio_default">ডিফল্ট</string>
+    <string name="add_dash_estimated_size">আনুমানিক আকার: %1$s</string>
+    <string name="error_dash_multi_period">মাল্টি-পিরিয়ড DASH স্ট্রিম সমর্থিত নয়</string>
+    <string name="error_dash_unsupported_codecs">এই স্ট্রিমটি এমন ফরম্যাট ব্যবহার করে যা Bull DM এখনো সংরক্ষণ করতে পারে না</string>
+    <string name="error_dash_no_representation">এই স্ট্রিমে ব্যবহারযোগ্য কোনো ভিডিও বা অডিও পাওয়া যায়নি</string>
 </resources>

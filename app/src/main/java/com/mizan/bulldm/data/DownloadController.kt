@@ -293,6 +293,78 @@ class DownloadController @Inject constructor(
         return id
     }
 
+    suspend fun addDashDownload(
+        url: String,
+        finalUrl: String?,
+        desiredFileName: String,
+        dashVideoRepId: String?,
+        dashAudioRepId: String?,
+        headersJson: String = "{}",
+        connections: Int? = null,
+        treeUri: String? = null,
+        startPaused: Boolean = false,
+        startScheduled: Boolean = false,
+    ): String {
+        val settings = settingsRepository.getSettings()
+        val inWindow = startScheduled && ScheduleWindowCalculator.isWithinWindow(settings, ZonedDateTime.now())
+        val initialStatus = when {
+            startPaused -> DownloadStatus.PAUSED
+            startScheduled && !inWindow -> DownloadStatus.SCHEDULED
+            else -> DownloadStatus.QUEUED
+        }
+        val effectiveTreeUri = treeUri ?: settings.saveTreeUri
+        val destinationType = if (!effectiveTreeUri.isNullOrBlank()) {
+            DestinationType.SAF_TREE
+        } else {
+            storageManager.defaultDestinationType()
+        }
+        val baseName = FileNameResolver.sanitize(desiredFileName)
+            .substringBeforeLast('.')
+            .ifBlank { "video" }
+        val existingNames = storageManager.listExistingFileNames(destinationType, effectiveTreeUri) +
+            repository.getUnfinishedFileNames()
+        val uniqueName = FileNameResolver.deduplicate("$baseName.mp4", existingNames)
+        val now = System.currentTimeMillis()
+        val id = UUID.randomUUID().toString()
+
+        val task = DownloadTask(
+            id = id,
+            type = DownloadType.DASH,
+            url = url.trim(),
+            finalUrl = finalUrl,
+            fileName = uniqueName,
+            mimeType = "video/mp4",
+            category = Category.VIDEO,
+            totalBytes = -1L,
+            downloadedBytes = 0L,
+            status = initialStatus,
+            errorMessage = null,
+            supportsRanges = true,
+            etag = null,
+            lastModified = null,
+            connections = (connections ?: settings.connectionsPerDownload).coerceIn(1, 8),
+            headersJson = headersJson,
+            destinationType = destinationType,
+            destinationUri = null,
+            treeUri = effectiveTreeUri,
+            checksumType = ChecksumType.NONE,
+            checksumExpected = null,
+            checksumResult = ChecksumResult.NOT_CHECKED,
+            queueOrder = repository.nextQueueOrder(),
+            createdAt = now,
+            completedAt = null,
+            startedBySchedule = startScheduled && inWindow,
+            dashVideoRepId = dashVideoRepId,
+            dashAudioRepId = dashAudioRepId,
+        )
+        repository.insert(task)
+        if (initialStatus == DownloadStatus.QUEUED) {
+            startDownloadService()
+            scheduler.kick()
+        }
+        return id
+    }
+
     suspend fun addTorrentDownload(
         url: String,
         desiredName: String,
@@ -470,7 +542,7 @@ class DownloadController @Inject constructor(
             if (task?.type == DownloadType.TORRENT) {
                 storageManager.deleteTorrentStagingDir(task.infoHash)
                 storageManager.deletePrivateTorrentFile(task.infoHash)
-            } else if (task?.type == DownloadType.HLS) {
+            } else if (task?.type == DownloadType.HLS || task?.type == DownloadType.DASH) {
                 storageManager.deleteHlsCacheDir(downloadId)
             }
             repository.deleteById(downloadId)

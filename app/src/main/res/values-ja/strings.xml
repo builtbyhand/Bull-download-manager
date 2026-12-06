@@ -345,4 +345,12 @@
     <string name="action_hide">非表示</string>
     <string name="error_ftp_auth">FTP ログインに失敗しました — ユーザー名とパスワードを確認してください</string>
     <string name="error_ftp_untrusted_cert">サーバーのセキュリティ証明書が信頼されていません</string>
+    <string name="add_dash_detected">DASH ストリームを検出</string>
+    <string name="add_dash_video_label">画質</string>
+    <string name="add_dash_audio_label">音声トラック</string>
+    <string name="add_dash_audio_default">既定</string>
+    <string name="add_dash_estimated_size">推定サイズ: %1$s</string>
+    <string name="error_dash_multi_period">マルチピリオドの DASH ストリームには対応していません</string>
+    <string name="error_dash_unsupported_codecs">このストリームは Bull DM がまだ保存できない形式を使用しています</string>
+    <string name="error_dash_no_representation">このストリームに利用可能な映像または音声が見つかりません</string>
 </resources>

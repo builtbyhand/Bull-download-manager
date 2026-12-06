@@ -5,6 +5,7 @@ enum class DownloadType {
     TORRENT,
     HLS,
     FTP,
+    DASH,
 }
 
 enum class DownloadStatus {

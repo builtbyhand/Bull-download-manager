@@ -372,4 +372,12 @@
     <string name="action_hide">Скрыть</string>
     <string name="error_ftp_auth">Ошибка входа по FTP — проверьте имя пользователя и пароль</string>
     <string name="error_ftp_untrusted_cert">Сертификат безопасности сервера не является доверенным</string>
+    <string name="add_dash_detected">Обнаружен поток DASH</string>
+    <string name="add_dash_video_label">Качество видео</string>
+    <string name="add_dash_audio_label">Аудиодорожка</string>
+    <string name="add_dash_audio_default">По умолчанию</string>
+    <string name="add_dash_estimated_size">Примерный размер: %1$s</string>
+    <string name="error_dash_multi_period">Многопериодные потоки DASH не поддерживаются</string>
+    <string name="error_dash_unsupported_codecs">Этот поток использует форматы, которые Bull DM пока не может сохранить</string>
+    <string name="error_dash_no_representation">В этом потоке не найдено подходящего видео или аудио</string>
 </resources>

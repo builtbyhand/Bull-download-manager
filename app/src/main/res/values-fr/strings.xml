@@ -363,4 +363,12 @@
     <string name="action_hide">Masquer</string>
     <string name="error_ftp_auth">Échec de la connexion FTP — vérifiez votre nom d\'utilisateur et votre mot de passe</string>
     <string name="error_ftp_untrusted_cert">Le certificat de sécurité du serveur n\'est pas approuvé</string>
+    <string name="add_dash_detected">Flux DASH détecté</string>
+    <string name="add_dash_video_label">Qualité vidéo</string>
+    <string name="add_dash_audio_label">Piste audio</string>
+    <string name="add_dash_audio_default">Par défaut</string>
+    <string name="add_dash_estimated_size">Taille estimée : %1$s</string>
+    <string name="error_dash_multi_period">Les flux DASH multi-périodes ne sont pas pris en charge</string>
+    <string name="error_dash_unsupported_codecs">Ce flux utilise des formats que Bull DM ne peut pas encore enregistrer</string>
+    <string name="error_dash_no_representation">Aucune piste vidéo ou audio utilisable dans ce flux</string>
 </resources>

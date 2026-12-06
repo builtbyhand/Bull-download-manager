@@ -354,4 +354,12 @@
     <string name="action_hide">छिपाएँ</string>
     <string name="error_ftp_auth">FTP लॉगिन विफल रहा — अपना उपयोगकर्ता नाम और पासवर्ड जाँचें</string>
     <string name="error_ftp_untrusted_cert">सर्वर का सुरक्षा प्रमाणपत्र विश्वसनीय नहीं है</string>
+    <string name="add_dash_detected">DASH स्ट्रीम मिली</string>
+    <string name="add_dash_video_label">वीडियो गुणवत्ता</string>
+    <string name="add_dash_audio_label">ऑडियो ट्रैक</string>
+    <string name="add_dash_audio_default">डिफ़ॉल्ट</string>
+    <string name="add_dash_estimated_size">अनुमानित आकार: %1$s</string>
+    <string name="error_dash_multi_period">मल्टी-पीरियड DASH स्ट्रीम समर्थित नहीं हैं</string>
+    <string name="error_dash_unsupported_codecs">यह स्ट्रीम ऐसे फ़ॉर्मेट का उपयोग करती है जिन्हें Bull DM अभी सहेज नहीं सकता</string>
+    <string name="error_dash_no_representation">इस स्ट्रीम में कोई उपयोगी वीडियो या ऑडियो नहीं मिला</string>
 </resources>

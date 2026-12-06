@@ -1196,3 +1196,60 @@ Implemented `ftp://` and `ftps://` download support using Apache Commons Net (`c
 - Updated `FtpConnector.connectFtps` to select FTPS mode by port: implicit TLS only on port 990, explicit `AUTH TLS` only on other explicit ports, and explicit TLS on port 21 first with implicit 990 fallback when no port is given.
 - Restricted `FtpFatalException.UntrustedCertificate` in `FtpConnector` to `SSLException`s whose cause chain contains `CertificateException` or `CertPathValidatorException`, rethrowing other `SSLException`s as normal `IOException`s for retry.
 - Reset the retry counter in `FtpDownloader` whenever an attempt writes additional bytes so only consecutive failures count toward the 5-retry limit.
+
+## Update 1.1 — Phase 7 — DASH video streams
+
+### Summary
+Implemented on-demand MPEG-DASH (`.mpd`) video stream downloads without adding new external libraries. Built `MpdParser` using `android.util.Xml` (`XmlPullParser`) supporting `MPD type="static"`, single `Period`, `AdaptationSet` and `Representation`, nested/relative `BaseURL` resolution, `SegmentTemplate` (`$RepresentationID$`, `$Number$`, `$Bandwidth$`, `$Time$`, `%0Nd` width padding, `SegmentTimeline` `S` with `t`/`d`/`r`, uniform `duration`/`timescale`/`startNumber`), `SegmentList` (`Initialization` + `SegmentURL`), single-file `BaseURL` representations (routed to the HTTP engine), ISO 8601 durations, early errors for `dynamic`/multi-period/`ContentProtection`/unsupported codecs (`avc1`/`hvc1`/`hev1` video, `mp4a` audio only). Added `DownloadType.DASH` and `dashVideoRepId`/`dashAudioRepId` columns on `DownloadEntity`/`DownloadTask` with Room `MIGRATION_6_7` (`BullDatabase` version 7 and exported schema `7.json`). Built `DashDownloader` (parallel init + media segment fetching with `Semaphore(8)`, retry delays, network-loss handling, `SpeedLimiter`, `SpeedMeter`, per-segment `.part` resume, 3x estimated-size space check, track concatenation, and `MediaExtractor` + `MediaMuxer` MP4 muxing via `TsToMp4Remuxer.muxTracks` during `PROCESSING`, plus cache cleanup). Added video/audio quality pickers and estimated size in `AddDownloadSheet`, `"n of m segments"` progress in `DownloadListItem` and `DetailsScreen`, `CategoryResolver` `.mpd` video recognition, and all 8 new strings across all 13 language files.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Integrated the DASH video and audio dropdown pickers cleanly into `AddDownloadSheet` mirroring the HLS picker.
+- `.agents/skills/antislop-code/SKILL.md`: Added `TsToMp4Remuxer.muxTracks` alongside `remux` without altering HLS behavior.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used exact spec copy (`"This stream uses formats Bull DM can't save yet"`) across all 13 locales.
+- `.agents/skills/antislop-human/SKILL.md`: Preserved 48 dp touch targets on the video and audio quality dropdowns.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Verified DASH pickers and estimated size label wrap cleanly on compact and expanded widths.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Reused `AnimatedVisibility` and `ExposedDropdownMenuBox` styling from the HLS picker.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved Bull DM naming and consistent error messaging.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens` and `withTabularNumerals()` for bitrates, resolutions, and estimated sizes.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented Phase 7 DASH downloads only without starting Phase 8.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained light/dark contrast across dropdowns and estimated-size text.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Attached `awaitCancellation()` call cancellation to manifest and segment fetches and cleaned up cache directories on success, cancel, and delete.
+- `.agents/skills/unslop/SKILL.md`: Kept the DASH picker minimal with sensible best-quality defaults.
+
+### Files added
+- `app/schemas/com.mizan.bulldm.core.database.BullDatabase/7.json`
+- `app/src/main/java/com/mizan/bulldm/engine/dash/DashDownloader.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/dash/MpdParser.kt`
+
+### Files changed
+- `app/src/main/java/com/mizan/bulldm/core/database/BullDatabase.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadEntity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/Migrations.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/DownloadTask.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/Enums.kt`
+- `app/src/main/java/com/mizan/bulldm/core/storage/CategoryResolver.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/DownloadScheduler.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/hls/TsToMp4Remuxer.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`
+
+### Library versions
+- No new libraries added (uses Android platform `android.util.Xml`, `MediaExtractor`, and `MediaMuxer`).
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.

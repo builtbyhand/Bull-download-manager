@@ -34,4 +34,6 @@ data class DownloadTask(
     val startedBySchedule: Boolean = false,
     val ftpUsername: String? = null,
     val ftpPassword: String? = null,
+    val dashVideoRepId: String? = null,
+    val dashAudioRepId: String? = null,
 )

@@ -363,4 +363,12 @@
     <string name="action_hide">Ocultar</string>
     <string name="error_ftp_auth">Falha no login FTP — verifique usuário e senha</string>
     <string name="error_ftp_untrusted_cert">O certificado de segurança do servidor não é confiável</string>
+    <string name="add_dash_detected">Stream DASH detectado</string>
+    <string name="add_dash_video_label">Qualidade do vídeo</string>
+    <string name="add_dash_audio_label">Faixa de áudio</string>
+    <string name="add_dash_audio_default">Padrão</string>
+    <string name="add_dash_estimated_size">Tamanho estimado: %1$s</string>
+    <string name="error_dash_multi_period">Streams DASH multi-período não são suportados</string>
+    <string name="error_dash_unsupported_codecs">Este stream usa formatos que o Bull DM ainda não consegue salvar</string>
+    <string name="error_dash_no_representation">Nenhum vídeo ou áudio utilizável encontrado neste stream</string>
 </resources>

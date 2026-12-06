@@ -199,6 +199,8 @@ fun AddDownloadSheet(
                 onSelectAllTorrentFiles = viewModel::onSelectAllTorrentFiles,
                 onSelectNoTorrentFiles = viewModel::onSelectNoTorrentFiles,
                 onHlsVariantSelected = viewModel::onHlsVariantSelected,
+                onDashVideoSelected = viewModel::onDashVideoSelected,
+                onDashAudioSelected = viewModel::onDashAudioSelected,
                 onBatchTextChanged = viewModel::onBatchTextChanged,
                 onImportBatchFile = { batchTextFileLauncher.launch(arrayOf("text/plain")) },
                 onBatchToggleItem = viewModel::onBatchToggleItem,
@@ -266,6 +268,8 @@ fun AddDownloadSheet(
                     onSelectAllTorrentFiles = viewModel::onSelectAllTorrentFiles,
                     onSelectNoTorrentFiles = viewModel::onSelectNoTorrentFiles,
                     onHlsVariantSelected = viewModel::onHlsVariantSelected,
+                    onDashVideoSelected = viewModel::onDashVideoSelected,
+                    onDashAudioSelected = viewModel::onDashAudioSelected,
                     onBatchTextChanged = viewModel::onBatchTextChanged,
                     onImportBatchFile = { batchTextFileLauncher.launch(arrayOf("text/plain")) },
                     onBatchToggleItem = viewModel::onBatchToggleItem,
@@ -344,6 +348,8 @@ private fun AddDownloadContent(
     onSelectAllTorrentFiles: () -> Unit,
     onSelectNoTorrentFiles: () -> Unit,
     onHlsVariantSelected: (String) -> Unit,
+    onDashVideoSelected: (String) -> Unit,
+    onDashAudioSelected: (String) -> Unit,
     onBatchTextChanged: (String) -> Unit,
     onImportBatchFile: () -> Unit,
     onBatchToggleItem: (String) -> Unit,
@@ -702,6 +708,145 @@ private fun AddDownloadContent(
                                 }
                             }
                         }
+                    }
+                } else if (uiState.isDash) {
+                    Text(
+                        text = stringResource(R.string.add_dash_detected),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    if (uiState.dashVideoReps.isNotEmpty()) {
+                        var videoExpanded by remember { mutableStateOf(false) }
+                        val selectedVideo = uiState.dashVideoReps.firstOrNull {
+                            it.id == uiState.selectedDashVideoId
+                        } ?: uiState.dashVideoReps.first()
+                        val selectedVideoLabel = buildString {
+                            if (selectedVideo.width > 0 && selectedVideo.height > 0) {
+                                append("${selectedVideo.width}x${selectedVideo.height}")
+                            } else {
+                                append(selectedVideo.id)
+                            }
+                            if (selectedVideo.bandwidth > 0L) {
+                                append(" · ")
+                                append(Formatters.formatSpeed(selectedVideo.bandwidth / 8L))
+                            }
+                        }
+                        ExposedDropdownMenuBox(
+                            expanded = videoExpanded,
+                            onExpandedChange = { videoExpanded = it },
+                        ) {
+                            OutlinedTextField(
+                                value = selectedVideoLabel,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text(stringResource(R.string.add_dash_video_label)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = videoExpanded)
+                                },
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth(),
+                            )
+                            ExposedDropdownMenu(
+                                expanded = videoExpanded,
+                                onDismissRequest = { videoExpanded = false },
+                            ) {
+                                uiState.dashVideoReps.forEach { rep ->
+                                    val label = buildString {
+                                        if (rep.width > 0 && rep.height > 0) {
+                                            append("${rep.width}x${rep.height}")
+                                        } else {
+                                            append(rep.id)
+                                        }
+                                        if (rep.bandwidth > 0L) {
+                                            append(" · ")
+                                            append(Formatters.formatSpeed(rep.bandwidth / 8L))
+                                        }
+                                    }
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                                            )
+                                        },
+                                        onClick = {
+                                            videoExpanded = false
+                                            onDashVideoSelected(rep.id)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (uiState.dashAudioReps.isNotEmpty()) {
+                        var audioExpanded by remember { mutableStateOf(false) }
+                        val selectedAudio = uiState.dashAudioReps.firstOrNull {
+                            it.id == uiState.selectedDashAudioId
+                        } ?: uiState.dashAudioReps.first()
+                        val selectedAudioLabel = buildString {
+                            append(selectedAudio.language?.uppercase() ?: stringResource(R.string.add_dash_audio_default))
+                            if (selectedAudio.bandwidth > 0L) {
+                                append(" · ")
+                                append(Formatters.formatSpeed(selectedAudio.bandwidth / 8L))
+                            }
+                        }
+                        ExposedDropdownMenuBox(
+                            expanded = audioExpanded,
+                            onExpandedChange = { audioExpanded = it },
+                        ) {
+                            OutlinedTextField(
+                                value = selectedAudioLabel,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text(stringResource(R.string.add_dash_audio_label)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = audioExpanded)
+                                },
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth(),
+                            )
+                            ExposedDropdownMenu(
+                                expanded = audioExpanded,
+                                onDismissRequest = { audioExpanded = false },
+                            ) {
+                                uiState.dashAudioReps.forEach { rep ->
+                                    val label = buildString {
+                                        append(rep.language?.uppercase() ?: stringResource(R.string.add_dash_audio_default))
+                                        if (rep.bandwidth > 0L) {
+                                            append(" · ")
+                                            append(Formatters.formatSpeed(rep.bandwidth / 8L))
+                                        }
+                                    }
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                                            )
+                                        },
+                                        onClick = {
+                                            audioExpanded = false
+                                            onDashAudioSelected(rep.id)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (uiState.dashEstimatedBytes > 0L) {
+                        Text(
+                            text = stringResource(
+                                R.string.add_dash_estimated_size,
+                                Formatters.formatBytes(uiState.dashEstimatedBytes),
+                            ),
+                            style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 } else {
                     val sizeText = if (probe.result.totalBytes > 0L) {

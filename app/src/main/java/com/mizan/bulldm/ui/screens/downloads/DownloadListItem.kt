@@ -459,7 +459,7 @@ fun DownloadListItem(
                 val hlsTotal = item.liveProgress?.hlsTotalSegments?.takeIf { it > 0 }
                     ?: task.hlsTotalSegments
                 val hlsDone = item.liveProgress?.hlsDoneSegments ?: task.hlsDoneSegments
-                val progressFraction = if (task.type == DownloadType.HLS && hlsTotal > 0) {
+                val progressFraction = if ((task.type == DownloadType.HLS || task.type == DownloadType.DASH) && hlsTotal > 0) {
                     (hlsDone.toFloat() / hlsTotal.toFloat()).coerceIn(0f, 1f)
                 } else if (item.totalBytes > 0L) {
                     (item.downloadedBytes.toFloat() / item.totalBytes.toFloat()).coerceIn(0f, 1f)
@@ -495,7 +495,7 @@ private fun buildStatusLine(
             val hlsTotal = item.liveProgress?.hlsTotalSegments?.takeIf { it > 0 }
                 ?: task.hlsTotalSegments
             val hlsDone = item.liveProgress?.hlsDoneSegments ?: task.hlsDoneSegments
-            if (task.type == DownloadType.HLS && hlsTotal > 0) {
+            if ((task.type == DownloadType.HLS || task.type == DownloadType.DASH) && hlsTotal > 0) {
                 val segText = context.getString(R.string.hls_segments_progress, hlsDone, hlsTotal)
                 "$segText · $done · $speed"
             } else if (total != null) {
@@ -513,7 +513,7 @@ private fun buildStatusLine(
             val hlsTotal = item.liveProgress?.hlsTotalSegments?.takeIf { it > 0 }
                 ?: task.hlsTotalSegments
             val hlsDone = item.liveProgress?.hlsDoneSegments ?: task.hlsDoneSegments
-            if (task.type == DownloadType.HLS && hlsTotal > 0) {
+            if ((task.type == DownloadType.HLS || task.type == DownloadType.DASH) && hlsTotal > 0) {
                 val segText = context.getString(R.string.hls_segments_progress, hlsDone, hlsTotal)
                 "${context.getString(R.string.status_paused_unknown, done)} · $segText"
             } else if (total != null) {

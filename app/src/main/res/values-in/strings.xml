@@ -345,4 +345,12 @@
     <string name="action_hide">Sembunyikan</string>
     <string name="error_ftp_auth">Login FTP gagal — periksa nama pengguna dan kata sandi</string>
     <string name="error_ftp_untrusted_cert">Sertifikat keamanan server tidak dipercaya</string>
+    <string name="add_dash_detected">Aliran DASH terdeteksi</string>
+    <string name="add_dash_video_label">Kualitas video</string>
+    <string name="add_dash_audio_label">Trek audio</string>
+    <string name="add_dash_audio_default">Default</string>
+    <string name="add_dash_estimated_size">Perkiraan ukuran: %1$s</string>
+    <string name="error_dash_multi_period">Aliran DASH multi-periode tidak didukung</string>
+    <string name="error_dash_unsupported_codecs">Aliran ini menggunakan format yang belum dapat disimpan oleh Bull DM</string>
+    <string name="error_dash_no_representation">Tidak ada video atau audio yang dapat digunakan dalam aliran ini</string>
 </resources>

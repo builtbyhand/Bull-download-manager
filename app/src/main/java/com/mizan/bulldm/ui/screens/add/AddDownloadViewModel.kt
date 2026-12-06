@@ -16,6 +16,9 @@ import com.mizan.bulldm.core.storage.CategoryResolver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
 import com.mizan.bulldm.di.IoDispatcher
+import com.mizan.bulldm.engine.dash.DashDownloader
+import com.mizan.bulldm.engine.dash.MpdParseOutcome
+import com.mizan.bulldm.engine.dash.MpdParser
 import com.mizan.bulldm.engine.ftp.FtpProbe
 import com.mizan.bulldm.engine.ftp.FtpUrlParser
 import com.mizan.bulldm.engine.hls.HlsDownloader
@@ -60,6 +63,7 @@ class AddDownloadViewModel @Inject constructor(
     private val ftpProbe: FtpProbe,
     private val webPageLinkExtractor: WebPageLinkExtractor,
     private val hlsDownloader: HlsDownloader,
+    private val dashDownloader: DashDownloader,
     private val torrentEngine: TorrentEngine,
     private val downloadController: DownloadController,
     private val settingsRepository: SettingsRepository,
@@ -573,6 +577,14 @@ class AddDownloadViewModel @Inject constructor(
         _uiState.update { it.copy(selectedHlsVariantUrl = variantUrl) }
     }
 
+    fun onDashVideoSelected(id: String) {
+        _uiState.update { it.copy(selectedDashVideoId = id) }
+    }
+
+    fun onDashAudioSelected(id: String) {
+        _uiState.update { it.copy(selectedDashAudioId = id) }
+    }
+
     fun onDownloadClick() {
         val state = _uiState.value
         if (!state.canDownload) return
@@ -636,6 +648,43 @@ class AddDownloadViewModel @Inject constructor(
                     treeUri = state.treeUri,
                     startScheduled = startScheduled,
                 )
+            } else if (state.isDash) {
+                val chosenVideo = state.dashVideoReps.firstOrNull { it.id == state.selectedDashVideoId }
+                val chosenAudio = state.dashAudioReps.firstOrNull { it.id == state.selectedDashAudioId }
+                val singleUrl = when {
+                    chosenVideo?.singleFileUrl != null && chosenAudio == null -> chosenVideo.singleFileUrl
+                    chosenAudio?.singleFileUrl != null && chosenVideo == null -> chosenAudio.singleFileUrl
+                    else -> null
+                }
+                if (singleUrl != null) {
+                    downloadController.addHttpDownload(
+                        url = singleUrl,
+                        finalUrl = singleUrl,
+                        desiredFileName = state.fileName.trim(),
+                        mimeType = "video/mp4",
+                        category = Category.VIDEO,
+                        totalBytes = -1L,
+                        supportsRanges = true,
+                        etag = null,
+                        lastModified = null,
+                        headersJson = headersJson,
+                        connections = state.connections,
+                        treeUri = state.treeUri,
+                        startScheduled = startScheduled,
+                    )
+                } else {
+                    downloadController.addDashDownload(
+                        url = state.url,
+                        finalUrl = probe.finalUrl,
+                        desiredFileName = state.fileName.trim(),
+                        dashVideoRepId = state.selectedDashVideoId,
+                        dashAudioRepId = state.selectedDashAudioId,
+                        headersJson = headersJson,
+                        connections = state.connections,
+                        treeUri = state.treeUri,
+                        startScheduled = startScheduled,
+                    )
+                }
             } else if (state.isHls) {
                 downloadController.addHlsDownload(
                     url = state.url,
@@ -764,6 +813,11 @@ class AddDownloadViewModel @Inject constructor(
                     isHls = false,
                     hlsVariants = emptyList(),
                     selectedHlsVariantUrl = null,
+                    isDash = false,
+                    dashVideoReps = emptyList(),
+                    dashAudioReps = emptyList(),
+                    selectedDashVideoId = null,
+                    selectedDashAudioId = null,
                     probeState = ProbeUiState.Loading,
                 )
             }
@@ -784,7 +838,52 @@ class AddDownloadViewModel @Inject constructor(
             when (probeOutcome) {
                 is ProbeOutcome.Success -> {
                     val result = probeOutcome.result
-                    if (!isFtp && M3u8Parser.isHls(result.finalUrl, result.mimeType)) {
+                    if (!isFtp && MpdParser.isDash(result.finalUrl, result.mimeType)) {
+                        val mpdText = withContext(ioDispatcher) {
+                            dashDownloader.fetchManifest(result.finalUrl, headers)
+                        }
+                        if (mpdText == null) {
+                            _uiState.update {
+                                it.copy(
+                                    probeState = ProbeUiState.Error(context.getString(R.string.error_server_no_response)),
+                                    isDuplicate = duplicate != null,
+                                )
+                            }
+                        } else {
+                            when (val parsed = MpdParser.parse(result.finalUrl, mpdText)) {
+                                is MpdParseOutcome.Error -> {
+                                    _uiState.update {
+                                        it.copy(
+                                            probeState = ProbeUiState.Error(
+                                                dashDownloader.mapErrorMessage(parsed.error),
+                                            ),
+                                            isDuplicate = duplicate != null,
+                                        )
+                                    }
+                                }
+                                is MpdParseOutcome.Success -> {
+                                    val m = parsed.manifest
+                                    val baseName = result.suggestedFileName
+                                        .substringBeforeLast('.')
+                                        .ifBlank { "video" }
+                                    _uiState.update {
+                                        it.copy(
+                                            isDash = true,
+                                            dashVideoReps = m.videoRepresentations,
+                                            dashAudioReps = m.audioRepresentations,
+                                            selectedDashVideoId = m.videoRepresentations.firstOrNull()?.id,
+                                            selectedDashAudioId = m.audioRepresentations.firstOrNull()?.id,
+                                            probeState = ProbeUiState.Success(result),
+                                            fileName = "$baseName.mp4",
+                                            category = Category.VIDEO,
+                                            isDuplicate = duplicate != null,
+                                            duplicateConfirmed = false,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else if (!isFtp && M3u8Parser.isHls(result.finalUrl, result.mimeType)) {
                         val playlist = withContext(ioDispatcher) {
                             hlsDownloader.fetchPlaylist(result.finalUrl, headers)
                         }
