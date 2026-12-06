@@ -13,6 +13,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -40,6 +42,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -198,6 +201,14 @@ fun AddDownloadSheet(
                 onBatchSelectAll = viewModel::onBatchSelectAll,
                 onBatchSelectNone = viewModel::onBatchSelectNone,
                 onBatchStartNowChanged = viewModel::onBatchStartNowChanged,
+                onWebPageUrlChanged = viewModel::onWebPageUrlChanged,
+                onFindWebPageLinks = viewModel::onFindWebPageLinks,
+                onWebPageFilterChanged = viewModel::onWebPageFilterChanged,
+                onWebPageCategoryFilterChanged = viewModel::onWebPageCategoryFilterChanged,
+                onWebPageToggleItem = viewModel::onWebPageToggleItem,
+                onWebPageSelectAll = viewModel::onWebPageSelectAll,
+                onWebPageSelectNone = viewModel::onWebPageSelectNone,
+                onWebPageStartNowChanged = viewModel::onWebPageStartNowChanged,
                 onStartScheduledChanged = viewModel::onStartScheduledChanged,
                 onOpenScheduleSettings = {
                     handleDismiss()
@@ -255,6 +266,14 @@ fun AddDownloadSheet(
                     onBatchSelectAll = viewModel::onBatchSelectAll,
                     onBatchSelectNone = viewModel::onBatchSelectNone,
                     onBatchStartNowChanged = viewModel::onBatchStartNowChanged,
+                    onWebPageUrlChanged = viewModel::onWebPageUrlChanged,
+                    onFindWebPageLinks = viewModel::onFindWebPageLinks,
+                    onWebPageFilterChanged = viewModel::onWebPageFilterChanged,
+                    onWebPageCategoryFilterChanged = viewModel::onWebPageCategoryFilterChanged,
+                    onWebPageToggleItem = viewModel::onWebPageToggleItem,
+                    onWebPageSelectAll = viewModel::onWebPageSelectAll,
+                    onWebPageSelectNone = viewModel::onWebPageSelectNone,
+                    onWebPageStartNowChanged = viewModel::onWebPageStartNowChanged,
                     onStartScheduledChanged = viewModel::onStartScheduledChanged,
                     onOpenScheduleSettings = {
                         handleDismiss()
@@ -323,6 +342,14 @@ private fun AddDownloadContent(
     onBatchSelectAll: () -> Unit,
     onBatchSelectNone: () -> Unit,
     onBatchStartNowChanged: (Boolean) -> Unit,
+    onWebPageUrlChanged: (String) -> Unit,
+    onFindWebPageLinks: () -> Unit,
+    onWebPageFilterChanged: (WebPageFilter) -> Unit,
+    onWebPageCategoryFilterChanged: (Category?) -> Unit,
+    onWebPageToggleItem: (String) -> Unit,
+    onWebPageSelectAll: () -> Unit,
+    onWebPageSelectNone: () -> Unit,
+    onWebPageStartNowChanged: (Boolean) -> Unit,
     onStartScheduledChanged: (Boolean) -> Unit,
     onOpenScheduleSettings: () -> Unit,
     onCancel: () -> Unit,
@@ -346,18 +373,35 @@ private fun AddDownloadContent(
             SegmentedButton(
                 selected = uiState.addMode == AddMode.SINGLE,
                 onClick = { onAddModeChanged(AddMode.SINGLE) },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
                 modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
             ) {
-                Text(stringResource(R.string.add_mode_single))
+                Text(
+                    text = stringResource(R.string.add_mode_single),
+                    maxLines = 1,
+                )
             }
             SegmentedButton(
                 selected = uiState.addMode == AddMode.MULTIPLE,
                 onClick = { onAddModeChanged(AddMode.MULTIPLE) },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
                 modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
             ) {
-                Text(stringResource(R.string.add_mode_multiple))
+                Text(
+                    text = stringResource(R.string.add_mode_multiple),
+                    maxLines = 1,
+                )
+            }
+            SegmentedButton(
+                selected = uiState.addMode == AddMode.WEB_PAGE,
+                onClick = { onAddModeChanged(AddMode.WEB_PAGE) },
+                shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
+                modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+            ) {
+                Text(
+                    text = stringResource(R.string.add_mode_webpage),
+                    maxLines = 1,
+                )
             }
         }
 
@@ -387,6 +431,24 @@ private fun AddDownloadContent(
                     onResetSaveFolder = onResetSaveFolder,
                     onConnectionsChanged = onConnectionsChanged,
                     onBatchStartNowChanged = onBatchStartNowChanged,
+                    onStartScheduledChanged = onStartScheduledChanged,
+                    onOpenScheduleSettings = onOpenScheduleSettings,
+                )
+            } else if (mode == AddMode.WEB_PAGE) {
+                WebPageModeContent(
+                    uiState = uiState,
+                    verticalSpacing = verticalSpacing,
+                    onWebPageUrlChanged = onWebPageUrlChanged,
+                    onFindWebPageLinks = onFindWebPageLinks,
+                    onWebPageFilterChanged = onWebPageFilterChanged,
+                    onWebPageCategoryFilterChanged = onWebPageCategoryFilterChanged,
+                    onWebPageToggleItem = onWebPageToggleItem,
+                    onWebPageSelectAll = onWebPageSelectAll,
+                    onWebPageSelectNone = onWebPageSelectNone,
+                    onPickSaveFolder = onPickSaveFolder,
+                    onResetSaveFolder = onResetSaveFolder,
+                    onConnectionsChanged = onConnectionsChanged,
+                    onWebPageStartNowChanged = onWebPageStartNowChanged,
                     onStartScheduledChanged = onStartScheduledChanged,
                     onOpenScheduleSettings = onOpenScheduleSettings,
                 )
@@ -847,8 +909,12 @@ private fun AddDownloadContent(
                 onClick = onDownload,
                 enabled = uiState.canDownload,
             ) {
-                if (uiState.addMode == AddMode.MULTIPLE) {
-                    val count = uiState.batchCheckedCount
+                if (uiState.addMode == AddMode.MULTIPLE || uiState.addMode == AddMode.WEB_PAGE) {
+                    val count = if (uiState.addMode == AddMode.MULTIPLE) {
+                        uiState.batchCheckedCount
+                    } else {
+                        uiState.webPageCheckedCount
+                    }
                     RollingText(
                         text = pluralStringResource(R.plurals.add_batch_download_count, count, count),
                         style = MaterialTheme.typography.labelLarge,
@@ -995,60 +1061,11 @@ private fun MultipleModeContent(
                         items = uiState.batchItems,
                         key = { it.url },
                     ) { item ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = Dimens.MinTouchTarget)
-                                .clickable { onBatchToggleItem(item.url) }
-                                .semantics(mergeDescendants = true) {}
-                                .padding(horizontal = Dimens.Space8, vertical = Dimens.Space4),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(
-                                checked = item.isChecked,
-                                onCheckedChange = { onBatchToggleItem(item.url) },
-                            )
-                            Spacer(modifier = Modifier.width(Dimens.Space8))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.fileName.ifBlank { item.url },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.MiddleEllipsis,
-                                )
-                                val sizeText = if (item.totalBytes > 0L) {
-                                    Formatters.formatBytes(item.totalBytes)
-                                } else {
-                                    stringResource(R.string.add_unknown_size)
-                                }
-                                val statusText = when {
-                                    item.isDuplicate -> stringResource(R.string.add_duplicate_warning)
-                                    item.status == BatchLinkStatus.CHECKING ->
-                                        stringResource(R.string.add_batch_status_checking)
-                                    item.status == BatchLinkStatus.READY ->
-                                        stringResource(R.string.add_batch_status_ready)
-                                    else -> stringResource(R.string.add_batch_status_unreachable)
-                                }
-                                Text(
-                                    text = "$sizeText · $statusText",
-                                    style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
-                                    color = if (item.status == BatchLinkStatus.UNREACHABLE) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    maxLines = 2,
-                                )
-                            }
-                            if (item.status == BatchLinkStatus.CHECKING) {
-                                Spacer(modifier = Modifier.width(Dimens.Space8))
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                            }
-                        }
+                        BatchLinkItemRow(
+                            item = item,
+                            showHost = false,
+                            onToggle = { onBatchToggleItem(item.url) },
+                        )
                     }
                 }
             }
@@ -1210,6 +1227,324 @@ private fun ConnectionsSliderSection(
             steps = 30,
         )
     }
+}
+
+@Composable
+private fun BatchLinkItemRow(
+    item: BatchLinkItem,
+    showHost: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dimens.MinTouchTarget)
+            .clickable(onClick = onToggle)
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = Dimens.Space8, vertical = Dimens.Space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = item.isChecked,
+            onCheckedChange = { onToggle() },
+        )
+        Spacer(modifier = Modifier.width(Dimens.Space8))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.fileName.ifBlank { item.url },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+            )
+            val sizeText = if (item.totalBytes > 0L) {
+                Formatters.formatBytes(item.totalBytes)
+            } else {
+                stringResource(R.string.add_unknown_size)
+            }
+            val statusText = when {
+                item.isDuplicate -> stringResource(R.string.add_duplicate_warning)
+                item.status == BatchLinkStatus.CHECKING ->
+                    stringResource(R.string.add_batch_status_checking)
+                item.status == BatchLinkStatus.READY ->
+                    stringResource(R.string.add_batch_status_ready)
+                else -> stringResource(R.string.add_batch_status_unreachable)
+            }
+            val subtitle = buildString {
+                if (showHost && item.host.isNotBlank()) {
+                    append(item.host)
+                    append(" · ")
+                }
+                append(sizeText)
+                append(" · ")
+                append(statusText)
+            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
+                color = if (item.status == BatchLinkStatus.UNREACHABLE) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 2,
+            )
+        }
+        if (item.status == BatchLinkStatus.CHECKING) {
+            Spacer(modifier = Modifier.width(Dimens.Space8))
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WebPageModeContent(
+    uiState: AddDownloadUiState,
+    verticalSpacing: androidx.compose.ui.unit.Dp,
+    onWebPageUrlChanged: (String) -> Unit,
+    onFindWebPageLinks: () -> Unit,
+    onWebPageFilterChanged: (WebPageFilter) -> Unit,
+    onWebPageCategoryFilterChanged: (Category?) -> Unit,
+    onWebPageToggleItem: (String) -> Unit,
+    onWebPageSelectAll: () -> Unit,
+    onWebPageSelectNone: () -> Unit,
+    onPickSaveFolder: () -> Unit,
+    onResetSaveFolder: () -> Unit,
+    onConnectionsChanged: (Int) -> Unit,
+    onWebPageStartNowChanged: (Boolean) -> Unit,
+    onStartScheduledChanged: (Boolean) -> Unit,
+    onOpenScheduleSettings: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
+        OutlinedTextField(
+            value = uiState.webPageUrl,
+            onValueChange = onWebPageUrlChanged,
+            label = { Text(stringResource(R.string.add_webpage_url_label)) },
+            placeholder = { Text(stringResource(R.string.add_webpage_url_placeholder)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Button(
+            onClick = onFindWebPageLinks,
+            enabled = uiState.webPageUrl.isNotBlank() && !uiState.webPageLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget),
+        ) {
+            if (uiState.webPageLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+                Spacer(modifier = Modifier.width(Dimens.Space8))
+            }
+            Text(stringResource(R.string.add_webpage_find_links))
+        }
+
+        if (uiState.webPageError != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = uiState.webPageError,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(Dimens.Space12),
+                )
+            }
+        }
+
+        val visibleItems = uiState.webPageVisibleItems
+        if (uiState.webPageSearched && uiState.webPageItems.isEmpty()) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.add_webpage_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(Dimens.Space12),
+                )
+            }
+        }
+
+        if (uiState.webPageItems.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+            ) {
+                FilterChip(
+                    selected = uiState.webPageFilter == WebPageFilter.FILES_ONLY,
+                    onClick = { onWebPageFilterChanged(WebPageFilter.FILES_ONLY) },
+                    label = { Text(stringResource(R.string.add_webpage_filter_files)) },
+                )
+                FilterChip(
+                    selected = uiState.webPageFilter == WebPageFilter.ALL_LINKS,
+                    onClick = { onWebPageFilterChanged(WebPageFilter.ALL_LINKS) },
+                    label = { Text(stringResource(R.string.add_webpage_filter_all)) },
+                )
+            }
+
+            val counts = uiState.webPageCategoryCounts
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+            ) {
+                Category.entries.forEach { category ->
+                    val count = counts[category] ?: 0
+                    FilterChip(
+                        selected = uiState.webPageCategoryFilter == category,
+                        onClick = { onWebPageCategoryFilterChanged(category) },
+                        label = {
+                            Text(
+                                text = "${webPageCategoryLabel(category)} ($count)",
+                                style = MaterialTheme.typography.labelLarge.withTabularNumerals(),
+                            )
+                        },
+                    )
+                }
+            }
+
+            if (uiState.webPageHasMoreThan500) {
+                Text(
+                    text = stringResource(R.string.add_webpage_more_found, uiState.webPageTotalFound),
+                    style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (visibleItems.isEmpty()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_webpage_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(Dimens.Space12),
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onWebPageSelectAll) {
+                        Text(stringResource(R.string.torrent_select_all))
+                    }
+                    TextButton(onClick = onWebPageSelectNone) {
+                        Text(stringResource(R.string.torrent_select_none))
+                    }
+                }
+
+                val checkingLeft = uiState.webPageCheckingCheckedCount
+                if (checkingLeft > 0) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.add_batch_checking_links,
+                            checkingLeft,
+                            checkingLeft,
+                        ),
+                        style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 240.dp),
+                    ) {
+                        items(
+                            items = visibleItems,
+                            key = { it.url },
+                        ) { item ->
+                            BatchLinkItemRow(
+                                item = item,
+                                showHost = true,
+                                onToggle = { onWebPageToggleItem(item.url) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            SaveLocationSection(
+                saveToName = uiState.saveToName,
+                treeUri = uiState.treeUri,
+                onPickSaveFolder = onPickSaveFolder,
+                onResetSaveFolder = onResetSaveFolder,
+            )
+
+            ConnectionsSliderSection(
+                connections = uiState.connections,
+                onConnectionsChanged = onConnectionsChanged,
+            )
+
+            StartWhenSection(
+                scheduleEnabled = uiState.scheduleEnabled,
+                startScheduled = uiState.startScheduled,
+                onStartScheduledChanged = onStartScheduledChanged,
+                onOpenScheduleSettings = onOpenScheduleSettings,
+            )
+
+            if (!uiState.startScheduled) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { onWebPageStartNowChanged(!uiState.webPageStartNow) }
+                        .semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_batch_start_now),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = Dimens.Space12),
+                    )
+                    Switch(
+                        checked = uiState.webPageStartNow,
+                        onCheckedChange = onWebPageStartNowChanged,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun webPageCategoryLabel(category: Category): String = when (category) {
+    Category.VIDEO -> stringResource(R.string.category_video)
+    Category.AUDIO -> stringResource(R.string.category_audio)
+    Category.IMAGE -> stringResource(R.string.category_image)
+    Category.DOCUMENT -> stringResource(R.string.category_document)
+    Category.ARCHIVE -> stringResource(R.string.category_archive)
+    Category.APK -> stringResource(R.string.category_apk)
+    Category.TORRENT -> stringResource(R.string.category_torrent)
+    Category.OTHER -> stringResource(R.string.category_other)
 }
 
 @Composable

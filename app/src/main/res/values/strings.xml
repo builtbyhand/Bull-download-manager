@@ -338,4 +338,16 @@
     <string name="settings_reset_host_limits_confirm_body">Bull DM will use your default connection count for these servers again.</string>
     <string name="settings_reset_host_limits_done">Learned server limits reset</string>
     <string name="action_reset">Reset</string>
+
+    <string name="add_mode_webpage">From a web page</string>
+    <string name="add_webpage_url_label">Web page URL</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">Find links</string>
+    <string name="add_webpage_empty">No file links found. This page may load its links with JavaScript.</string>
+    <string name="add_webpage_filter_files">Files only</string>
+    <string name="add_webpage_filter_all">All links</string>
+    <string name="add_webpage_more_found">Showing the first 500 of %1$d links</string>
+    <string name="webpage_error_cannot_reach">Couldn\'t reach this web page</string>
+    <string name="webpage_error_not_html">This link isn\'t a web page</string>
+    <string name="webpage_error_too_large">This web page is too large to scan (limit 5 MiB)</string>
 </resources>

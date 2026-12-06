@@ -336,4 +336,15 @@
     <string name="settings_reset_host_limits_confirm_body">Bull DM इन सर्वरों के लिए फिर से आपकी डिफ़ॉल्ट कनेक्शन संख्या का उपयोग करेगा।</string>
     <string name="settings_reset_host_limits_done">सीखी गई सर्वर सीमाएँ रीसेट हो गईं</string>
     <string name="action_reset">रीसेट करें</string>
+    <string name="add_mode_webpage">वेब पेज से</string>
+    <string name="add_webpage_url_label">वेब पेज URL</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">लिंक खोजें</string>
+    <string name="add_webpage_empty">कोई फ़ाइल लिंक नहीं मिला। यह पेज अपने लिंक JavaScript से लोड कर सकता है।</string>
+    <string name="add_webpage_filter_files">केवल फ़ाइलें</string>
+    <string name="add_webpage_filter_all">सभी लिंक</string>
+    <string name="add_webpage_more_found">%1$d लिंक में से पहले 500 दिखाए जा रहे हैं</string>
+    <string name="webpage_error_cannot_reach">इस वेब पेज तक नहीं पहुँच सके</string>
+    <string name="webpage_error_not_html">यह लिंक कोई वेब पेज नहीं है</string>
+    <string name="webpage_error_too_large">यह वेब पेज स्कैन करने के लिए बहुत बड़ा है (सीमा 5 MiB)</string>
 </resources>

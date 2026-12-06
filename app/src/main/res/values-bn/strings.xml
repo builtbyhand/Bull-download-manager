@@ -336,4 +336,15 @@
     <string name="settings_reset_host_limits_confirm_body">Bull DM এই সার্ভারগুলোর জন্য আবার আপনার ডিফল্ট সংযোগ সংখ্যা ব্যবহার করবে।</string>
     <string name="settings_reset_host_limits_done">শেখা সার্ভার সীমা রিসেট হয়েছে</string>
     <string name="action_reset">রিসেট</string>
+    <string name="add_mode_webpage">ওয়েব পেজ থেকে</string>
+    <string name="add_webpage_url_label">ওয়েব পেজ URL</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">লিঙ্ক খুঁজুন</string>
+    <string name="add_webpage_empty">কোনো ফাইল লিঙ্ক পাওয়া যায়নি। এই পেজটি হয়তো JavaScript দিয়ে লিঙ্ক লোড করে।</string>
+    <string name="add_webpage_filter_files">শুধু ফাইল</string>
+    <string name="add_webpage_filter_all">সব লিঙ্ক</string>
+    <string name="add_webpage_more_found">%1$dটি লিঙ্কের মধ্যে প্রথম 500টি দেখানো হচ্ছে</string>
+    <string name="webpage_error_cannot_reach">এই ওয়েব পেজে পৌঁছানো যায়নি</string>
+    <string name="webpage_error_not_html">এই লিঙ্কটি কোনো ওয়েব পেজ নয়</string>
+    <string name="webpage_error_too_large">এই ওয়েব পেজটি স্ক্যান করার জন্য খুব বড় (সীমা 5 MiB)</string>
 </resources>

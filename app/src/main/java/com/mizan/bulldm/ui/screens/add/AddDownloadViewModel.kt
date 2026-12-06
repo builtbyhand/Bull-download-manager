@@ -10,6 +10,8 @@ import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.network.ProbeOutcome
 import com.mizan.bulldm.core.network.UrlProbe
+import com.mizan.bulldm.core.network.WebPageExtractOutcome
+import com.mizan.bulldm.core.network.WebPageLinkExtractor
 import com.mizan.bulldm.core.storage.CategoryResolver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
@@ -53,6 +55,7 @@ sealed interface AddDownloadEvent {
 class AddDownloadViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val urlProbe: UrlProbe,
+    private val webPageLinkExtractor: WebPageLinkExtractor,
     private val hlsDownloader: HlsDownloader,
     private val torrentEngine: TorrentEngine,
     private val downloadController: DownloadController,
@@ -70,6 +73,8 @@ class AddDownloadViewModel @Inject constructor(
     private val batchInputFlow = MutableStateFlow("")
     private var probeJob: Job? = null
     private var batchProbeJob: Job? = null
+    private var webPageFetchJob: Job? = null
+    private var webPageProbeJob: Job? = null
     private var pendingTorrentBytes: ByteArray? = null
 
     init {
@@ -194,6 +199,159 @@ class AddDownloadViewModel @Inject constructor(
         _uiState.update { it.copy(batchStartNow = startNow) }
     }
 
+    fun onWebPageUrlChanged(newUrl: String) {
+        _uiState.update { it.copy(webPageUrl = newUrl, webPageError = null) }
+    }
+
+    fun onFindWebPageLinks() {
+        val rawUrl = _uiState.value.webPageUrl.trim()
+        if (rawUrl.isEmpty()) return
+
+        webPageFetchJob?.cancel()
+        webPageProbeJob?.cancel()
+        webPageFetchJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    webPageLoading = true,
+                    webPageError = null,
+                    webPageSearched = false,
+                    webPageItems = emptyList(),
+                    webPageTotalFound = 0,
+                    webPageHasMoreThan500 = false,
+                )
+            }
+            when (val outcome = webPageLinkExtractor.extractLinks(rawUrl)) {
+                is WebPageExtractOutcome.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            webPageLoading = false,
+                            webPageError = outcome.message,
+                        )
+                    }
+                }
+                is WebPageExtractOutcome.Success -> {
+                    val items = withContext(ioDispatcher) {
+                        outcome.links.map { link ->
+                            val isDup = downloadController.findDuplicateByUrl(link.url) != null
+                            val startChecked = link.isKnownFile && !isDup
+                            BatchLinkItem(
+                                url = link.url,
+                                isMagnet = false,
+                                fileName = link.fileName,
+                                host = link.host,
+                                category = link.category,
+                                isKnownFile = link.isKnownFile,
+                                isProbed = false,
+                                status = if (startChecked) BatchLinkStatus.CHECKING else BatchLinkStatus.READY,
+                                isDuplicate = isDup,
+                                isChecked = startChecked,
+                            )
+                        }
+                    }
+                    _uiState.update {
+                        it.copy(
+                            webPageLoading = false,
+                            webPageSearched = true,
+                            webPageItems = items,
+                            webPageTotalFound = outcome.totalFound,
+                            webPageHasMoreThan500 = outcome.hasMoreThan500,
+                            webPageCategoryFilter = null,
+                        )
+                    }
+                    val toProbe = items.filter { it.isChecked }.map { it.url }
+                    if (toProbe.isNotEmpty()) {
+                        launchWebPageProbes(toProbe)
+                    }
+                }
+            }
+        }
+    }
+
+    fun onWebPageFilterChanged(filter: WebPageFilter) {
+        _uiState.update { state ->
+            val nextBase = when (filter) {
+                WebPageFilter.FILES_ONLY -> state.webPageItems.filter { it.isKnownFile }
+                WebPageFilter.ALL_LINKS -> state.webPageItems
+            }
+            val keepCat = state.webPageCategoryFilter?.takeIf { cat -> nextBase.any { it.category == cat } }
+            state.copy(
+                webPageFilter = filter,
+                webPageCategoryFilter = keepCat,
+            )
+        }
+    }
+
+    fun onWebPageCategoryFilterChanged(category: Category?) {
+        _uiState.update { state ->
+            val next = if (state.webPageCategoryFilter == category) null else category
+            state.copy(webPageCategoryFilter = next)
+        }
+    }
+
+    fun onWebPageToggleItem(url: String) {
+        var needsProbe = false
+        _uiState.update { state ->
+            state.copy(
+                webPageItems = state.webPageItems.map { item ->
+                    if (item.url == url) {
+                        val nextChecked = !item.isChecked
+                        if (nextChecked && !item.isProbed && !item.isMagnet) {
+                            needsProbe = true
+                            item.copy(isChecked = true, status = BatchLinkStatus.CHECKING)
+                        } else {
+                            item.copy(isChecked = nextChecked)
+                        }
+                    } else {
+                        item
+                    }
+                },
+            )
+        }
+        if (needsProbe) {
+            launchWebPageProbes(listOf(url))
+        }
+    }
+
+    fun onWebPageSelectAll() {
+        val state = _uiState.value
+        val visibleUrls = state.webPageVisibleItems.map { it.url }.toSet()
+        val toProbe = ArrayList<String>()
+        _uiState.update { current ->
+            current.copy(
+                webPageItems = current.webPageItems.map { item ->
+                    if (item.url in visibleUrls) {
+                        if (!item.isProbed && !item.isMagnet) {
+                            toProbe.add(item.url)
+                            item.copy(isChecked = true, status = BatchLinkStatus.CHECKING)
+                        } else {
+                            item.copy(isChecked = true)
+                        }
+                    } else {
+                        item
+                    }
+                },
+            )
+        }
+        if (toProbe.isNotEmpty()) {
+            launchWebPageProbes(toProbe)
+        }
+    }
+
+    fun onWebPageSelectNone() {
+        val visibleUrls = _uiState.value.webPageVisibleItems.map { it.url }.toSet()
+        _uiState.update { state ->
+            state.copy(
+                webPageItems = state.webPageItems.map { item ->
+                    if (item.url in visibleUrls) item.copy(isChecked = false) else item
+                },
+            )
+        }
+    }
+
+    fun onWebPageStartNowChanged(startNow: Boolean) {
+        _uiState.update { it.copy(webPageStartNow = startNow) }
+    }
+
     fun onUrlChanged(newUrl: String) {
         _uiState.update {
             it.copy(
@@ -285,6 +443,8 @@ class AddDownloadViewModel @Inject constructor(
     fun onReset() {
         probeJob?.cancel()
         batchProbeJob?.cancel()
+        webPageFetchJob?.cancel()
+        webPageProbeJob?.cancel()
         urlInputFlow.value = ""
         batchInputFlow.value = ""
         pendingTorrentBytes = null
@@ -392,7 +552,26 @@ class AddDownloadViewModel @Inject constructor(
         if (!state.canDownload) return
 
         if (state.addMode == AddMode.MULTIPLE) {
-            submitBatchDownloads(state)
+            val startScheduled = state.startScheduled && state.scheduleEnabled
+            val startPaused = !startScheduled && !state.batchStartNow
+            submitBatchItems(
+                selected = state.batchItems.filter { it.isChecked },
+                state = state,
+                startPaused = startPaused,
+                startScheduled = startScheduled,
+            )
+            return
+        }
+
+        if (state.addMode == AddMode.WEB_PAGE) {
+            val startScheduled = state.startScheduled && state.scheduleEnabled
+            val startPaused = !startScheduled && !state.webPageStartNow
+            submitBatchItems(
+                selected = state.webPageItems.filter { it.isChecked },
+                state = state,
+                startPaused = startPaused,
+                startScheduled = startScheduled,
+            )
             return
         }
 
@@ -649,14 +828,16 @@ class AddDownloadViewModel @Inject constructor(
         }
     }
 
-    private fun submitBatchDownloads(state: AddDownloadUiState) {
-        val selected = state.batchItems.filter { it.isChecked }
+    private fun submitBatchItems(
+        selected: List<BatchLinkItem>,
+        state: AddDownloadUiState,
+        startPaused: Boolean,
+        startScheduled: Boolean,
+    ) {
         if (selected.isEmpty()) return
 
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            val startScheduled = state.startScheduled && state.scheduleEnabled
-            val startPaused = !startScheduled && !state.batchStartNow
             for (item in selected) {
                 if (item.isMagnet) {
                     val magnet = torrentEngine.parseMagnetBasic(item.url)
@@ -890,10 +1071,66 @@ class AddDownloadViewModel @Inject constructor(
         }
     }
 
+    private fun launchWebPageProbes(urls: List<String>) {
+        val previous = webPageProbeJob
+        webPageProbeJob = viewModelScope.launch {
+            previous?.join()
+            val semaphore = Semaphore(4)
+            coroutineScope {
+                urls.map { url ->
+                    async(ioDispatcher) {
+                        semaphore.withPermit {
+                            when (val outcome = urlProbe.probe(url, emptyMap())) {
+                                is ProbeOutcome.Success -> {
+                                    val res = outcome.result
+                                    updateWebPageItem(url) { current ->
+                                        current.copy(
+                                            fileName = res.suggestedFileName,
+                                            category = res.category,
+                                            totalBytes = res.totalBytes,
+                                            mimeType = res.mimeType,
+                                            supportsRanges = res.supportsRanges,
+                                            etag = res.etag,
+                                            lastModified = res.lastModified,
+                                            finalUrl = res.finalUrl,
+                                            isProbed = true,
+                                            status = BatchLinkStatus.READY,
+                                        )
+                                    }
+                                }
+                                is ProbeOutcome.Failure -> {
+                                    updateWebPageItem(url) { current ->
+                                        current.copy(
+                                            isProbed = true,
+                                            status = BatchLinkStatus.UNREACHABLE,
+                                            isChecked = false,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }.awaitAll()
+            }
+        }
+    }
+
+    private fun updateWebPageItem(url: String, transform: (BatchLinkItem) -> BatchLinkItem) {
+        _uiState.update { state ->
+            state.copy(
+                webPageItems = state.webPageItems.map { item ->
+                    if (item.url == url) transform(item) else item
+                },
+            )
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         probeJob?.cancel()
         batchProbeJob?.cancel()
+        webPageFetchJob?.cancel()
+        webPageProbeJob?.cancel()
     }
 
     private fun buildHeadersMap(state: AddDownloadUiState): Map<String, String> {

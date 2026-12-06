@@ -354,4 +354,15 @@
     <string name="settings_reset_host_limits_confirm_body">Bull DM снова будет использовать стандартное число подключений для этих серверов.</string>
     <string name="settings_reset_host_limits_done">Изученные лимиты серверов сброшены</string>
     <string name="action_reset">Сбросить</string>
+    <string name="add_mode_webpage">Со страницы</string>
+    <string name="add_webpage_url_label">URL веб-страницы</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">Найти ссылки</string>
+    <string name="add_webpage_empty">Ссылки на файлы не найдены. Возможно, страница загружает их с помощью JavaScript.</string>
+    <string name="add_webpage_filter_files">Только файлы</string>
+    <string name="add_webpage_filter_all">Все ссылки</string>
+    <string name="add_webpage_more_found">Показаны первые 500 из %1$d ссылок</string>
+    <string name="webpage_error_cannot_reach">Не удалось открыть эту веб-страницу</string>
+    <string name="webpage_error_not_html">Эта ссылка не является веб-страницей</string>
+    <string name="webpage_error_too_large">Веб-страница слишком велика для сканирования (лимит 5 MiB)</string>
 </resources>

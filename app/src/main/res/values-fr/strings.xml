@@ -345,4 +345,15 @@
     <string name="settings_reset_host_limits_confirm_body">Bull DM utilisera de nouveau votre nombre de connexions par défaut pour ces serveurs.</string>
     <string name="settings_reset_host_limits_done">Limites des serveurs réinitialisées</string>
     <string name="action_reset">Réinitialiser</string>
+    <string name="add_mode_webpage">Depuis une page web</string>
+    <string name="add_webpage_url_label">URL de la page web</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">Trouver des liens</string>
+    <string name="add_webpage_empty">Aucun lien de fichier trouvé. Cette page charge peut-être ses liens avec JavaScript.</string>
+    <string name="add_webpage_filter_files">Fichiers uniquement</string>
+    <string name="add_webpage_filter_all">Tous les liens</string>
+    <string name="add_webpage_more_found">Affichage des 500 premiers sur %1$d liens</string>
+    <string name="webpage_error_cannot_reach">Impossible d\'atteindre cette page web</string>
+    <string name="webpage_error_not_html">Ce lien n\'est pas une page web</string>
+    <string name="webpage_error_too_large">Cette page web est trop volumineuse pour être analysée (limite 5 MiB)</string>
 </resources>

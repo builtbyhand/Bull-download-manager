@@ -345,4 +345,15 @@
     <string name="settings_reset_host_limits_confirm_body">O Bull DM voltará a usar a contagem de conexões padrão para esses servidores.</string>
     <string name="settings_reset_host_limits_done">Limites de servidores redefinidos</string>
     <string name="action_reset">Redefinir</string>
+    <string name="add_mode_webpage">De uma página</string>
+    <string name="add_webpage_url_label">URL da página web</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">Buscar links</string>
+    <string name="add_webpage_empty">Nenhum link de arquivo encontrado. Esta página pode carregar links com JavaScript.</string>
+    <string name="add_webpage_filter_files">Somente arquivos</string>
+    <string name="add_webpage_filter_all">Todos os links</string>
+    <string name="add_webpage_more_found">Mostrando os primeiros 500 de %1$d links</string>
+    <string name="webpage_error_cannot_reach">Não foi possível acessar esta página web</string>
+    <string name="webpage_error_not_html">Este link não é uma página web</string>
+    <string name="webpage_error_too_large">Esta página web é grande demais para verificar (limite 5 MiB)</string>
 </resources>

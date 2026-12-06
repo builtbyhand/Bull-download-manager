@@ -327,4 +327,15 @@
     <string name="settings_reset_host_limits_confirm_body">Bull DM 将对这些服务器重新使用你的默认连接数。</string>
     <string name="settings_reset_host_limits_done">已重置服务器限制</string>
     <string name="action_reset">重置</string>
+    <string name="add_mode_webpage">从网页</string>
+    <string name="add_webpage_url_label">网页 URL</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">查找链接</string>
+    <string name="add_webpage_empty">未找到文件链接。此页面可能使用 JavaScript 加载链接。</string>
+    <string name="add_webpage_filter_files">仅文件</string>
+    <string name="add_webpage_filter_all">所有链接</string>
+    <string name="add_webpage_more_found">正在显示 %1$d 个链接中的前 500 个</string>
+    <string name="webpage_error_cannot_reach">无法访问此网页</string>
+    <string name="webpage_error_not_html">此链接不是网页</string>
+    <string name="webpage_error_too_large">此网页过大，无法扫描（上限 5 MiB）</string>
 </resources>

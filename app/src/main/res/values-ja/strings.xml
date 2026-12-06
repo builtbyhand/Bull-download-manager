@@ -327,4 +327,15 @@
     <string name="settings_reset_host_limits_confirm_body">Bull DM はこれらのサーバーに対して既定の接続数を再び使用します。</string>
     <string name="settings_reset_host_limits_done">サーバー制限をリセットしました</string>
     <string name="action_reset">リセット</string>
+    <string name="add_mode_webpage">Web ページから</string>
+    <string name="add_webpage_url_label">Web ページの URL</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">リンクを探す</string>
+    <string name="add_webpage_empty">ファイルリンクが見つかりませんでした。このページは JavaScript でリンクを読み込んでいる可能性があります。</string>
+    <string name="add_webpage_filter_files">ファイルのみ</string>
+    <string name="add_webpage_filter_all">すべてのリンク</string>
+    <string name="add_webpage_more_found">%1$d 件中最初の 500 件を表示しています</string>
+    <string name="webpage_error_cannot_reach">この Web ページに到達できませんでした</string>
+    <string name="webpage_error_not_html">このリンクは Web ページではありません</string>
+    <string name="webpage_error_too_large">この Web ページは大きすぎてスキャンできません（上限 5 MiB）</string>
 </resources>

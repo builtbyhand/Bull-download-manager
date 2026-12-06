@@ -11,6 +11,16 @@ object CategoryResolver {
     private val apkExts = setOf("apk", "apks", "xapk")
     private val torrentExts = setOf("torrent")
 
+    val knownFileExtensions: Set<String> =
+        videoExts + audioExts + imageExts + documentExts + archiveExts + apkExts + torrentExts + setOf("m3u8", "mpd", "torrent")
+
+    fun hasKnownFileExtension(url: String): Boolean {
+        val cleanPath = url.substringBefore('?').substringBefore('#')
+        val lastSegment = cleanPath.substringAfterLast('/', "")
+        val ext = lastSegment.substringAfterLast('.', "").lowercase()
+        return ext.isNotEmpty() && ext in knownFileExtensions
+    }
+
     fun resolve(fileName: String, mimeType: String?): Category {
         val ext = fileName.substringAfterLast('.', "").lowercase()
         if (ext.isNotEmpty()) {

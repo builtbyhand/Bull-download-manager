@@ -336,4 +336,15 @@
     <string name="settings_reset_host_limits_confirm_body">Bull DM bu sunucular için yeniden varsayılan bağlantı sayınızı kullanacaktır.</string>
     <string name="settings_reset_host_limits_done">Öğrenilen sunucu sınırları sıfırlandı</string>
     <string name="action_reset">Sıfırla</string>
+    <string name="add_mode_webpage">Web sayfasından</string>
+    <string name="add_webpage_url_label">Web sayfası URL\'si</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">Bağlantıları bul</string>
+    <string name="add_webpage_empty">Dosya bağlantısı bulunamadı. Bu sayfa bağlantılarını JavaScript ile yüklüyor olabilir.</string>
+    <string name="add_webpage_filter_files">Yalnızca dosyalar</string>
+    <string name="add_webpage_filter_all">Tüm bağlantılar</string>
+    <string name="add_webpage_more_found">%1$d bağlantının ilk 500 tanesi gösteriliyor</string>
+    <string name="webpage_error_cannot_reach">Bu web sayfasına ulaşılamadı</string>
+    <string name="webpage_error_not_html">Bu bağlantı bir web sayfası değil</string>
+    <string name="webpage_error_too_large">Bu web sayfası taranamayacak kadar büyük (sınır 5 MiB)</string>
 </resources>

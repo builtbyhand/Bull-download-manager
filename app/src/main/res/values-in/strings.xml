@@ -327,4 +327,15 @@
     <string name="settings_reset_host_limits_confirm_body">Bull DM akan kembali menggunakan jumlah koneksi bawaan untuk server ini.</string>
     <string name="settings_reset_host_limits_done">Batas server diatur ulang</string>
     <string name="action_reset">Atur ulang</string>
+    <string name="add_mode_webpage">Dari halaman web</string>
+    <string name="add_webpage_url_label">URL halaman web</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">Cari tautan</string>
+    <string name="add_webpage_empty">Tidak ada tautan file ditemukan. Halaman ini mungkin memuat tautannya dengan JavaScript.</string>
+    <string name="add_webpage_filter_files">Hanya file</string>
+    <string name="add_webpage_filter_all">Semua tautan</string>
+    <string name="add_webpage_more_found">Menampilkan 500 pertama dari %1$d tautan</string>
+    <string name="webpage_error_cannot_reach">Tidak dapat menjangkau halaman web ini</string>
+    <string name="webpage_error_not_html">Tautan ini bukan halaman web</string>
+    <string name="webpage_error_too_large">Halaman web ini terlalu besar untuk dipindai (batas 5 MiB)</string>
 </resources>

@@ -372,4 +372,15 @@
     <string name="settings_reset_host_limits_confirm_body">سيستخدم Bull DM عدد الاتصالات الافتراضي لهذه الخوادم مرة أخرى.</string>
     <string name="settings_reset_host_limits_done">تمت إعادة ضبط حدود الخوادم</string>
     <string name="action_reset">إعادة ضبط</string>
+    <string name="add_mode_webpage">من صفحة ويب</string>
+    <string name="add_webpage_url_label">رابط صفحة الويب</string>
+    <string name="add_webpage_url_placeholder">https://example.com/files</string>
+    <string name="add_webpage_find_links">البحث عن الروابط</string>
+    <string name="add_webpage_empty">لم يتم العثور على روابط ملفات. قد تحمّل هذه الصفحة روابطها عبر JavaScript.</string>
+    <string name="add_webpage_filter_files">الملفات فقط</string>
+    <string name="add_webpage_filter_all">كل الروابط</string>
+    <string name="add_webpage_more_found">عرض أول 500 من أصل %1$d رابط</string>
+    <string name="webpage_error_cannot_reach">تعذر الوصول إلى صفحة الويب هذه</string>
+    <string name="webpage_error_not_html">هذا الرابط ليس صفحة ويب</string>
+    <string name="webpage_error_too_large">صفحة الويب كبيرة جداً للفحص (الحد 5 MiB)</string>
 </resources>

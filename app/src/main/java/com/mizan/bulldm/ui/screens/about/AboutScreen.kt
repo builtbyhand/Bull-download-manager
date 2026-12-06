@@ -66,6 +66,7 @@ private val AppLibraries = listOf(
     LibraryLicense("IBM Plex Sans", "SIL OFL 1.1", "licenses/OFL-IBMPlexSans.txt"),
     LibraryLicense("Kotlin Coroutines", "Apache-2.0"),
     LibraryLicense("Kotlinx Serialization", "Apache-2.0"),
+    LibraryLicense("jsoup", "MIT"),
     LibraryLicense("libtorrent4j", "MIT"),
     LibraryLicense("OkHttp", "Apache-2.0"),
     LibraryLicense("Plus Jakarta Sans", "SIL OFL 1.1", "licenses/OFL-PlusJakartaSans.txt"),

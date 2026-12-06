@@ -10,6 +10,12 @@ import com.mizan.bulldm.engine.torrent.TorrentFileEntry
 enum class AddMode {
     SINGLE,
     MULTIPLE,
+    WEB_PAGE,
+}
+
+enum class WebPageFilter {
+    FILES_ONLY,
+    ALL_LINKS,
 }
 
 enum class BatchLinkStatus {
@@ -22,6 +28,10 @@ data class BatchLinkItem(
     val url: String,
     val isMagnet: Boolean = false,
     val fileName: String = "",
+    val host: String = "",
+    val category: Category = Category.OTHER,
+    val isKnownFile: Boolean = false,
+    val isProbed: Boolean = false,
     val totalBytes: Long = -1L,
     val mimeType: String? = null,
     val supportsRanges: Boolean = false,
@@ -74,6 +84,16 @@ data class AddDownloadUiState(
     val batchHasTorrentFileHint: Boolean = false,
     val batchStartNow: Boolean = true,
     val batchFileError: String? = null,
+    val webPageUrl: String = "",
+    val webPageLoading: Boolean = false,
+    val webPageError: String? = null,
+    val webPageSearched: Boolean = false,
+    val webPageFilter: WebPageFilter = WebPageFilter.FILES_ONLY,
+    val webPageCategoryFilter: Category? = null,
+    val webPageItems: List<BatchLinkItem> = emptyList(),
+    val webPageTotalFound: Int = 0,
+    val webPageHasMoreThan500: Boolean = false,
+    val webPageStartNow: Boolean = true,
     val scheduleEnabled: Boolean = false,
     val startScheduled: Boolean = false,
 ) {
@@ -89,10 +109,34 @@ data class AddDownloadUiState(
     val batchCheckingCheckedCount: Int
         get() = batchItems.count { it.isChecked && it.status == BatchLinkStatus.CHECKING }
 
+    val webPageBaseFilteredItems: List<BatchLinkItem>
+        get() = when (webPageFilter) {
+            WebPageFilter.FILES_ONLY -> webPageItems.filter { it.isKnownFile }
+            WebPageFilter.ALL_LINKS -> webPageItems
+        }
+
+    val webPageCategoryCounts: Map<Category, Int>
+        get() = webPageBaseFilteredItems.groupingBy { it.category }.eachCount()
+
+    val webPageVisibleItems: List<BatchLinkItem>
+        get() {
+            val base = webPageBaseFilteredItems
+            val cat = webPageCategoryFilter ?: return base
+            return base.filter { it.category == cat }
+        }
+
+    val webPageCheckedCount: Int
+        get() = webPageItems.count { it.isChecked }
+
+    val webPageCheckingCheckedCount: Int
+        get() = webPageItems.count { it.isChecked && it.status == BatchLinkStatus.CHECKING }
+
     val canDownload: Boolean
         get() = when {
             addMode == AddMode.MULTIPLE ->
                 batchCheckedCount > 0 && batchCheckingCheckedCount == 0 && !isSubmitting
+            addMode == AddMode.WEB_PAGE ->
+                webPageCheckedCount > 0 && webPageCheckingCheckedCount == 0 && !isSubmitting && !webPageLoading
             isTorrent -> {
                 val selectionOk = if (torrentFiles.isNotEmpty()) {
                     selectedFileIndices.isNotEmpty() && fileName.isNotBlank()

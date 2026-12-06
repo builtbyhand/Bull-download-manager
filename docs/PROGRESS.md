@@ -1072,3 +1072,56 @@ Implemented per-host adaptive connection limits so Bull DM detects server thrott
 
 ### Lint warnings left and why
 - Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.
+
+### Phase 4 fixes
+- In `HttpDownloader`, waited 1500 ms (cancellable) when a `ConnectionLimited` signal arrives so in-flight connections can answer, then stepped the limit down to at most `max(healthyCount, currentMax / 2, 1)` instead of dropping directly to the active count so far, and treated a drop to `1` with zero succeeded connections as a failing server rather than a host limit.
+- Kept the learned limit in memory during the download and persisted it to `host_limits` only upon verified completion with bytes flowing (discarding it on failure, cancellation, or link expiry).
+
+## Update 1.1 — Phase 5 — Pull links from a web page
+
+### Summary
+Implemented web page link extraction in the Add screen using `org.jsoup:jsoup` (`1.18.3`, MIT). Added a third mode `"From a web page"` to `AddDownloadSheet`, `WebPageLinkExtractor` (using `OkHttpClient` with 15 s timeouts, redirects, 5 MiB HTML limit, `text/html`/`application/xhtml+xml` validation, and immediate cancel-on-coroutine-cancel), jsoup parsing (`a[href]`, `source[src]`, `video[src]`, `audio[src]`, and file `link[rel=alternate][href]` resolved against final URL / `<base href>`, keeping only `http`/`https`, deduplicated, dropping `#`, `javascript:`, and `mailto:`), `"Files only"` / `"All links"` filter chips, per-category filter chips with counts, 500-link cap with count note, visible-filter Select all / Select none, host display, and shared `UrlProbe` + batch enqueueing. Added jsoup to `gradle/libs.versions.toml`, `README.md`, and `AboutScreen.kt`, and all 11 new strings to `values/strings.xml` and all 12 localized `strings.xml` files.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Integrated `"From a web page"` cleanly into `AddDownloadSheet` using quiet Material 3 containers and filter chips.
+- `.agents/skills/antislop-code/SKILL.md`: Extracted `BatchLinkItemRow` and `submitBatchItems` so Multiple and Web Page modes share row rendering and enqueue logic.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used exact spec copy for `"From a web page"`, `"Find links"`, `"Files only"`, `"All links"`, and the empty/error states across all 13 locales.
+- `.agents/skills/antislop-human/SKILL.md`: Maintained 48 dp touch targets on the 3-way segmented control, `"Find links"` button, checkboxes, and filter chips.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Used `FlowRow` for filter and category chips so long German/Russian labels wrap cleanly on compact screens.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Reused `AnimatedContent` mode transitions respecting `LocalReduceMotion`.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved Bull DM naming and consistent surface styling.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens`, `BullMotion`, and `withTabularNumerals()` for category counts and 500-link cap text.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented Phase 5 web-page link extraction only without starting Phase 6.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained light/dark contrast on `FilterChip`, `errorContainer`, and link rows.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Cancelled in-flight page fetches and `Semaphore(4)` probes immediately on sheet reset/close.
+- `.agents/skills/unslop/SKILL.md`: Kept the web-page scanner structured and uncluttered without decorative bloat.
+
+### Files added
+- `app/src/main/java/com/mizan/bulldm/core/network/WebPageLinkExtractor.kt`
+
+### Files changed
+- `README.md`
+- `app/build.gradle.kts`
+- `app/src/main/java/com/mizan/bulldm/core/storage/CategoryResolver.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/about/AboutScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`
+- `gradle/libs.versions.toml`
+
+### Library versions
+- `org.jsoup:jsoup`: `1.18.3` (MIT)
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.
