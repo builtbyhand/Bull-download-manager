@@ -23,6 +23,7 @@ object BullMotion {
     val EmphasizedEaseOut = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
     const val DurationShortMs = 150
+    const val DurationPopMs = 160
     const val DurationMediumMs = 300
     const val DurationLongMs = 450
     const val DurationSplashExitMs = 240L
@@ -52,6 +53,16 @@ object BullMotion {
 
     fun slideTween() = tween<IntOffset>(
         durationMillis = DurationMediumMs,
+        easing = EmphasizedEaseOut,
+    )
+
+    fun <T> popContainerTween() = tween<T>(
+        durationMillis = DurationPopMs,
+        easing = EmphasizedEaseOut,
+    )
+
+    fun popSlideTween() = tween<IntOffset>(
+        durationMillis = DurationPopMs,
         easing = EmphasizedEaseOut,
     )
 }

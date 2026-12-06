@@ -69,16 +69,16 @@ fun BullNavHost(
                 if (reduceMotion) {
                     fadeIn(BullMotion.feedbackTween())
                 } else {
-                    slideInHorizontally(BullMotion.slideTween()) { -sharedAxisOffsetPx } +
-                        fadeIn(BullMotion.containerTween())
+                    slideInHorizontally(BullMotion.popSlideTween()) { -sharedAxisOffsetPx } +
+                        fadeIn(BullMotion.popContainerTween())
                 }
             },
             popExitTransition = {
                 if (reduceMotion) {
                     fadeOut(BullMotion.feedbackTween())
                 } else {
-                    slideOutHorizontally(BullMotion.slideTween()) { sharedAxisOffsetPx } +
-                        fadeOut(BullMotion.containerTween())
+                    slideOutHorizontally(BullMotion.popSlideTween()) { sharedAxisOffsetPx } +
+                        fadeOut(BullMotion.popContainerTween())
                 }
             },
         ) {
