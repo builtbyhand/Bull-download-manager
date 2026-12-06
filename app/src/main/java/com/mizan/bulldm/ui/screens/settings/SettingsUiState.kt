@@ -17,4 +17,5 @@ data class SettingsUiState(
     val accentColor: AccentColor = AccentColor.TERRACOTTA,
     val currentLanguageName: String = "",
     val scheduleSummary: String = "",
+    val learnedHostLimitsCount: Int = 0,
 )

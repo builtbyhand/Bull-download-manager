@@ -315,4 +315,16 @@
     <string name="schedule_next_tonight">次回: 今夜 %1$s</string>
     <string name="schedule_next_today">次回: 今日 %1$s</string>
     <string name="schedule_next_day">次回: %1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="other">%1$d 接続を使用中 — このサーバーは接続数を制限しています</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">学習したサーバー制限をリセット</string>
+    <string name="settings_reset_host_limits_none">保存された制限はありません</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="other">%1$d 件のサーバー</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">学習したサーバー制限をリセットしますか？</string>
+    <string name="settings_reset_host_limits_confirm_body">Bull DM はこれらのサーバーに対して既定の接続数を再び使用します。</string>
+    <string name="settings_reset_host_limits_done">サーバー制限をリセットしました</string>
+    <string name="action_reset">リセット</string>
 </resources>

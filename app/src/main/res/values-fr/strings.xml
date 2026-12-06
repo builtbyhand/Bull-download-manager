@@ -329,4 +329,20 @@
     <string name="schedule_next_tonight">Prochaine : Ce soir %1$s</string>
     <string name="schedule_next_today">Prochaine : Aujourd\'hui %1$s</string>
     <string name="schedule_next_day">Prochaine : %1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="one">Utilisation de %1$d connexion — ce serveur limite les connexions</item>
+        <item quantity="many">Utilisation de %1$d connexions — ce serveur limite les connexions</item>
+        <item quantity="other">Utilisation de %1$d connexions — ce serveur limite les connexions</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">Réinitialiser les limites apprises</string>
+    <string name="settings_reset_host_limits_none">Aucune limite enregistrée</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="one">%1$d serveur</item>
+        <item quantity="many">%1$d serveurs</item>
+        <item quantity="other">%1$d serveurs</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">Réinitialiser les limites apprises des serveurs ?</string>
+    <string name="settings_reset_host_limits_confirm_body">Bull DM utilisera de nouveau votre nombre de connexions par défaut pour ces serveurs.</string>
+    <string name="settings_reset_host_limits_done">Limites des serveurs réinitialisées</string>
+    <string name="action_reset">Réinitialiser</string>
 </resources>

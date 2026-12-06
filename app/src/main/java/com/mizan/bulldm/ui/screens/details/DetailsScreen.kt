@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -457,6 +458,25 @@ fun DetailsScreenContent(
                             text = stringResource(R.string.hls_remux_fallback_note),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(Dimens.Space16),
+                        )
+                    }
+                }
+
+                uiState.hostLimitConnections?.let { limitedCount ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.details_connections_limited,
+                                limitedCount,
+                                limitedCount,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(Dimens.Space16),
                         )
                     }

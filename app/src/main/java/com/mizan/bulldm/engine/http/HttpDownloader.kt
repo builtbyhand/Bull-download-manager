@@ -2,6 +2,8 @@ package com.mizan.bulldm.engine.http
 
 import android.content.Context
 import com.mizan.bulldm.R
+import com.mizan.bulldm.core.database.HostLimitDao
+import com.mizan.bulldm.core.database.HostLimitEntity
 import com.mizan.bulldm.core.model.ChecksumResult
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.model.DownloadStatus
@@ -20,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -40,6 +43,7 @@ sealed interface DownloadOutcome {
 class HttpDownloader @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val repository: DownloadRepository,
+    private val hostLimitDao: HostLimitDao,
     private val storageManager: StorageManager,
     private val segmentWorker: SegmentWorker,
     private val hashing: Hashing,
@@ -100,10 +104,18 @@ class HttpDownloader @Inject constructor(
             segments = repository.getSegments(task.id)
         }
 
+        val host = HostLimitEntity.extractHost(task.finalUrl ?: task.url)
+        val initialSavedLimit = if (host != null) hostLimitDao.getByHost(host) else null
+        val staleProbeLimit = initialSavedLimit?.takeIf {
+            (System.currentTimeMillis() - it.updatedAt) > HostLimitEntity.STALE_THRESHOLD_MS
+        }
+
         var restartedOn200 = false
         while (true) {
             val runOutcome = runSegments(
                 task = task,
+                host = host,
+                initialSavedLimit = initialSavedLimit,
                 initialSegments = segments,
                 wifiOnly = wifiOnly,
                 speedMeter = speedMeter,
@@ -113,6 +125,17 @@ class HttpDownloader @Inject constructor(
 
             when (runOutcome) {
                 is SegmentRunResult.Completed -> {
+                    if (host != null && staleProbeLimit != null && !runOutcome.limitHit &&
+                        runOutcome.effectiveMaxWorkers > staleProbeLimit.maxConnections
+                    ) {
+                        hostLimitDao.upsert(
+                            HostLimitEntity(
+                                host = host,
+                                maxConnections = runOutcome.effectiveMaxWorkers,
+                                updatedAt = System.currentTimeMillis(),
+                            ),
+                        )
+                    }
                     val destUri = task.destinationUri!!
                     if (task.checksumType != ChecksumType.NONE && !task.checksumExpected.isNullOrBlank()) {
                         repository.updateStatus(task.id, DownloadStatus.PROCESSING)
@@ -183,7 +206,11 @@ class HttpDownloader @Inject constructor(
     }
 
     private sealed interface SegmentRunResult {
-        data class Completed(val totalBytes: Long) : SegmentRunResult
+        data class Completed(
+            val totalBytes: Long,
+            val effectiveMaxWorkers: Int,
+            val limitHit: Boolean,
+        ) : SegmentRunResult
         data class Failed(val message: String) : SegmentRunResult
         data object ServerReturned200 : SegmentRunResult
         data object NetworkLost : SegmentRunResult
@@ -192,17 +219,27 @@ class HttpDownloader @Inject constructor(
 
     private suspend fun runSegments(
         task: DownloadTask,
+        host: String?,
+        initialSavedLimit: HostLimitEntity?,
         initialSegments: List<Segment>,
         wifiOnly: () -> Boolean,
         speedMeter: SpeedMeter,
         onProgress: (downloadedBytes: Long, totalBytes: Long, segmentFractions: List<Float>) -> Unit,
         onTransferringChanged: (Boolean) -> Unit,
     ): SegmentRunResult = coroutineScope {
-        val maxWorkers = if (task.supportsRanges && task.totalBytes > 0L) {
+        val baseMaxWorkers = if (task.supportsRanges && task.totalBytes > 0L) {
             task.connections.coerceIn(1, 32)
         } else {
             1
         }
+        val initialMaxWorkers = if (initialSavedLimit != null && baseMaxWorkers > 1) {
+            val isStale = (System.currentTimeMillis() - initialSavedLimit.updatedAt) > HostLimitEntity.STALE_THRESHOLD_MS
+            val cap = if (isStale) initialSavedLimit.maxConnections + 1 else initialSavedLimit.maxConnections
+            minOf(baseMaxWorkers, cap).coerceAtLeast(1)
+        } else {
+            baseMaxWorkers
+        }
+        val maxWorkersAtomic = AtomicInteger(initialMaxWorkers)
 
         val segmentMap = ConcurrentHashMap<Long, Segment>()
         val endOverrides = ConcurrentHashMap<Long, AtomicLong>()
@@ -211,6 +248,11 @@ class HttpDownloader @Inject constructor(
         val workerJobs = ConcurrentHashMap<Long, Job>()
         val finishedQueue = Channel<Pair<Long, SegmentOutcome>>(Channel.UNLIMITED)
         val aborted = AtomicBoolean(false)
+        val anyConnectionSucceeded = AtomicBoolean(false)
+        val healthyWorkerIds = ConcurrentHashMap.newKeySet<Long>()
+        val surplusCancelledIds = ConcurrentHashMap.newKeySet<Long>()
+        var cooldownUntilMs = 0L
+        var limitHit = false
 
         initialSegments.forEach { seg ->
             segmentMap[seg.id] = seg
@@ -229,17 +271,21 @@ class HttpDownloader @Inject constructor(
             onProgress(sumDone, task.totalBytes, fractions)
         }
 
-        fun launchWorker(seg: Segment) {
+        fun launchWorker(seg: Segment, delayMs: Long = 0L) {
             activeWorkerCount.incrementAndGet()
             val endAtomic = endOverrides.getOrPut(seg.id) { AtomicLong(seg.endByte) }
             val job = launch {
                 val outcome = try {
+                    if (delayMs > 0L) delay(delayMs)
                     segmentWorker.run(
                         task = task,
                         initialSegment = seg,
                         endByteOverride = endAtomic,
                         wifiOnly = wifiOnly,
                         speedMeter = speedMeter,
+                        canLowerLimit = { maxWorkersAtomic.get() > 1 || activeWorkerCount.get() > 1 },
+                        hasEarlierSuccess = { anyConnectionSucceeded.get() },
+                        hasOtherHealthyConnections = { segId -> healthyWorkerIds.any { it != segId } },
                         onSegmentProgress = { segId, done ->
                             segmentMap.computeIfPresent(segId) { _, old ->
                                 old.copy(downloadedBytes = done)
@@ -254,8 +300,20 @@ class HttpDownloader @Inject constructor(
                             }
                             onTransferringChanged(count > 0)
                         },
+                        onHealthyChanged = { segId, healthy ->
+                            if (healthy) {
+                                anyConnectionSucceeded.set(true)
+                                healthyWorkerIds.add(segId)
+                            } else {
+                                healthyWorkerIds.remove(segId)
+                            }
+                        },
                     )
                 } catch (e: CancellationException) {
+                    if (surplusCancelledIds.remove(seg.id)) {
+                        finishedQueue.trySend(seg.id to SegmentOutcome.SurplusStopped)
+                        return@launch
+                    }
                     throw e
                 }
                 finishedQueue.trySend(seg.id to outcome)
@@ -274,11 +332,11 @@ class HttpDownloader @Inject constructor(
 
         if (unfinishedInitial.isEmpty()) {
             val total = if (task.totalBytes > 0L) task.totalBytes else initialSegments.sumOf { it.downloadedBytes }
-            return@coroutineScope SegmentRunResult.Completed(total)
+            return@coroutineScope SegmentRunResult.Completed(total, initialMaxWorkers, false)
         }
 
         val pendingToStart = ArrayDeque(unfinishedInitial)
-        while (activeWorkerCount.get() < maxWorkers && pendingToStart.isNotEmpty()) {
+        while (activeWorkerCount.get() < maxWorkersAtomic.get() && pendingToStart.isNotEmpty()) {
             launchWorker(pendingToStart.removeFirst())
         }
 
@@ -297,9 +355,11 @@ class HttpDownloader @Inject constructor(
                             old.copy(downloadedBytes = outcome.finalWrittenBytes)
                         }
                         if (!aborted.get()) {
-                            if (pendingToStart.isNotEmpty() && activeWorkerCount.get() < maxWorkers) {
-                                launchWorker(pendingToStart.removeFirst())
-                            } else if (task.supportsRanges && task.totalBytes > 0L && activeWorkerCount.get() < maxWorkers) {
+                            val currentMax = maxWorkersAtomic.get()
+                            val waitMs = (cooldownUntilMs - System.currentTimeMillis()).coerceAtLeast(0L)
+                            if (pendingToStart.isNotEmpty() && activeWorkerCount.get() < currentMax) {
+                                launchWorker(pendingToStart.removeFirst(), waitMs)
+                            } else if (task.supportsRanges && task.totalBytes > 0L && activeWorkerCount.get() < currentMax) {
                                 // Dynamic splitting: find unfinished segment with most bytes left (>= 2 MiB)
                                 val candidate = segmentMap.values
                                     .filter { seg ->
@@ -335,10 +395,68 @@ class HttpDownloader @Inject constructor(
                                         }
                                         segmentMap[inserted.id] = inserted
                                         endOverrides[inserted.id] = AtomicLong(inserted.endByte)
-                                        launchWorker(inserted)
+                                        launchWorker(inserted, waitMs)
                                     }
                                 }
                             }
+                        }
+                    }
+                    is SegmentOutcome.ConnectionLimited -> {
+                        limitHit = true
+                        val currentMax = maxWorkersAtomic.get()
+                        val healthyCount = healthyWorkerIds.size.coerceAtLeast(1)
+                        val newLimit = minOf(currentMax - 1, healthyCount).coerceAtLeast(1)
+                        if (newLimit < currentMax) {
+                            maxWorkersAtomic.set(newLimit)
+                            if (host != null) {
+                                hostLimitDao.upsert(
+                                    HostLimitEntity(
+                                        host = host,
+                                        maxConnections = newLimit,
+                                        updatedAt = System.currentTimeMillis(),
+                                    ),
+                                )
+                            }
+                            repository.updateConnections(task.id, newLimit)
+                        }
+                        if (outcome.retryAfterMs != null) {
+                            cooldownUntilMs = maxOf(cooldownUntilMs, System.currentTimeMillis() + outcome.retryAfterMs)
+                        }
+                        segmentMap[finishedId]?.let { seg ->
+                            val end = endOverrides[seg.id]?.get() ?: seg.endByte
+                            val isIncomplete = !task.supportsRanges || task.totalBytes <= 0L ||
+                                seg.downloadedBytes < (end - seg.startByte + 1L)
+                            if (isIncomplete) {
+                                pendingToStart.addFirst(seg.copy(endByte = end))
+                            }
+                        }
+                        val surplusNeeded = activeWorkerCount.get() - maxWorkersAtomic.get()
+                        if (surplusNeeded > 0) {
+                            workerJobs.entries
+                                .filter { it.key !in surplusCancelledIds }
+                                .take(surplusNeeded)
+                                .forEach { (segId, job) ->
+                                    surplusCancelledIds.add(segId)
+                                    job.cancel()
+                                }
+                        }
+                        if (!aborted.get() && pendingToStart.isNotEmpty() && activeWorkerCount.get() < maxWorkersAtomic.get()) {
+                            val waitMs = (cooldownUntilMs - System.currentTimeMillis()).coerceAtLeast(0L)
+                            launchWorker(pendingToStart.removeFirst(), waitMs)
+                        }
+                    }
+                    SegmentOutcome.SurplusStopped -> {
+                        segmentMap[finishedId]?.let { seg ->
+                            val end = endOverrides[seg.id]?.get() ?: seg.endByte
+                            val isIncomplete = !task.supportsRanges || task.totalBytes <= 0L ||
+                                seg.downloadedBytes < (end - seg.startByte + 1L)
+                            if (isIncomplete) {
+                                pendingToStart.addLast(seg.copy(endByte = end))
+                            }
+                        }
+                        if (!aborted.get() && pendingToStart.isNotEmpty() && activeWorkerCount.get() < maxWorkersAtomic.get()) {
+                            val waitMs = (cooldownUntilMs - System.currentTimeMillis()).coerceAtLeast(0L)
+                            launchWorker(pendingToStart.removeFirst(), waitMs)
                         }
                     }
                     SegmentOutcome.ServerReturned200 -> {
@@ -393,6 +511,6 @@ class HttpDownloader @Inject constructor(
             return@coroutineScope SegmentRunResult.Failed(context.getString(R.string.error_unexpected))
         }
         val finalTotal = if (task.totalBytes > 0L) task.totalBytes else finalDone
-        SegmentRunResult.Completed(finalTotal)
+        SegmentRunResult.Completed(finalTotal, maxWorkersAtomic.get(), limitHit)
     }
 }

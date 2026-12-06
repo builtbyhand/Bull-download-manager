@@ -5,8 +5,8 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 @Database(
-    entities = [DownloadEntity::class, SegmentEntity::class, TorrentResumeEntity::class],
-    version = 4,
+    entities = [DownloadEntity::class, SegmentEntity::class, TorrentResumeEntity::class, HostLimitEntity::class],
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -14,4 +14,5 @@ abstract class BullDatabase : RoomDatabase() {
     abstract fun downloadDao(): DownloadDao
     abstract fun segmentDao(): SegmentDao
     abstract fun torrentResumeDao(): TorrentResumeDao
+    abstract fun hostLimitDao(): HostLimitDao
 }

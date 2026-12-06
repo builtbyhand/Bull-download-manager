@@ -322,4 +322,18 @@
     <string name="schedule_next_tonight">Sonraki: Bu gece %1$s</string>
     <string name="schedule_next_today">Sonraki: Bugün %1$s</string>
     <string name="schedule_next_day">Sonraki: %1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="one">%1$d bağlantı kullanılıyor — bu sunucu bağlantıları sınırlıyor</item>
+        <item quantity="other">%1$d bağlantı kullanılıyor — bu sunucu bağlantıları sınırlıyor</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">Öğrenilen sunucu sınırlarını sıfırla</string>
+    <string name="settings_reset_host_limits_none">Öğrenilen sınır yok</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="one">%1$d sunucu</item>
+        <item quantity="other">%1$d sunucu</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">Öğrenilen sunucu sınırları sıfırlansın mı?</string>
+    <string name="settings_reset_host_limits_confirm_body">Bull DM bu sunucular için yeniden varsayılan bağlantı sayınızı kullanacaktır.</string>
+    <string name="settings_reset_host_limits_done">Öğrenilen sunucu sınırları sıfırlandı</string>
+    <string name="action_reset">Sıfırla</string>
 </resources>

@@ -329,4 +329,20 @@
     <string name="schedule_next_tonight">Próximo: Hoje à noite %1$s</string>
     <string name="schedule_next_today">Próximo: Hoje %1$s</string>
     <string name="schedule_next_day">Próximo: %1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="one">Usando %1$d conexão — este servidor limita conexões</item>
+        <item quantity="many">Usando %1$d conexões — este servidor limita conexões</item>
+        <item quantity="other">Usando %1$d conexões — este servidor limita conexões</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">Redefinir limites aprendidos</string>
+    <string name="settings_reset_host_limits_none">Nenhum limite aprendido</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="one">%1$d servidor</item>
+        <item quantity="many">%1$d servidores</item>
+        <item quantity="other">%1$d servidores</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">Redefinir limites aprendidos de servidores?</string>
+    <string name="settings_reset_host_limits_confirm_body">O Bull DM voltará a usar a contagem de conexões padrão para esses servidores.</string>
+    <string name="settings_reset_host_limits_done">Limites de servidores redefinidos</string>
+    <string name="action_reset">Redefinir</string>
 </resources>

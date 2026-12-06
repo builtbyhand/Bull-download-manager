@@ -34,6 +34,8 @@ import javax.inject.Singleton
 sealed interface SegmentOutcome {
     data class Completed(val finalWrittenBytes: Long) : SegmentOutcome
     data class Failed(val message: String) : SegmentOutcome
+    data class ConnectionLimited(val retryAfterMs: Long?) : SegmentOutcome
+    data object SurplusStopped : SegmentOutcome
     data object ServerReturned200 : SegmentOutcome
     data object NetworkLost : SegmentOutcome
     data object Cancelled : SegmentOutcome
@@ -57,8 +59,12 @@ class SegmentWorker @Inject constructor(
         endByteOverride: AtomicLong,
         wifiOnly: () -> Boolean,
         speedMeter: SpeedMeter,
+        canLowerLimit: () -> Boolean,
+        hasEarlierSuccess: () -> Boolean,
+        hasOtherHealthyConnections: (segmentId: Long) -> Boolean,
         onSegmentProgress: (segmentId: Long, downloadedBytes: Long) -> Unit,
         onTransferringChanged: (Boolean) -> Unit,
+        onHealthyChanged: (segmentId: Long, healthy: Boolean) -> Unit,
     ): SegmentOutcome = withContext(ioDispatcher) {
         val useRange = task.supportsRanges && task.totalBytes > 0L
         var writtenInSegment = if (useRange) initialSegment.downloadedBytes else 0L
@@ -69,6 +75,7 @@ class SegmentWorker @Inject constructor(
 
         while (true) {
             currentCoroutineContext().ensureActive()
+            var bytesReadThisAttempt = 0L
 
             if (!connectivityObserver.isNetworkAvailable(wifiOnly())) {
                 return@withContext SegmentOutcome.NetworkLost
@@ -135,6 +142,16 @@ class SegmentWorker @Inject constructor(
                                 return@coroutineScope null
                             }
 
+                            if (code == 429 || code == 503) {
+                                if (canLowerLimit()) {
+                                    return@coroutineScope SegmentOutcome.ConnectionLimited(
+                                        parseRetryAfterMs(resp),
+                                    )
+                                }
+                            }
+                            if (code == 403 && hasEarlierSuccess() && canLowerLimit()) {
+                                return@coroutineScope SegmentOutcome.ConnectionLimited(null)
+                            }
                             if (code in setOf(401, 403)) {
                                 return@coroutineScope SegmentOutcome.Failed(
                                     context.getString(R.string.error_access_denied),
@@ -180,6 +197,7 @@ class SegmentWorker @Inject constructor(
                                 writtenInSegment = 0L
                             }
 
+                            onHealthyChanged(initialSegment.id, true)
                             onTransferringChanged(true)
                             try {
                                 destinationWriter.open(task.destinationType, destinationUri).use { handle ->
@@ -205,6 +223,7 @@ class SegmentWorker @Inject constructor(
                                             val filePos = initialSegment.startByte + writtenInSegment
                                             destinationWriter.writeAt(handle, filePos, buffer, read)
                                             writtenInSegment += read
+                                            bytesReadThisAttempt += read
                                             speedMeter.recordBytes(read.toLong())
                                             onSegmentProgress(initialSegment.id, writtenInSegment)
                                             speedLimiter.acquire(read)
@@ -219,6 +238,7 @@ class SegmentWorker @Inject constructor(
                                 }
                             } finally {
                                 onTransferringChanged(false)
+                                onHealthyChanged(initialSegment.id, false)
                                 withContext(NonCancellable) {
                                     repository.updateSegmentProgress(initialSegment.id, writtenInSegment)
                                 }
@@ -267,6 +287,9 @@ class SegmentWorker @Inject constructor(
                     }
                     return@withContext SegmentOutcome.NetworkLost
                 }
+                if (bytesReadThisAttempt == 0L && canLowerLimit() && hasOtherHealthyConnections(initialSegment.id)) {
+                    return@withContext SegmentOutcome.ConnectionLimited(null)
+                }
                 attempt++
                 if (attempt > retryDelaysMs.size) {
                     return@withContext SegmentOutcome.Failed(
@@ -279,11 +302,14 @@ class SegmentWorker @Inject constructor(
         SegmentOutcome.Cancelled
     }
 
+    private fun parseRetryAfterMs(response: Response): Long? {
+        val retryAfterSec = response.header("Retry-After")?.trim()?.toLongOrNull() ?: return null
+        if (retryAfterSec <= 0L) return null
+        return retryAfterSec.coerceAtMost(60L) * 1_000L
+    }
+
     private fun resolveRetryDelayMs(response: Response, attempt: Int): Long {
-        val retryAfterSec = response.header("Retry-After")?.trim()?.toLongOrNull()
-        if (retryAfterSec != null && retryAfterSec in 1L..60L) {
-            return retryAfterSec * 1_000L
-        }
+        parseRetryAfterMs(response)?.let { return it }
         return retryDelaysMs[(attempt - 1).coerceIn(0, retryDelaysMs.lastIndex)]
     }
 

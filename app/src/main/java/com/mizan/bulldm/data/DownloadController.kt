@@ -3,6 +3,8 @@ package com.mizan.bulldm.data
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
+import com.mizan.bulldm.core.database.HostLimitDao
+import com.mizan.bulldm.core.database.HostLimitEntity
 import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumResult
@@ -38,6 +40,7 @@ import javax.inject.Singleton
 class DownloadController @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val repository: DownloadRepository,
+    private val hostLimitDao: HostLimitDao,
     private val settingsRepository: SettingsRepository,
     private val storageManager: StorageManager,
     private val scheduler: DownloadScheduler,
@@ -93,6 +96,19 @@ class DownloadController @Inject constructor(
         val uniqueName = FileNameResolver.deduplicate(desiredFileName, existingNames)
         val now = System.currentTimeMillis()
         val id = UUID.randomUUID().toString()
+        val userConnections = (connections ?: settings.connectionsPerDownload).coerceIn(1, 32)
+        val host = HostLimitEntity.extractHost(finalUrl ?: url)
+        val savedLimit = if (host != null) hostLimitDao.getByHost(host) else null
+        val effectiveConnections = if (savedLimit != null) {
+            val isStale = (now - savedLimit.updatedAt) > HostLimitEntity.STALE_THRESHOLD_MS
+            if (isStale) {
+                minOf(userConnections, savedLimit.maxConnections + 1).coerceIn(1, 32)
+            } else {
+                minOf(userConnections, savedLimit.maxConnections).coerceIn(1, 32)
+            }
+        } else {
+            userConnections
+        }
 
         val task = DownloadTask(
             id = id,
@@ -109,7 +125,7 @@ class DownloadController @Inject constructor(
             supportsRanges = supportsRanges,
             etag = etag,
             lastModified = lastModified,
-            connections = (connections ?: settings.connectionsPerDownload).coerceIn(1, 32),
+            connections = effectiveConnections,
             headersJson = headersJson,
             destinationType = destinationType,
             destinationUri = null,

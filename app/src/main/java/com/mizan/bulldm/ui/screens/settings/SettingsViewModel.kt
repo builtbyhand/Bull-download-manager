@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mizan.bulldm.R
+import com.mizan.bulldm.core.database.HostLimitDao
 import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.AccentColor
 import com.mizan.bulldm.core.model.ThemeMode
@@ -12,7 +13,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -28,9 +29,12 @@ class SettingsViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository,
     private val storageManager: StorageManager,
+    private val hostLimitDao: HostLimitDao,
 ) : ViewModel() {
-    val uiState: StateFlow<SettingsUiState> = settingsRepository.settingsFlow
-        .map { settings ->
+    val uiState: StateFlow<SettingsUiState> = combine(
+        settingsRepository.settingsFlow,
+        hostLimitDao.observeCount(),
+    ) { settings, hostLimitsCount ->
             val locationName = settings.saveTreeUri?.let { uri ->
                 if (storageManager.isTreeAccessible(uri)) {
                     storageManager.getTreeDisplayName(uri) ?: uri
@@ -70,6 +74,7 @@ class SettingsViewModel @Inject constructor(
                 accentColor = settings.accentColor,
                 currentLanguageName = languageName,
                 scheduleSummary = scheduleSummary,
+                learnedHostLimitsCount = hostLimitsCount,
             )
         }
         .stateIn(
@@ -124,5 +129,9 @@ class SettingsViewModel @Inject constructor(
 
     fun onAccentColorSelected(accentColor: AccentColor) {
         viewModelScope.launch { settingsRepository.setAccentColor(accentColor) }
+    }
+
+    fun onResetHostLimits() {
+        viewModelScope.launch { hostLimitDao.clearAll() }
     }
 }

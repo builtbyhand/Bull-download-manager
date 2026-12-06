@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.mizan.bulldm.core.database.BullDatabase
 import com.mizan.bulldm.core.database.DownloadDao
+import com.mizan.bulldm.core.database.HostLimitDao
 import com.mizan.bulldm.core.database.Migrations
 import com.mizan.bulldm.core.database.SegmentDao
 import com.mizan.bulldm.core.database.TorrentResumeDao
@@ -39,4 +40,7 @@ object DatabaseModule {
 
     @Provides
     fun provideTorrentResumeDao(database: BullDatabase): TorrentResumeDao = database.torrentResumeDao()
+
+    @Provides
+    fun provideHostLimitDao(database: BullDatabase): HostLimitDao = database.hostLimitDao()
 }

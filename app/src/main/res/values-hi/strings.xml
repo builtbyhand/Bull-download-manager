@@ -322,4 +322,18 @@
     <string name="schedule_next_tonight">अगला: आज रात %1$s</string>
     <string name="schedule_next_today">अगला: आज %1$s</string>
     <string name="schedule_next_day">अगला: %1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="one">%1$d कनेक्शन का उपयोग हो रहा है — यह सर्वर कनेक्शन सीमित करता है</item>
+        <item quantity="other">%1$d कनेक्शन का उपयोग हो रहा है — यह सर्वर कनेक्शन सीमित करता है</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">सीखी गई सर्वर सीमाएँ रीसेट करें</string>
+    <string name="settings_reset_host_limits_none">कोई सीखी गई सीमा नहीं</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="one">%1$d सर्वर</item>
+        <item quantity="other">%1$d सर्वर</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">सीखी गई सर्वर सीमाएँ रीसेट करें?</string>
+    <string name="settings_reset_host_limits_confirm_body">Bull DM इन सर्वरों के लिए फिर से आपकी डिफ़ॉल्ट कनेक्शन संख्या का उपयोग करेगा।</string>
+    <string name="settings_reset_host_limits_done">सीखी गई सर्वर सीमाएँ रीसेट हो गईं</string>
+    <string name="action_reset">रीसेट करें</string>
 </resources>

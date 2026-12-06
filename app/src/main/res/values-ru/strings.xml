@@ -336,4 +336,22 @@
     <string name="schedule_next_tonight">Далее: Сегодня ночью %1$s</string>
     <string name="schedule_next_today">Далее: Сегодня %1$s</string>
     <string name="schedule_next_day">Далее: %1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="one">Используется %1$d подключение — этот сервер ограничивает подключения</item>
+        <item quantity="few">Используется %1$d подключения — этот сервер ограничивает подключения</item>
+        <item quantity="many">Используется %1$d подключений — этот сервер ограничивает подключения</item>
+        <item quantity="other">Используется %1$d подключений — этот сервер ограничивает подключения</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">Сбросить изученные лимиты серверов</string>
+    <string name="settings_reset_host_limits_none">Нет сохранённых лимитов</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="one">%1$d сервер</item>
+        <item quantity="few">%1$d сервера</item>
+        <item quantity="many">%1$d серверов</item>
+        <item quantity="other">%1$d серверов</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">Сбросить изученные лимиты серверов?</string>
+    <string name="settings_reset_host_limits_confirm_body">Bull DM снова будет использовать стандартное число подключений для этих серверов.</string>
+    <string name="settings_reset_host_limits_done">Изученные лимиты серверов сброшены</string>
+    <string name="action_reset">Сбросить</string>
 </resources>

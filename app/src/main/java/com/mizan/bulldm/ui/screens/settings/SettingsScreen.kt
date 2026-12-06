@@ -66,6 +66,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -164,6 +165,7 @@ fun SettingsScreen(
             }
         },
         onOpenSchedule = onOpenSchedule,
+        onResetHostLimits = viewModel::onResetHostLimits,
         onOpenAbout = onOpenAbout,
         modifier = modifier,
     )
@@ -191,6 +193,7 @@ fun SettingsScreenContent(
     onAccentColorSelected: (AccentColor) -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenSchedule: () -> Unit,
+    onResetHostLimits: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -200,9 +203,11 @@ fun SettingsScreenContent(
     var showUploadLimitDialog by rememberSaveable { mutableStateOf(false) }
     var showSaveLocationDialog by rememberSaveable { mutableStateOf(false) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    var showResetHostLimitsDialog by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val ipWarningResetMessage = stringResource(R.string.settings_show_ip_warning_done)
+    val hostLimitsResetMessage = stringResource(R.string.settings_reset_host_limits_done)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -383,6 +388,34 @@ fun SettingsScreenContent(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = null,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .clickable { showResetHostLimitsDialog = true },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_reset_host_limits_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = if (uiState.learnedHostLimitsCount == 0) {
+                                stringResource(R.string.settings_reset_host_limits_none)
+                            } else {
+                                pluralStringResource(
+                                    R.plurals.settings_reset_host_limits_count,
+                                    uiState.learnedHostLimitsCount,
+                                    uiState.learnedHostLimitsCount,
+                                )
+                            },
+                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
                 )
@@ -687,6 +720,32 @@ fun SettingsScreenContent(
             },
             confirmButton = {
                 TextButton(onClick = { showSimultaneousDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showResetHostLimitsDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetHostLimitsDialog = false },
+            title = { Text(stringResource(R.string.settings_reset_host_limits_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_reset_host_limits_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showResetHostLimitsDialog = false
+                        onResetHostLimits()
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(hostLimitsResetMessage)
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.action_reset))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetHostLimitsDialog = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },

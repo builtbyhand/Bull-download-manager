@@ -322,4 +322,18 @@
     <string name="schedule_next_tonight">পরবর্তী: আজ রাতে %1$s</string>
     <string name="schedule_next_today">পরবর্তী: আজ %1$s</string>
     <string name="schedule_next_day">পরবর্তী: %1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="one">%1$dটি সংযোগ ব্যবহার করা হচ্ছে — এই সার্ভার সংযোগ সীমিত করে</item>
+        <item quantity="other">%1$dটি সংযোগ ব্যবহার করা হচ্ছে — এই সার্ভার সংযোগ সীমিত করে</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">শেখা সার্ভার সীমা রিসেট করুন</string>
+    <string name="settings_reset_host_limits_none">কোনো শেখা সীমা নেই</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="one">%1$dটি সার্ভার</item>
+        <item quantity="other">%1$dটি সার্ভার</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">শেখা সার্ভার সীমা রিসেট করবেন?</string>
+    <string name="settings_reset_host_limits_confirm_body">Bull DM এই সার্ভারগুলোর জন্য আবার আপনার ডিফল্ট সংযোগ সংখ্যা ব্যবহার করবে।</string>
+    <string name="settings_reset_host_limits_done">শেখা সার্ভার সীমা রিসেট হয়েছে</string>
+    <string name="action_reset">রিসেট</string>
 </resources>

@@ -315,4 +315,16 @@
     <string name="schedule_next_tonight">Berikutnya: Malam ini %1$s</string>
     <string name="schedule_next_today">Berikutnya: Hari ini %1$s</string>
     <string name="schedule_next_day">Berikutnya: %1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="other">Menggunakan %1$d koneksi — server ini membatasi koneksi</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">Atur ulang batas server yang dipelajari</string>
+    <string name="settings_reset_host_limits_none">Belum ada batas tersimpan</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="other">%1$d server</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">Atur ulang batas server yang dipelajari?</string>
+    <string name="settings_reset_host_limits_confirm_body">Bull DM akan kembali menggunakan jumlah koneksi bawaan untuk server ini.</string>
+    <string name="settings_reset_host_limits_done">Batas server diatur ulang</string>
+    <string name="action_reset">Atur ulang</string>
 </resources>

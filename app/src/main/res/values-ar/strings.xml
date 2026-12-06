@@ -350,4 +350,26 @@
     <string name="schedule_next_tonight">التالي: الليلة %1$s</string>
     <string name="schedule_next_today">التالي: اليوم %1$s</string>
     <string name="schedule_next_day">التالي: %1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="zero">استخدام %1$d اتصال — يحدّ هذا الخادم من الاتصالات</item>
+        <item quantity="one">استخدام اتصال واحد (%1$d) — يحدّ هذا الخادم من الاتصالات</item>
+        <item quantity="two">استخدام اتصالين (%1$d) — يحدّ هذا الخادم من الاتصالات</item>
+        <item quantity="few">استخدام %1$d اتصالات — يحدّ هذا الخادم من الاتصالات</item>
+        <item quantity="many">استخدام %1$d اتصالاً — يحدّ هذا الخادم من الاتصالات</item>
+        <item quantity="other">استخدام %1$d اتصال — يحدّ هذا الخادم من الاتصالات</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">إعادة ضبط حدود الخوادم المحفوظة</string>
+    <string name="settings_reset_host_limits_none">لا توجد حدود محفوظة</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="zero">%1$d خادم</item>
+        <item quantity="one">خادم واحد (%1$d)</item>
+        <item quantity="two">خادمان (%1$d)</item>
+        <item quantity="few">%1$d خوادم</item>
+        <item quantity="many">%1$d خادماً</item>
+        <item quantity="other">%1$d خادم</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">إعادة ضبط حدود الخوادم المحفوظة؟</string>
+    <string name="settings_reset_host_limits_confirm_body">سيستخدم Bull DM عدد الاتصالات الافتراضي لهذه الخوادم مرة أخرى.</string>
+    <string name="settings_reset_host_limits_done">تمت إعادة ضبط حدود الخوادم</string>
+    <string name="action_reset">إعادة ضبط</string>
 </resources>

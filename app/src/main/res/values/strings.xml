@@ -323,4 +323,19 @@
     <string name="schedule_next_tonight">Next: Tonight %1$s</string>
     <string name="schedule_next_today">Next: Today %1$s</string>
     <string name="schedule_next_day">Next: %1$s %2$s</string>
+
+    <plurals name="details_connections_limited">
+        <item quantity="one">Using %1$d connection — this server limits connections</item>
+        <item quantity="other">Using %1$d connections — this server limits connections</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">Reset learned server limits</string>
+    <string name="settings_reset_host_limits_none">No learned limits</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="one">%1$d server</item>
+        <item quantity="other">%1$d servers</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">Reset learned server limits?</string>
+    <string name="settings_reset_host_limits_confirm_body">Bull DM will use your default connection count for these servers again.</string>
+    <string name="settings_reset_host_limits_done">Learned server limits reset</string>
+    <string name="action_reset">Reset</string>
 </resources>

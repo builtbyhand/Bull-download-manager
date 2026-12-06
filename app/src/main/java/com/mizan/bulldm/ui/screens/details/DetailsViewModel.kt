@@ -7,8 +7,12 @@ import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mizan.bulldm.R
+import com.mizan.bulldm.core.database.HostLimitDao
+import com.mizan.bulldm.core.database.HostLimitEntity
+import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
+import com.mizan.bulldm.core.model.DownloadType
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
 import com.mizan.bulldm.di.IoDispatcher
@@ -21,9 +25,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,6 +48,8 @@ class DetailsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val downloadController: DownloadController,
     private val storageManager: StorageManager,
+    private val hostLimitDao: HostLimitDao,
+    private val settingsRepository: SettingsRepository,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     private val downloadIdFlow = MutableStateFlow<String?>(null)
@@ -54,17 +62,46 @@ class DetailsViewModel @Inject constructor(
             if (id == null) {
                 flowOf(DetailsUiState(isLoading = false))
             } else {
+                val taskFlow = downloadController.observeById(id)
+                val hostLimitFlow = taskFlow
+                    .map { task ->
+                        if (task != null && task.type == DownloadType.HTTP) {
+                            HostLimitEntity.extractHost(task.finalUrl ?: task.url)
+                        } else {
+                            null
+                        }
+                    }
+                    .distinctUntilChanged()
+                    .flatMapLatest { host ->
+                        if (host == null) flowOf(null) else hostLimitDao.observeByHost(host)
+                    }
+
                 combine(
-                    downloadController.observeById(id),
+                    taskFlow,
                     downloadController.observeSegments(id),
                     downloadController.liveProgress,
-                ) { task, segments, liveMap ->
+                    settingsRepository.settingsFlow,
+                    hostLimitFlow,
+                ) { task, segments, liveMap, settings, hostLimit ->
                     val exists = task?.status == DownloadStatus.COMPLETED &&
                         storageManager.outputExists(task.destinationType, task.destinationUri)
+                    val limitedConnections = if (
+                        task != null &&
+                        task.type == DownloadType.HTTP &&
+                        task.supportsRanges &&
+                        task.totalBytes > 0L &&
+                        hostLimit != null &&
+                        hostLimit.maxConnections < settings.connectionsPerDownload
+                    ) {
+                        minOf(task.connections, hostLimit.maxConnections).coerceAtLeast(1)
+                    } else {
+                        null
+                    }
                     DetailsUiState(
                         task = task,
                         liveProgress = liveMap[id],
                         segments = segments,
+                        hostLimitConnections = limitedConnections,
                         fileExists = exists,
                         isLoading = false,
                     )

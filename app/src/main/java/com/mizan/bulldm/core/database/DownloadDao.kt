@@ -76,6 +76,9 @@ interface DownloadDao {
         completedAt: Long,
     )
 
+    @Query("UPDATE downloads SET connections = :connections WHERE id = :id")
+    suspend fun updateConnections(id: String, connections: Int)
+
     @Query(
         "UPDATE downloads SET destinationType = :destinationType, destinationUri = :destinationUri, fileName = :fileName WHERE id = :id",
     )

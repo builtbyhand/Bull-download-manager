@@ -1010,3 +1010,65 @@ Implemented scheduled downloads with a recurring daily time window and optional 
 
 ### Lint warnings left and why
 - Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.
+
+### Phase 3 fixes
+- Registered `ScheduleAlarmReceiver` for `AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` in `AndroidManifest.xml` to re-arm alarms when exact-alarm access changes.
+- Moved `scheduleAlarmManager.rearmAlarms()` to `MainActivity.onStart()` and also triggered `rearmAlarms()` from `ScheduleViewModel.refreshExactAlarmPermission()` on `ON_RESUME`.
+
+## Update 1.1 — Phase 4 — Server connection limits
+
+### Summary
+Implemented per-host adaptive connection limits so Bull DM detects server throttling and remembers host limits across downloads. Added `HostLimitEntity` (`host_limits` table with lowercase host primary key, `maxConnections`, `updatedAt`), `HostLimitDao`, Room `MIGRATION_4_5` (`BullDatabase` version 5 and exported schema `5.json`), and `DownloadDao.updateConnections`. Updated `SegmentWorker` and `HttpDownloader` to detect HTTP 429, HTTP 503 (honouring `Retry-After` capped at 60 s), HTTP 403 after earlier healthy connections in the same download, and immediate `IOException` resets/refusals while other connections are healthy; lower active connections to the healthy count (min 1); cancel surplus workers cleanly without losing bytes or double-writing; persist the learned limit; and keep full segment and total-size verification intact. Updated `DownloadController.addHttpDownload` and `HttpDownloader` to cap planned connections to `min(userSetting, savedLimit)` and probe `limit + 1` (up to user setting) once when a saved limit is older than 7 days. Added the connection-limit note in `DetailsScreen` and `"Reset learned server limits"` with a confirmation dialog in `SettingsScreen`, with all new strings and plurals across `values/strings.xml` and all 12 localized `strings.xml` files.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Added the Details connection-limit note and Settings reset row using quiet Material 3 surfaces.
+- `.agents/skills/antislop-code/SKILL.md`: Kept comments concise and focused on non-obvious concurrency/surplus-cancellation behavior.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used calm, clear copy and proper plural forms across all 13 locales.
+- `.agents/skills/antislop-human/SKILL.md`: Preserved 48 dp minimum touch targets on the Settings reset row and dialog buttons.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Verified the Details note and Settings reset row wrap cleanly across compact and expanded widths.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Integrated the Details note and Settings reset row into existing surface hierarchy without clutter.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved Bull DM naming and consistent calm tone across all locales.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens` and `withTabularNumerals()` for connection counts.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented Phase 4 server connection limits only without starting Phase 5.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained light/dark contrast on the Details note and confirmation dialog.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Ensured surplus worker cancellation flushes written bytes before re-queuing ranges so zero bytes are lost.
+- `.agents/skills/unslop/SKILL.md`: Kept the Details note and Settings reset row clean and understated.
+
+### Files added
+- `app/schemas/com.mizan.bulldm.core.database.BullDatabase/5.json`
+- `app/src/main/java/com/mizan/bulldm/core/database/HostLimitDao.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/HostLimitEntity.kt`
+
+### Files changed
+- `app/src/main/java/com/mizan/bulldm/core/database/BullDatabase.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadDao.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/Migrations.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/di/DatabaseModule.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/HttpDownloader.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/http/SegmentWorker.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`
+
+### Library versions
+- No library changes.
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.

@@ -315,4 +315,16 @@
     <string name="schedule_next_tonight">下次：今晚 %1$s</string>
     <string name="schedule_next_today">下次：今天 %1$s</string>
     <string name="schedule_next_day">下次：%1$s %2$s</string>
+    <plurals name="details_connections_limited">
+        <item quantity="other">正在使用 %1$d 个连接 — 此服务器限制连接数</item>
+    </plurals>
+    <string name="settings_reset_host_limits_title">重置已记录的服务器限制</string>
+    <string name="settings_reset_host_limits_none">暂无已记录的限制</string>
+    <plurals name="settings_reset_host_limits_count">
+        <item quantity="other">%1$d 个服务器</item>
+    </plurals>
+    <string name="settings_reset_host_limits_confirm_title">重置已记录的服务器限制？</string>
+    <string name="settings_reset_host_limits_confirm_body">Bull DM 将对这些服务器重新使用你的默认连接数。</string>
+    <string name="settings_reset_host_limits_done">已重置服务器限制</string>
+    <string name="action_reset">重置</string>
 </resources>

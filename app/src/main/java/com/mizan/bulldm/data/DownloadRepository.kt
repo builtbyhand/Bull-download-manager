@@ -74,6 +74,10 @@ class DownloadRepository @Inject constructor(
         downloadDao.updateHlsProgress(id, downloadedBytes, doneSegments, totalSegments)
     }
 
+    suspend fun updateConnections(id: String, connections: Int) {
+        downloadDao.updateConnections(id, connections)
+    }
+
     suspend fun updateDestination(
         id: String,
         destinationType: com.mizan.bulldm.core.model.DestinationType,

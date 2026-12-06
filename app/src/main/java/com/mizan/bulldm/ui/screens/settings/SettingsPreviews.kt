@@ -32,6 +32,7 @@ private fun SettingsScreenPreview() {
             onAccentColorSelected = {},
             onOpenLanguage = {},
             onOpenSchedule = {},
+            onResetHostLimits = {},
             onOpenAbout = {},
         )
     }
