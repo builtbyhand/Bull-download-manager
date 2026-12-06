@@ -1191,3 +1191,8 @@ Implemented `ftp://` and `ftps://` download support using Apache Commons Net (`c
 
 ### Lint warnings left and why
 - Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.
+
+### Phase 6 fixes
+- Updated `FtpConnector.connectFtps` to select FTPS mode by port: implicit TLS only on port 990, explicit `AUTH TLS` only on other explicit ports, and explicit TLS on port 21 first with implicit 990 fallback when no port is given.
+- Restricted `FtpFatalException.UntrustedCertificate` in `FtpConnector` to `SSLException`s whose cause chain contains `CertificateException` or `CertPathValidatorException`, rethrowing other `SSLException`s as normal `IOException`s for retry.
+- Reset the retry counter in `FtpDownloader` whenever an attempt writes additional bytes so only consecutive failures count toward the 5-retry limit.

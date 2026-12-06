@@ -6,6 +6,7 @@ import org.apache.commons.net.ftp.FTPReply
 import org.apache.commons.net.ftp.FTPSClient
 import org.apache.commons.net.util.TrustManagerUtils
 import java.io.IOException
+import java.security.cert.CertPathValidatorException
 import java.security.cert.CertificateException
 import java.time.Duration
 import javax.inject.Inject
@@ -48,7 +49,10 @@ class FtpConnector @Inject constructor() {
             throw e
         } catch (e: SSLException) {
             disconnectQuietly(client)
-            throw FtpFatalException.UntrustedCertificate()
+            if (isCertificateError(e)) {
+                throw FtpFatalException.UntrustedCertificate()
+            }
+            throw e
         } catch (e: CertificateException) {
             disconnectQuietly(client)
             throw FtpFatalException.UntrustedCertificate()
@@ -72,50 +76,55 @@ class FtpConnector @Inject constructor() {
     }
 
     private fun connectFtps(parsed: ParsedFtpUrl): FTPSClient {
-        val implicitPort = if (parsed.explicitPort > 0) parsed.explicitPort else 990
-        val implicitClient = createFtpsClient(isImplicit = true)
-        try {
-            implicitClient.connect(parsed.host, implicitPort)
-            implicitClient.soTimeout = TIMEOUT_MS
-            if (FTPReply.isPositiveCompletion(implicitClient.replyCode)) {
-                return implicitClient
+        return when {
+            parsed.explicitPort == 990 -> connectSingleFtps(parsed.host, 990, isImplicit = true)
+            parsed.explicitPort > 0 -> connectSingleFtps(parsed.host, parsed.explicitPort, isImplicit = false)
+            else -> {
+                try {
+                    connectSingleFtps(parsed.host, 21, isImplicit = false)
+                } catch (e: FtpFatalException) {
+                    throw e
+                } catch (_: IOException) {
+                    connectSingleFtps(parsed.host, 990, isImplicit = true)
+                }
             }
-            disconnectQuietly(implicitClient)
-        } catch (e: SSLException) {
-            disconnectQuietly(implicitClient)
-            throw FtpFatalException.UntrustedCertificate()
-        } catch (e: CertificateException) {
-            disconnectQuietly(implicitClient)
-            throw FtpFatalException.UntrustedCertificate()
-        } catch (_: IOException) {
-            disconnectQuietly(implicitClient)
         }
+    }
 
-        // Fallback to explicit TLS (AUTH TLS) on port 21 (or explicit port if specified).
-        val explicitPort = if (parsed.explicitPort > 0 && parsed.explicitPort != 990) {
-            parsed.explicitPort
-        } else {
-            21
-        }
-        val explicitClient = createFtpsClient(isImplicit = false)
+    private fun connectSingleFtps(host: String, port: Int, isImplicit: Boolean): FTPSClient {
+        val client = createFtpsClient(isImplicit = isImplicit)
         try {
-            explicitClient.connect(parsed.host, explicitPort)
-            explicitClient.soTimeout = TIMEOUT_MS
-            if (!FTPReply.isPositiveCompletion(explicitClient.replyCode)) {
-                disconnectQuietly(explicitClient)
-                throw IOException("FTPS server refused connection: ${explicitClient.replyCode}")
+            client.connect(host, port)
+            client.soTimeout = TIMEOUT_MS
+            if (!FTPReply.isPositiveCompletion(client.replyCode)) {
+                disconnectQuietly(client)
+                throw IOException("FTPS server refused connection: ${client.replyCode}")
             }
-            return explicitClient
+            return client
         } catch (e: SSLException) {
-            disconnectQuietly(explicitClient)
-            throw FtpFatalException.UntrustedCertificate()
+            disconnectQuietly(client)
+            if (isCertificateError(e)) {
+                throw FtpFatalException.UntrustedCertificate()
+            }
+            throw e
         } catch (e: CertificateException) {
-            disconnectQuietly(explicitClient)
+            disconnectQuietly(client)
             throw FtpFatalException.UntrustedCertificate()
         } catch (e: IOException) {
-            disconnectQuietly(explicitClient)
+            disconnectQuietly(client)
             throw e
         }
+    }
+
+    private fun isCertificateError(throwable: Throwable?): Boolean {
+        var current = throwable
+        while (current != null) {
+            if (current is CertificateException || current is CertPathValidatorException) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 
     private fun createFtpsClient(isImplicit: Boolean): FTPSClient {

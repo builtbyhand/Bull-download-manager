@@ -112,6 +112,7 @@ class FtpDownloader @Inject constructor(
                 break
             }
 
+            val bytesAtAttemptStart = writtenBytes
             var activeClient: FTPClient? = null
             var activeStream: InputStream? = null
             try {
@@ -200,10 +201,12 @@ class FtpDownloader @Inject constructor(
                 if (task.totalBytes > 0L && writtenBytes < task.totalBytes) {
                     if (!connectivityObserver.isNetworkAvailable(wifiOnly())) {
                         if (connectivityObserver.awaitNetworkAvailable(wifiOnly())) {
+                            if (writtenBytes > bytesAtAttemptStart) attempt = 0
                             continue
                         }
                         return@withContext DownloadOutcome.NetworkLost
                     }
+                    if (writtenBytes > bytesAtAttemptStart) attempt = 0
                     attempt++
                     if (attempt > retryDelaysMs.size) {
                         return@withContext DownloadOutcome.Failed(
@@ -234,10 +237,12 @@ class FtpDownloader @Inject constructor(
                 }
                 if (!connectivityObserver.isNetworkAvailable(wifiOnly())) {
                     if (connectivityObserver.awaitNetworkAvailable(wifiOnly())) {
+                        if (writtenBytes > bytesAtAttemptStart) attempt = 0
                         continue
                     }
                     return@withContext DownloadOutcome.NetworkLost
                 }
+                if (writtenBytes > bytesAtAttemptStart) attempt = 0
                 attempt++
                 if (attempt > retryDelaysMs.size) {
                     return@withContext DownloadOutcome.Failed(
