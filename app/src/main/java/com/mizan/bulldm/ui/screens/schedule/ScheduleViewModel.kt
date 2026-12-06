@@ -46,6 +46,9 @@ class ScheduleViewModel @Inject constructor(
 
     fun refreshExactAlarmPermission() {
         exactAlarmAllowed.value = scheduleAlarmManager.canScheduleExactAlarms()
+        viewModelScope.launch {
+            scheduleAlarmManager.rearmAlarms()
+        }
     }
 
     fun onEnabledChanged(enabled: Boolean) {

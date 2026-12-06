@@ -1,5 +1,6 @@
 package com.mizan.bulldm.service
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -44,7 +45,9 @@ class ScheduleAlarmReceiver : BroadcastReceiver() {
                 when (action) {
                     ACTION_WINDOW_START -> handleWindowStart(context)
                     ACTION_WINDOW_END -> handleWindowEnd()
-                    Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> {
+                    Intent.ACTION_TIMEZONE_CHANGED,
+                    Intent.ACTION_TIME_CHANGED,
+                    AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
                         scheduleAlarmManager.rearmAlarms()
                     }
                 }

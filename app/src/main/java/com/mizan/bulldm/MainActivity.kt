@@ -64,7 +64,6 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             downloadController.startScheduledIfInWindow()
-            scheduleAlarmManager.rearmAlarms()
         }
 
         enableEdgeToEdge()
@@ -96,6 +95,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch {
+            scheduleAlarmManager.rearmAlarms()
         }
     }
 
