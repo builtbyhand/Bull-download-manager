@@ -23,8 +23,8 @@ android {
         applicationId = "com.mizan.bulldm"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.0"
+        versionCode = 9
+        versionName = "1.0.1"
     }
 
     signingConfigs {

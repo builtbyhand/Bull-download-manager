@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Bull DM</string>
+    <string name="splash_developed_by">Developed by Md Mizan</string>
     <string name="cd_more_options">More options</string>
     <string name="cd_navigate_up">Navigate up</string>
     <string name="cd_paste_url">Paste URL</string>
