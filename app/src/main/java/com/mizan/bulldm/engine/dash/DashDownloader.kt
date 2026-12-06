@@ -21,7 +21,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -127,8 +129,18 @@ class DashDownloader @Inject constructor(
         }
 
         val cacheDir = storageManager.hlsCacheDir(task.id)
-        val videoUnits = buildTrackUnits(videoRep?.initUrl, videoRep?.segmentUrls.orEmpty(), "v")
-        val audioUnits = buildTrackUnits(audioRep?.initUrl, audioRep?.segmentUrls.orEmpty(), "a")
+        val videoUnits = buildTrackUnits(
+            initUrl = videoRep?.initUrl,
+            segmentUrls = videoRep?.segmentUrls.orEmpty(),
+            singleFileUrl = videoRep?.singleFileUrl,
+            prefix = "v",
+        )
+        val audioUnits = buildTrackUnits(
+            initUrl = audioRep?.initUrl,
+            segmentUrls = audioRep?.segmentUrls.orEmpty(),
+            singleFileUrl = audioRep?.singleFileUrl,
+            prefix = "a",
+        )
         val allUnits = videoUnits + audioUnits
         val totalSegments = allUnits.size
         if (totalSegments == 0) {
@@ -213,17 +225,12 @@ class DashDownloader @Inject constructor(
             trackFiles.add(audioFile)
         }
 
-        val outputSourceFile = if (trackFiles.size == 1) {
-            trackFiles.first()
-        } else {
-            val muxed = File(cacheDir, "output.mp4")
-            val ok = withContext(defaultDispatcher) {
-                tsToMp4Remuxer.muxTracks(trackFiles, muxed)
-            }
-            if (!ok) {
-                return DownloadOutcome.Failed(context.getString(R.string.error_unexpected))
-            }
-            muxed
+        val outputSourceFile = File(cacheDir, "output.mp4")
+        val ok = withContext(defaultDispatcher) {
+            tsToMp4Remuxer.muxTracks(trackFiles, outputSourceFile)
+        }
+        if (!ok) {
+            return DownloadOutcome.Failed(context.getString(R.string.error_unexpected))
         }
 
         val finalSize = outputSourceFile.length()
@@ -254,6 +261,7 @@ class DashDownloader @Inject constructor(
                 destinationWriter.open(prepared.destinationType, prepared.destinationUri).use { handle ->
                     FileInputStream(outputSourceFile).use { input ->
                         while (true) {
+                            currentCoroutineContext().ensureActive()
                             val read = input.read(buffer)
                             if (read <= 0) break
                             destinationWriter.writeAt(handle, position, buffer, read)
@@ -285,8 +293,12 @@ class DashDownloader @Inject constructor(
     private fun buildTrackUnits(
         initUrl: String?,
         segmentUrls: List<String>,
+        singleFileUrl: String?,
         prefix: String,
     ): List<DashSegmentUnit> {
+        if (!singleFileUrl.isNullOrBlank()) {
+            return listOf(DashSegmentUnit(singleFileUrl, "${prefix}_single.mp4"))
+        }
         val list = mutableListOf<DashSegmentUnit>()
         if (!initUrl.isNullOrBlank()) {
             list.add(DashSegmentUnit(initUrl, "${prefix}_init.mp4"))

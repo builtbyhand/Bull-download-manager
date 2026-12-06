@@ -1253,3 +1253,8 @@ Implemented on-demand MPEG-DASH (`.mpd`) video stream downloads without adding n
 
 ### Lint warnings left and why
 - Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.
+
+### Phase 7 fixes
+- Updated `DashDownloader.buildTrackUnits` to emit `singleFileUrl` as a download unit when set, and always muxed downloaded tracks through `TsToMp4Remuxer.muxTracks` (including single-track streams) with cancellation checks in the final destination copy loop.
+- Updated `TsToMp4Remuxer.muxTracks` to interleave samples across all tracks in presentation-time order (`sampleTime`) without changing `TsToMp4Remuxer.remux` for HLS.
+- Extended `MpdParser` `SegmentTimeline` `S` handling for `r < 0` to repeat until the next `S`'s `t` or the period duration, and wired `.mpd`/DASH probing and `addDashDownload` (best video + audio defaults, unreachable/unchecked on unsupported or protected streams) into batch and web-page link lists.

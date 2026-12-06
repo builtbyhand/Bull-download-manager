@@ -1069,7 +1069,17 @@ class AddDownloadViewModel @Inject constructor(
                     }
                 } else if (item.status == BatchLinkStatus.READY) {
                     val effectiveFinalUrl = item.finalUrl ?: item.url
-                    if (M3u8Parser.isHls(effectiveFinalUrl, item.mimeType)) {
+                    if (MpdParser.isDash(effectiveFinalUrl, item.mimeType)) {
+                        enqueueDashFromList(
+                            url = item.url,
+                            finalUrl = effectiveFinalUrl,
+                            suggestedFileName = item.fileName,
+                            connections = state.connections,
+                            treeUri = state.treeUri,
+                            startPaused = startPaused,
+                            startScheduled = startScheduled,
+                        )
+                    } else if (M3u8Parser.isHls(effectiveFinalUrl, item.mimeType)) {
                         val baseName = item.fileName.substringBeforeLast('.').ifBlank { "video" }
                         downloadController.addHlsDownload(
                             url = item.url,
@@ -1103,7 +1113,17 @@ class AddDownloadViewModel @Inject constructor(
                     when (val outcome = withContext(ioDispatcher) { urlProbe.probe(item.url, emptyMap()) }) {
                         is ProbeOutcome.Success -> {
                             val res = outcome.result
-                            if (M3u8Parser.isHls(res.finalUrl, res.mimeType)) {
+                            if (MpdParser.isDash(res.finalUrl, res.mimeType)) {
+                                enqueueDashFromList(
+                                    url = item.url,
+                                    finalUrl = res.finalUrl,
+                                    suggestedFileName = res.suggestedFileName,
+                                    connections = state.connections,
+                                    treeUri = state.treeUri,
+                                    startPaused = startPaused,
+                                    startScheduled = startScheduled,
+                                )
+                            } else if (M3u8Parser.isHls(res.finalUrl, res.mimeType)) {
                                 val baseName = res.suggestedFileName.substringBeforeLast('.').ifBlank { "video" }
                                 downloadController.addHlsDownload(
                                     url = item.url,
@@ -1287,30 +1307,19 @@ class AddDownloadViewModel @Inject constructor(
                                         urlProbe.probe(item.url, emptyMap())
                                     }
                                     when (outcome) {
-                                    is ProbeOutcome.Success -> {
-                                        val res = outcome.result
-                                        updateBatchItem(item.url) { current ->
-                                            current.copy(
-                                                fileName = res.suggestedFileName,
-                                                totalBytes = res.totalBytes,
-                                                mimeType = res.mimeType,
-                                                supportsRanges = res.supportsRanges,
-                                                etag = res.etag,
-                                                lastModified = res.lastModified,
-                                                finalUrl = res.finalUrl,
-                                                status = BatchLinkStatus.READY,
-                                            )
+                                        is ProbeOutcome.Success -> {
+                                            val updated = applyHttpOrDashProbe(item, outcome.result)
+                                            updateBatchItem(item.url) { updated }
+                                        }
+                                        is ProbeOutcome.Failure -> {
+                                            updateBatchItem(item.url) { current ->
+                                                current.copy(
+                                                    status = BatchLinkStatus.UNREACHABLE,
+                                                    isChecked = false,
+                                                )
+                                            }
                                         }
                                     }
-                                    is ProbeOutcome.Failure -> {
-                                        updateBatchItem(item.url) { current ->
-                                            current.copy(
-                                                status = BatchLinkStatus.UNREACHABLE,
-                                                isChecked = false,
-                                            )
-                                        }
-                                    }
-                                }
                                 }
                             }
                         }
@@ -1363,21 +1372,10 @@ class AddDownloadViewModel @Inject constructor(
                             } else {
                                 when (val outcome = urlProbe.probe(url, emptyMap())) {
                                     is ProbeOutcome.Success -> {
-                                        val res = outcome.result
-                                        updateWebPageItem(url) { current ->
-                                            current.copy(
-                                                fileName = res.suggestedFileName,
-                                                category = res.category,
-                                                totalBytes = res.totalBytes,
-                                                mimeType = res.mimeType,
-                                                supportsRanges = res.supportsRanges,
-                                                etag = res.etag,
-                                                lastModified = res.lastModified,
-                                                finalUrl = res.finalUrl,
-                                                isProbed = true,
-                                                status = BatchLinkStatus.READY,
-                                            )
-                                        }
+                                        val snapshot = _uiState.value.webPageItems.firstOrNull { it.url == url }
+                                            ?: BatchLinkItem(url = url)
+                                        val updated = applyHttpOrDashProbe(snapshot, outcome.result)
+                                        updateWebPageItem(url) { updated }
                                     }
                                     is ProbeOutcome.Failure -> {
                                         updateWebPageItem(url) { current ->
@@ -1395,6 +1393,83 @@ class AddDownloadViewModel @Inject constructor(
                 }.awaitAll()
             }
         }
+    }
+
+    private suspend fun applyHttpOrDashProbe(
+        current: BatchLinkItem,
+        res: com.mizan.bulldm.core.network.ProbeResult,
+    ): BatchLinkItem {
+        if (!current.isFtp && MpdParser.isDash(res.finalUrl, res.mimeType)) {
+            val mpdText = dashDownloader.fetchManifest(res.finalUrl, emptyMap())
+            val parsed = mpdText?.let { MpdParser.parse(res.finalUrl, it) }
+            if (parsed is MpdParseOutcome.Success) {
+                val manifest = parsed.manifest
+                val bestVideo = manifest.videoRepresentations.firstOrNull()
+                val bestAudio = manifest.audioRepresentations.firstOrNull()
+                val estSum = listOfNotNull(
+                    bestVideo?.estimatedBytes?.takeIf { it > 0L },
+                    bestAudio?.estimatedBytes?.takeIf { it > 0L },
+                ).sum()
+                val baseName = res.suggestedFileName.substringBeforeLast('.').ifBlank { "video" }
+                return current.copy(
+                    fileName = "$baseName.mp4",
+                    category = Category.VIDEO,
+                    totalBytes = if (estSum > 0L) estSum else -1L,
+                    mimeType = res.mimeType ?: "application/dash+xml",
+                    supportsRanges = true,
+                    etag = res.etag,
+                    lastModified = res.lastModified,
+                    finalUrl = res.finalUrl,
+                    isProbed = true,
+                    status = BatchLinkStatus.READY,
+                )
+            }
+            return current.copy(
+                isProbed = true,
+                status = BatchLinkStatus.UNREACHABLE,
+                isChecked = false,
+            )
+        }
+        return current.copy(
+            fileName = res.suggestedFileName,
+            category = res.category,
+            totalBytes = res.totalBytes,
+            mimeType = res.mimeType,
+            supportsRanges = res.supportsRanges,
+            etag = res.etag,
+            lastModified = res.lastModified,
+            finalUrl = res.finalUrl,
+            isProbed = true,
+            status = BatchLinkStatus.READY,
+        )
+    }
+
+    private suspend fun enqueueDashFromList(
+        url: String,
+        finalUrl: String,
+        suggestedFileName: String,
+        connections: Int,
+        treeUri: String?,
+        startPaused: Boolean,
+        startScheduled: Boolean,
+    ) {
+        val mpdText = withContext(ioDispatcher) { dashDownloader.fetchManifest(finalUrl, emptyMap()) } ?: return
+        val parsed = MpdParser.parse(finalUrl, mpdText) as? MpdParseOutcome.Success ?: return
+        val manifest = parsed.manifest
+        val bestVideo = manifest.videoRepresentations.firstOrNull()
+        val bestAudio = manifest.audioRepresentations.firstOrNull()
+        val baseName = suggestedFileName.substringBeforeLast('.').ifBlank { "video" }
+        downloadController.addDashDownload(
+            url = url,
+            finalUrl = finalUrl,
+            desiredFileName = "$baseName.mp4",
+            dashVideoRepId = bestVideo?.id,
+            dashAudioRepId = bestAudio?.id,
+            connections = connections,
+            treeUri = treeUri,
+            startPaused = startPaused,
+            startScheduled = startScheduled,
+        )
     }
 
     private fun isTorrentFileUrl(url: String): Boolean {

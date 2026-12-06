@@ -401,14 +401,43 @@ object MpdParser {
             if (tmpl.timeline.isNotEmpty()) {
                 var currentNumber = tmpl.startNumber
                 var currentTime = 0L
-                for (s in tmpl.timeline) {
+                for ((idx, s) in tmpl.timeline.withIndex()) {
                     if (s.t != null) currentTime = s.t
-                    val repeat = if (s.r < 0) 0 else s.r
-                    for (i in 0..repeat) {
-                        val expanded = expandTemplate(tmpl.media, rep.id, rep.bandwidth, currentNumber, currentTime)
-                        segments.add(resolveUrl(rep.baseUrl, expanded))
-                        currentNumber++
-                        currentTime += s.d
+                    if (s.r < 0) {
+                        val nextT = tmpl.timeline.getOrNull(idx + 1)?.t
+                        val endTime = nextT ?: if (durationSeconds > 0.0) {
+                            (durationSeconds * tmpl.timescale.toDouble()).toLong()
+                        } else {
+                            currentTime + s.d
+                        }
+                        if (s.d <= 0L || endTime <= currentTime) {
+                            val expanded = expandTemplate(tmpl.media, rep.id, rep.bandwidth, currentNumber, currentTime)
+                            segments.add(resolveUrl(rep.baseUrl, expanded))
+                            currentNumber++
+                            currentTime += s.d
+                        } else {
+                            var emitted = 0
+                            while (currentTime < endTime && emitted < 100_000) {
+                                val expanded = expandTemplate(
+                                    tmpl.media,
+                                    rep.id,
+                                    rep.bandwidth,
+                                    currentNumber,
+                                    currentTime,
+                                )
+                                segments.add(resolveUrl(rep.baseUrl, expanded))
+                                currentNumber++
+                                currentTime += s.d
+                                emitted++
+                            }
+                        }
+                    } else {
+                        for (i in 0..s.r) {
+                            val expanded = expandTemplate(tmpl.media, rep.id, rep.bandwidth, currentNumber, currentTime)
+                            segments.add(resolveUrl(rep.baseUrl, expanded))
+                            currentNumber++
+                            currentTime += s.d
+                        }
                     }
                 }
             } else if (tmpl.duration > 0L && durationSeconds > 0.0) {

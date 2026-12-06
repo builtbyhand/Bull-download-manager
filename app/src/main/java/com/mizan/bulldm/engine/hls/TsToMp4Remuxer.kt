@@ -137,31 +137,36 @@ class TsToMp4Remuxer @Inject constructor() {
             val buffer = ByteBuffer.allocate(maxBufferSize)
             val bufferInfo = MediaCodec.BufferInfo()
 
-            for ((extractor, map) in trackMappings) {
-                while (true) {
-                    val trackIndex = extractor.sampleTrackIndex
-                    if (trackIndex < 0) break
-                    val muxerTrack = map[trackIndex]
-                    if (muxerTrack != null) {
-                        buffer.clear()
-                        val sampleSize = extractor.readSampleData(buffer, 0)
-                        if (sampleSize < 0) break
-
-                        val sampleFlags = extractor.sampleFlags
-                        var codecFlags = 0
-                        if ((sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
-                            codecFlags = codecFlags or MediaCodec.BUFFER_FLAG_KEY_FRAME
-                        }
-                        if ((sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME) != 0) {
-                            codecFlags = codecFlags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
-                        }
-                        bufferInfo.offset = 0
-                        bufferInfo.size = sampleSize
-                        bufferInfo.presentationTimeUs = extractor.sampleTime
-                        bufferInfo.flags = codecFlags
-                        muxer.writeSampleData(muxerTrack, buffer, bufferInfo)
+            val active = trackMappings.filter { it.first.sampleTrackIndex >= 0 }.toMutableList()
+            while (active.isNotEmpty()) {
+                val bestIndex = active.indices.minBy { idx -> active[idx].first.sampleTime }
+                val (extractor, map) = active[bestIndex]
+                val trackIndex = extractor.sampleTrackIndex
+                val muxerTrack = if (trackIndex >= 0) map[trackIndex] else null
+                if (muxerTrack != null) {
+                    buffer.clear()
+                    val sampleSize = extractor.readSampleData(buffer, 0)
+                    if (sampleSize < 0) {
+                        active.removeAt(bestIndex)
+                        continue
                     }
-                    if (!extractor.advance()) break
+
+                    val sampleFlags = extractor.sampleFlags
+                    var codecFlags = 0
+                    if ((sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                        codecFlags = codecFlags or MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    }
+                    if ((sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME) != 0) {
+                        codecFlags = codecFlags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+                    }
+                    bufferInfo.offset = 0
+                    bufferInfo.size = sampleSize
+                    bufferInfo.presentationTimeUs = extractor.sampleTime
+                    bufferInfo.flags = codecFlags
+                    muxer.writeSampleData(muxerTrack, buffer, bufferInfo)
+                }
+                if (!extractor.advance() || extractor.sampleTrackIndex < 0) {
+                    active.removeAt(bestIndex)
                 }
             }
             true
