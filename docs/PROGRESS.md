@@ -696,3 +696,45 @@ Completed the final polish pass and release configuration, bumping `versionName`
 ### Show in folder
 - Added a "Show in folder" action (`R.drawable.ic_folder`) for `COMPLETED` downloads whose output file still exists, in the downloads list item menu, the Details screen actions row, and the "Download complete" notification (via `NotificationActionReceiver`).
 - Opens `DocumentsContract` directory URI (`primary:Download/Bull DM` for MediaStore/legacy with fallback to `DownloadManager.ACTION_VIEW_DOWNLOADS`, or the saved SAF tree document URI for `SAF_TREE`), and shows "No file manager found" snackbar if no handler exists.
+
+## Update 1.1 — Phase 0 — Make sure the earlier fixes are in
+
+### Summary
+Audited all three Phase 0 items against the existing codebase and confirmed each is already present:
+- **0.1 Status stuck on "Connecting"**: already present (`HttpDownloader`, `HlsDownloader`, and `TorrentEngine` use targeted `DownloadDao` / `DownloadRepository` updates and never overwrite `status` from stale task copies).
+- **0.2 Network switch must not stop a download**: already present (`DownloadScheduler` checks connectivity immediately on `NetworkLost` with a 3-second requeue delay and runs a 15-second periodic watcher while downloads wait; `SegmentWorker` and `HlsDownloader` wait up to 20 seconds via `ConnectivityObserver.awaitNetworkAvailable` on offline `IOException` / early-EOF without counting against retry attempts).
+- **0.3 "Show in folder" for completed downloads**: already present in the downloads list item menu, Details actions row, and "Download complete" notification (`NotificationActionReceiver`), gated on `COMPLETED` downloads whose output file still exists, with `DocumentsContract` directory URIs, `DownloadManager.ACTION_VIEW_DOWNLOADS` fallback, SAF tree support, and the "No file manager found" snackbar.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Verified no unstyled defaults or decorative bloat in the audited Phase 0 UI.
+- `.agents/skills/antislop-code/SKILL.md`: Confirmed comments explain non-obvious constraints only without narration.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Verified plain, clear user-facing strings in `strings.xml`.
+- `.agents/skills/antislop-human/SKILL.md`: Verified 48 dp touch targets, content descriptions, and contrast on the audited actions.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Confirmed adaptive action layout in list menus and Details `FlowRow`.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Verified consistent M3 action styling and token usage.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable in Phase 0).
+- `.agents/skills/brand/SKILL.md`: Confirmed consistent product naming and visual identity.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable; Standing Order prohibits logo edits).
+- `.agents/skills/design-system/SKILL.md`: Confirmed theme tokens are used consistently across audited components.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Left all already-present code untouched per Phase 0 instructions.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no presentation in Phase 0).
+- `.agents/skills/ui-styling/SKILL.md`: Verified dark/light parity and consistent button/menu styling.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Verified unidirectional `StateFlow` + `Channel` events and `@IoDispatcher` file-existence checks.
+- `.agents/skills/unslop/SKILL.md`: Confirmed quiet chrome and restrained iconography.
+
+### Files added
+- None (all Phase 0 items were already present).
+
+### Files changed
+- `docs/PROGRESS.md`
+
+### Library versions
+- No library changes.
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- Same baseline warnings as v1.0.0 (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`); zero lint errors and zero new warnings introduced.
