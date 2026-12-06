@@ -273,21 +273,20 @@ class NotificationHelper @Inject constructor(
             builder.addAction(0, context.getString(R.string.action_share), sharePending)
 
             if (storageManager.outputExists(task.destinationType, task.destinationUri)) {
-                val showInFolderIntent = Intent(context, NotificationActionReceiver::class.java).apply {
-                    action = NotificationActionReceiver.ACTION_SHOW_IN_FOLDER
-                    putExtra(NotificationActionReceiver.EXTRA_DOWNLOAD_ID, task.id)
+                val folderIntent = storageManager.buildShowInFolderIntents(task).firstOrNull()
+                if (folderIntent != null) {
+                    val showInFolderPending = PendingIntent.getActivity(
+                        context,
+                        notifId * 10 + 6,
+                        folderIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    builder.addAction(
+                        R.drawable.ic_folder,
+                        context.getString(R.string.action_show_in_folder),
+                        showInFolderPending,
+                    )
                 }
-                val showInFolderPending = PendingIntent.getBroadcast(
-                    context,
-                    notifId * 10 + 6,
-                    showInFolderIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                )
-                builder.addAction(
-                    R.drawable.ic_folder,
-                    context.getString(R.string.action_show_in_folder),
-                    showInFolderPending,
-                )
             }
         } else {
             builder.setContentIntent(openAppPendingIntent())

@@ -27,11 +27,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 sealed interface DownloadsEvent {
@@ -59,16 +62,53 @@ class DownloadsViewModel @Inject constructor(
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     private val filterState = MutableStateFlow(FilterState())
+    private val completedFileExistsCache = MutableStateFlow<Map<Pair<String, String?>, Boolean>>(emptyMap())
 
     private val _events = Channel<DownloadsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    init {
+        viewModelScope.launch {
+            downloadController.allDownloads
+                .map { tasks ->
+                    tasks
+                        .filter { it.status == DownloadStatus.COMPLETED }
+                        .map { Triple(it.id, it.destinationType, it.destinationUri) }
+                }
+                .distinctUntilChanged()
+                .collect { completed ->
+                    updateCompletedFileCache(completed)
+                }
+        }
+    }
+
+    fun refreshCompletedFileChecks() {
+        viewModelScope.launch {
+            val completed = downloadController.allDownloads.first()
+                .filter { it.status == DownloadStatus.COMPLETED }
+                .map { Triple(it.id, it.destinationType, it.destinationUri) }
+            updateCompletedFileCache(completed)
+        }
+    }
+
+    private suspend fun updateCompletedFileCache(
+        completed: List<Triple<String, com.mizan.bulldm.core.model.DestinationType, String?>>,
+    ) {
+        val updated = withContext(ioDispatcher) {
+            completed.associate { (id, destType, destUri) ->
+                (id to destUri) to storageManager.outputExists(destType, destUri)
+            }
+        }
+        completedFileExistsCache.value = updated
+    }
 
     val uiState: StateFlow<DownloadsUiState> = combine(
         downloadController.allDownloads,
         downloadController.liveProgress,
         settingsRepository.settingsFlow,
         filterState,
-    ) { tasks, liveMap, settings, filter ->
+        completedFileExistsCache,
+    ) { tasks, liveMap, settings, filter, fileExistsMap ->
         val activeTasks = tasks.filter { it.status in activeStatuses }
         val completedTasks = tasks.filter { it.status == DownloadStatus.COMPLETED }
         val failedTasks = tasks.filter { it.status == DownloadStatus.FAILED }
@@ -105,7 +145,7 @@ class DownloadsViewModel @Inject constructor(
         DownloadsUiState(
             items = sorted.map { task ->
                 val exists = task.status == DownloadStatus.COMPLETED &&
-                    storageManager.outputExists(task.destinationType, task.destinationUri)
+                    (fileExistsMap[task.id to task.destinationUri] == true)
                 DownloadItemUi(
                     task = task,
                     liveProgress = liveMap[task.id],
@@ -123,9 +163,7 @@ class DownloadsViewModel @Inject constructor(
             sortOrder = settings.sortOrder,
             showAddSheet = filter.showAddSheet,
         )
-    }
-        .flowOn(ioDispatcher)
-        .stateIn(
+    }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = DownloadsUiState(),
