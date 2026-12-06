@@ -125,13 +125,18 @@ class HttpDownloader @Inject constructor(
 
             when (runOutcome) {
                 is SegmentRunResult.Completed -> {
-                    if (host != null && staleProbeLimit != null && !runOutcome.limitHit &&
-                        runOutcome.effectiveMaxWorkers > staleProbeLimit.maxConnections
-                    ) {
+                    val limitToSave = when {
+                        runOutcome.learnedLimit != null -> runOutcome.learnedLimit
+                        staleProbeLimit != null && !runOutcome.limitHit &&
+                            runOutcome.effectiveMaxWorkers > staleProbeLimit.maxConnections ->
+                            runOutcome.effectiveMaxWorkers
+                        else -> null
+                    }
+                    if (host != null && limitToSave != null) {
                         hostLimitDao.upsert(
                             HostLimitEntity(
                                 host = host,
-                                maxConnections = runOutcome.effectiveMaxWorkers,
+                                maxConnections = limitToSave,
                                 updatedAt = System.currentTimeMillis(),
                             ),
                         )
@@ -210,6 +215,7 @@ class HttpDownloader @Inject constructor(
             val totalBytes: Long,
             val effectiveMaxWorkers: Int,
             val limitHit: Boolean,
+            val learnedLimit: Int?,
         ) : SegmentRunResult
         data class Failed(val message: String) : SegmentRunResult
         data object ServerReturned200 : SegmentRunResult
@@ -249,10 +255,12 @@ class HttpDownloader @Inject constructor(
         val finishedQueue = Channel<Pair<Long, SegmentOutcome>>(Channel.UNLIMITED)
         val aborted = AtomicBoolean(false)
         val anyConnectionSucceeded = AtomicBoolean(false)
+        val anyBytesFlowed = AtomicBoolean(false)
         val healthyWorkerIds = ConcurrentHashMap.newKeySet<Long>()
         val surplusCancelledIds = ConcurrentHashMap.newKeySet<Long>()
         var cooldownUntilMs = 0L
         var limitHit = false
+        var learnedLimit: Int? = null
 
         initialSegments.forEach { seg ->
             segmentMap[seg.id] = seg
@@ -287,6 +295,7 @@ class HttpDownloader @Inject constructor(
                         hasEarlierSuccess = { anyConnectionSucceeded.get() },
                         hasOtherHealthyConnections = { segId -> healthyWorkerIds.any { it != segId } },
                         onSegmentProgress = { segId, done ->
+                            if (done > 0L) anyBytesFlowed.set(true)
                             segmentMap.computeIfPresent(segId) { _, old ->
                                 old.copy(downloadedBytes = done)
                             }
@@ -332,7 +341,7 @@ class HttpDownloader @Inject constructor(
 
         if (unfinishedInitial.isEmpty()) {
             val total = if (task.totalBytes > 0L) task.totalBytes else initialSegments.sumOf { it.downloadedBytes }
-            return@coroutineScope SegmentRunResult.Completed(total, initialMaxWorkers, false)
+            return@coroutineScope SegmentRunResult.Completed(total, initialMaxWorkers, false, null)
         }
 
         val pendingToStart = ArrayDeque(unfinishedInitial)
@@ -402,22 +411,22 @@ class HttpDownloader @Inject constructor(
                         }
                     }
                     is SegmentOutcome.ConnectionLimited -> {
-                        limitHit = true
+                        delay(1_500L)
                         val currentMax = maxWorkersAtomic.get()
-                        val healthyCount = healthyWorkerIds.size.coerceAtLeast(1)
-                        val newLimit = minOf(currentMax - 1, healthyCount).coerceAtLeast(1)
-                        if (newLimit < currentMax) {
-                            maxWorkersAtomic.set(newLimit)
-                            if (host != null) {
-                                hostLimitDao.upsert(
-                                    HostLimitEntity(
-                                        host = host,
-                                        maxConnections = newLimit,
-                                        updatedAt = System.currentTimeMillis(),
-                                    ),
-                                )
+                        val healthyCount = healthyWorkerIds.size
+                        val halfMax = (currentMax / 2).coerceAtLeast(1)
+                        val newLimit = maxOf(healthyCount, halfMax, 1)
+                            .coerceAtMost((currentMax - 1).coerceAtLeast(1))
+                        val isRealLimit = !(newLimit == 1 && !anyConnectionSucceeded.get())
+                        if (isRealLimit) {
+                            limitHit = true
+                            if (newLimit < currentMax) {
+                                maxWorkersAtomic.set(newLimit)
+                                learnedLimit = newLimit
+                                repository.updateConnections(task.id, newLimit)
                             }
-                            repository.updateConnections(task.id, newLimit)
+                        } else if (newLimit < currentMax) {
+                            maxWorkersAtomic.set(newLimit)
                         }
                         if (outcome.retryAfterMs != null) {
                             cooldownUntilMs = maxOf(cooldownUntilMs, System.currentTimeMillis() + outcome.retryAfterMs)
@@ -511,6 +520,7 @@ class HttpDownloader @Inject constructor(
             return@coroutineScope SegmentRunResult.Failed(context.getString(R.string.error_unexpected))
         }
         val finalTotal = if (task.totalBytes > 0L) task.totalBytes else finalDone
-        SegmentRunResult.Completed(finalTotal, maxWorkersAtomic.get(), limitHit)
+        val persistedLimit = learnedLimit?.takeIf { anyBytesFlowed.get() || finalDone > 0L }
+        SegmentRunResult.Completed(finalTotal, maxWorkersAtomic.get(), limitHit, persistedLimit)
     }
 }
