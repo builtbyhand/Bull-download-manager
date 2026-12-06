@@ -656,7 +656,7 @@ class AddDownloadViewModel @Inject constructor(
                         treeUri = state.treeUri,
                         startPaused = startPaused,
                     )
-                } else {
+                } else if (item.status == BatchLinkStatus.READY) {
                     val name = item.fileName.ifBlank { "download" }
                     downloadController.addHttpDownload(
                         url = item.url,
@@ -672,6 +672,56 @@ class AddDownloadViewModel @Inject constructor(
                         treeUri = state.treeUri,
                         startPaused = startPaused,
                     )
+                } else {
+                    when (val outcome = withContext(ioDispatcher) { urlProbe.probe(item.url, emptyMap()) }) {
+                        is ProbeOutcome.Success -> {
+                            val res = outcome.result
+                            if (M3u8Parser.isHls(res.finalUrl, res.mimeType)) {
+                                val baseName = res.suggestedFileName.substringBeforeLast('.').ifBlank { "video" }
+                                downloadController.addHlsDownload(
+                                    url = item.url,
+                                    finalUrl = res.finalUrl,
+                                    hlsVariantUrl = res.finalUrl,
+                                    desiredFileName = "$baseName.mp4",
+                                    connections = state.connections,
+                                    treeUri = state.treeUri,
+                                    startPaused = startPaused,
+                                )
+                            } else {
+                                downloadController.addHttpDownload(
+                                    url = item.url,
+                                    finalUrl = res.finalUrl,
+                                    desiredFileName = res.suggestedFileName,
+                                    mimeType = res.mimeType,
+                                    category = res.category,
+                                    totalBytes = res.totalBytes,
+                                    supportsRanges = res.supportsRanges,
+                                    etag = res.etag,
+                                    lastModified = res.lastModified,
+                                    connections = if (res.supportsRanges) state.connections else 1,
+                                    treeUri = state.treeUri,
+                                    startPaused = startPaused,
+                                )
+                            }
+                        }
+                        is ProbeOutcome.Failure -> {
+                            val name = item.fileName.ifBlank { "download" }
+                            downloadController.addHttpDownload(
+                                url = item.url,
+                                finalUrl = null,
+                                desiredFileName = name,
+                                mimeType = null,
+                                category = CategoryResolver.resolve(name, null),
+                                totalBytes = -1L,
+                                supportsRanges = false,
+                                etag = null,
+                                lastModified = null,
+                                connections = 1,
+                                treeUri = state.treeUri,
+                                startPaused = startPaused,
+                            )
+                        }
+                    }
                 }
             }
             onReset()
@@ -797,7 +847,10 @@ class AddDownloadViewModel @Inject constructor(
                                     }
                                     is ProbeOutcome.Failure -> {
                                         updateBatchItem(item.url) { current ->
-                                            current.copy(status = BatchLinkStatus.UNREACHABLE)
+                                            current.copy(
+                                                status = BatchLinkStatus.UNREACHABLE,
+                                                isChecked = false,
+                                            )
                                         }
                                     }
                                 }

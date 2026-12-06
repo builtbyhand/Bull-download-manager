@@ -932,6 +932,18 @@ private fun MultipleModeContent(
             )
         }
 
+        if (uiState.batchCheckingCheckedCount > 0) {
+            Text(
+                text = pluralStringResource(
+                    R.plurals.add_batch_checking_links,
+                    uiState.batchCheckingCheckedCount,
+                    uiState.batchCheckingCheckedCount,
+                ),
+                style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+
         if (uiState.batchItems.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

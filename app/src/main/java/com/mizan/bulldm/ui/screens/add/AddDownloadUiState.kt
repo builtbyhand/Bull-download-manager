@@ -84,9 +84,13 @@ data class AddDownloadUiState(
     val batchCheckedCount: Int
         get() = batchItems.count { it.isChecked }
 
+    val batchCheckingCheckedCount: Int
+        get() = batchItems.count { it.isChecked && it.status == BatchLinkStatus.CHECKING }
+
     val canDownload: Boolean
         get() = when {
-            addMode == AddMode.MULTIPLE -> batchCheckedCount > 0 && !isSubmitting
+            addMode == AddMode.MULTIPLE ->
+                batchCheckedCount > 0 && batchCheckingCheckedCount == 0 && !isSubmitting
             isTorrent -> {
                 val selectionOk = if (torrentFiles.isNotEmpty()) {
                     selectedFileIndices.isNotEmpty() && fileName.isNotBlank()
