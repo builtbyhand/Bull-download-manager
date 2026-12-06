@@ -8,6 +8,7 @@ data class DetailsUiState(
     val task: DownloadTask? = null,
     val liveProgress: LiveProgress? = null,
     val segments: List<Segment> = emptyList(),
+    val fileExists: Boolean = false,
     val isLoading: Boolean = true,
 ) {
     val downloadedBytes: Long

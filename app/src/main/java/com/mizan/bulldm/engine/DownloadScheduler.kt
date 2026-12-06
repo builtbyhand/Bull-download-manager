@@ -78,6 +78,7 @@ class DownloadScheduler @Inject constructor(
 
     private val activeDownloads = ConcurrentHashMap<String, ActiveDownloadState>()
     private var tickerJob: Job? = null
+    private var waitingWatcherJob: Job? = null
 
     @Volatile
     private var wifiOnlySetting: Boolean = false
@@ -409,6 +410,17 @@ class DownloadScheduler @Inject constructor(
                     DownloadStatus.WAITING_NETWORK
                 }
                 repository.updateStatus(downloadId, waitingStatus)
+                if (connectivityObserver.isNetworkAvailable(wifiOnlySetting)) {
+                    scope.launch {
+                        delay(3_000L)
+                        val current = repository.getById(downloadId)
+                        if (current?.status == waitingStatus) {
+                            repository.updateStatus(downloadId, DownloadStatus.QUEUED)
+                            kick()
+                        }
+                    }
+                }
+                ensureWaitingWatcherRunning()
             }
             DownloadOutcome.Cancelled -> Unit
         }
@@ -426,6 +438,30 @@ class DownloadScheduler @Inject constructor(
 
     private fun updateTransferringFlag() {
         _isTransferring.value = activeDownloads.values.any { it.isTransferring.get() }
+    }
+
+    private fun ensureWaitingWatcherRunning() {
+        if (waitingWatcherJob?.isActive == true) return
+        waitingWatcherJob = scope.launch {
+            while (isActive) {
+                delay(15_000L)
+                val waiting = repository.getByStatuses(
+                    listOf(DownloadStatus.WAITING_NETWORK, DownloadStatus.WAITING_WIFI),
+                )
+                if (waiting.isEmpty()) {
+                    break
+                }
+                if (connectivityObserver.isNetworkAvailable(wifiOnlySetting)) {
+                    val moved = repository.updateStatusesBulk(
+                        oldStatuses = listOf(DownloadStatus.WAITING_NETWORK, DownloadStatus.WAITING_WIFI),
+                        newStatus = DownloadStatus.QUEUED,
+                    )
+                    if (moved > 0) {
+                        kick()
+                    }
+                }
+            }
+        }
     }
 
     private fun ensureTickerRunning() {

@@ -78,6 +78,7 @@ fun DownloadListItem(
     onRequestCancel: (DownloadTask) -> Unit,
     onRequestDelete: (DownloadTask) -> Unit,
     onOpen: (DownloadTask) -> Unit,
+    onShowInFolder: (DownloadTask) -> Unit,
     onShare: (DownloadTask) -> Unit,
     onCopyLink: (String) -> Unit,
     onRedownload: (DownloadTask) -> Unit,
@@ -358,6 +359,21 @@ fun DownloadListItem(
                                     onOpen(task)
                                 },
                             )
+                            if (item.fileExists) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_show_in_folder)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.ic_folder),
+                                            contentDescription = stringResource(R.string.cd_show_in_folder),
+                                        )
+                                    },
+                                    onClick = {
+                                        itemMenuExpanded = false
+                                        onShowInFolder(task)
+                                    },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_share)) },
                                 onClick = {

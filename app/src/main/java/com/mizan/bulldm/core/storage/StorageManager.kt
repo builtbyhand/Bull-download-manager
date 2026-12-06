@@ -1,8 +1,11 @@
 package com.mizan.bulldm.core.storage
 
+import android.app.DownloadManager
+import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -14,6 +17,7 @@ import android.system.Os
 import androidx.core.content.FileProvider
 import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.DestinationType
+import com.mizan.bulldm.core.model.DownloadTask
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
@@ -49,6 +53,9 @@ class StorageManager @Inject constructor(
     companion object {
         const val PUBLIC_RELATIVE_PATH = "Download/Bull DM/"
         const val MIN_FREE_SPACE_BYTES = 50L * 1024L * 1024L
+        private const val EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY = "com.android.externalstorage.documents"
+        private const val PUBLIC_DOWNLOAD_DOC_ID = "primary:Download/Bull DM"
+        private const val DIRECTORY_MIME_TYPE = "vnd.android.document/directory"
     }
 
     fun defaultDestinationType(): DestinationType {
@@ -360,6 +367,80 @@ class StorageManager @Inject constructor(
                 FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             }
         }
+    }
+
+    fun outputExists(destinationType: DestinationType, destinationUri: String?): Boolean {
+        if (destinationUri.isNullOrBlank()) return false
+        return when (destinationType) {
+            DestinationType.LEGACY_FILE -> File(destinationUri).exists()
+            DestinationType.MEDIASTORE -> runCatching {
+                context.contentResolver.query(
+                    Uri.parse(destinationUri),
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    null,
+                    null,
+                    null,
+                )?.use { it.moveToFirst() } == true
+            }.getOrDefault(false)
+            DestinationType.SAF_TREE -> runCatching {
+                context.contentResolver.query(
+                    Uri.parse(destinationUri),
+                    arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
+                    null,
+                    null,
+                    null,
+                )?.use { it.moveToFirst() } == true
+            }.getOrDefault(false)
+        }
+    }
+
+    fun buildShowInFolderIntents(task: DownloadTask): List<Intent> {
+        return when (task.destinationType) {
+            DestinationType.MEDIASTORE, DestinationType.LEGACY_FILE -> {
+                val folderUri = DocumentsContract.buildDocumentUri(
+                    EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY,
+                    PUBLIC_DOWNLOAD_DOC_ID,
+                )
+                listOf(
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(folderUri, DIRECTORY_MIME_TYPE)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    },
+                    Intent(DownloadManager.ACTION_VIEW_DOWNLOADS),
+                )
+            }
+            DestinationType.SAF_TREE -> {
+                val rawTreeUri = task.treeUri ?: return emptyList()
+                val parsedTree = Uri.parse(rawTreeUri)
+                val folderDocId = runCatching {
+                    DocumentsContract.getTreeDocumentId(parsedTree)
+                }.getOrNull() ?: return emptyList()
+                val folderUri = DocumentsContract.buildDocumentUriUsingTree(parsedTree, folderDocId)
+                listOf(
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(folderUri, DIRECTORY_MIME_TYPE)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    },
+                )
+            }
+        }
+    }
+
+    fun launchShowInFolder(launchContext: Context, task: DownloadTask, newTask: Boolean = false): Boolean {
+        for (intent in buildShowInFolderIntents(task)) {
+            if (newTask) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            try {
+                launchContext.startActivity(intent)
+                return true
+            } catch (_: ActivityNotFoundException) {
+                // Try fallback intent.
+            } catch (_: SecurityException) {
+                // Try fallback intent.
+            }
+        }
+        return false
     }
 
     private fun prepareSafTree(

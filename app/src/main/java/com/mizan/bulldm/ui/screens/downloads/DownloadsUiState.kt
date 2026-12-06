@@ -15,6 +15,7 @@ enum class StatusTab {
 data class DownloadItemUi(
     val task: DownloadTask,
     val liveProgress: LiveProgress? = null,
+    val fileExists: Boolean = false,
 ) {
     val downloadedBytes: Long
         get() = liveProgress?.downloadedBytes ?: task.downloadedBytes

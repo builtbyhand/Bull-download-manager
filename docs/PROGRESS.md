@@ -687,3 +687,12 @@ Completed the final polish pass and release configuration, bumping `versionName`
 - Unified `ActiveDownloadState` creation in `DownloadScheduler.scheduleNext()` using `CoroutineStart.LAZY` so `runDownload` and `activeDownloads` reference the exact same state instance.
 - Updated `TorrentEngine.readBytesFromUri()` to `suspend` and wrapped HTTP(S) `.torrent` fetches in `withTimeoutOrNull(30_000L)` with `awaitCancellation()` call cancellation.
 - Added SIL OFL 1.1 license files (`OFL-PlusJakartaSans.txt` and `OFL-IBMPlexSans.txt`) under `app/src/main/assets/licenses/` and made both font entries clickable in `AboutScreen` to display their full license text.
+
+### Network fixes
+- Replaced stale whole-row `repository.update(...)` calls in `HttpDownloader`, `HlsDownloader`, and `TorrentEngine` with targeted `DownloadDao` / `DownloadRepository` updates so `status` is never overwritten from a stale `DownloadTask` snapshot.
+- Updated `DownloadScheduler` so a `NetworkLost` outcome immediately checks `connectivityObserver.isNetworkAvailable(wifiOnlySetting)` and, if available, waits 3 seconds before requeuing (`QUEUED`) and calling `kick()`; added a 15-second periodic watcher while any download is waiting (`WAITING_NETWORK` / `WAITING_WIFI`) that stops once nothing is waiting.
+- Added `ConnectivityObserver.awaitNetworkAvailable` (polling up to 20 seconds) and updated `SegmentWorker` and `HlsDownloader` HTTP retry loops so transient `IOException` / early-EOF while offline wait up to 20 seconds for connectivity without counting against retry attempts or turning a network switch into `FAILED`.
+
+### Show in folder
+- Added a "Show in folder" action (`R.drawable.ic_folder`) for `COMPLETED` downloads whose output file still exists, in the downloads list item menu, the Details screen actions row, and the "Download complete" notification (via `NotificationActionReceiver`).
+- Opens `DocumentsContract` directory URI (`primary:Download/Bull DM` for MediaStore/legacy with fallback to `DownloadManager.ACTION_VIEW_DOWNLOADS`, or the saved SAF tree document URI for `SAF_TREE`), and shows "No file manager found" snackbar if no handler exists.

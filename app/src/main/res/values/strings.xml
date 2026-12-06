@@ -67,12 +67,14 @@
     <string name="error_server_code">Server error %1$d</string>
     <string name="error_not_enough_space">Not enough storage space</string>
     <string name="error_no_app_to_open">No app found to open this file</string>
+    <string name="error_no_file_manager">No file manager found</string>
     <string name="error_unexpected">Something went wrong. Tap Retry to try again.</string>
 
     <string name="cd_search">Search downloads</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="cd_close_search">Close search</string>
     <string name="cd_copy_url">Copy link</string>
+    <string name="cd_show_in_folder">Show in folder</string>
 
     <string name="menu_pause_all">Pause all</string>
     <string name="menu_resume_all">Resume all</string>
@@ -110,6 +112,7 @@
     <string name="action_resume">Resume</string>
     <string name="action_delete">Delete</string>
     <string name="action_open">Open</string>
+    <string name="action_show_in_folder">Show in folder</string>
     <string name="action_copy_link">Copy link</string>
     <string name="action_redownload">Re-download</string>
     <string name="action_details">Details</string>

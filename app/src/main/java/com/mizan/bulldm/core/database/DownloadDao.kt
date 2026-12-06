@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import com.mizan.bulldm.core.model.DestinationType
 import com.mizan.bulldm.core.model.DownloadStatus
 import kotlinx.coroutines.flow.Flow
 
@@ -73,6 +74,61 @@ interface DownloadDao {
         downloadedBytes: Long,
         totalBytes: Long,
         completedAt: Long,
+    )
+
+    @Query(
+        "UPDATE downloads SET destinationType = :destinationType, destinationUri = :destinationUri, fileName = :fileName WHERE id = :id",
+    )
+    suspend fun updateDestination(
+        id: String,
+        destinationType: DestinationType,
+        destinationUri: String,
+        fileName: String,
+    )
+
+    @Query(
+        "UPDATE downloads SET destinationType = :destinationType, destinationUri = :destinationUri, fileName = :fileName, downloadedBytes = 0, supportsRanges = 0 WHERE id = :id",
+    )
+    suspend fun resetForSingleConnectionRestart(
+        id: String,
+        destinationType: DestinationType,
+        destinationUri: String,
+        fileName: String,
+    )
+
+    @Query(
+        "UPDATE downloads SET fileName = :fileName, mimeType = :mimeType, destinationType = :destinationType, destinationUri = :destinationUri, downloadedBytes = :downloadedBytes, hlsDoneSegments = :hlsDoneSegments, hlsTotalSegments = :hlsTotalSegments WHERE id = :id",
+    )
+    suspend fun updateHlsOutput(
+        id: String,
+        fileName: String,
+        mimeType: String,
+        destinationType: DestinationType,
+        destinationUri: String,
+        downloadedBytes: Long,
+        hlsDoneSegments: Int,
+        hlsTotalSegments: Int,
+    )
+
+    @Query(
+        "UPDATE downloads SET fileName = :fileName, infoHash = :infoHash, totalBytes = :totalBytes, selectedFilesJson = :selectedFilesJson WHERE id = :id",
+    )
+    suspend fun updateTorrentMetadata(
+        id: String,
+        fileName: String,
+        infoHash: String,
+        totalBytes: Long,
+        selectedFilesJson: String,
+    )
+
+    @Query(
+        "UPDATE downloads SET destinationUri = :destinationUri, downloadedBytes = :downloadedBytes, totalBytes = :totalBytes WHERE id = :id",
+    )
+    suspend fun updateTorrentCompletedOutput(
+        id: String,
+        destinationUri: String,
+        downloadedBytes: Long,
+        totalBytes: Long,
     )
 
     @Query("UPDATE downloads SET status = :newStatus WHERE status IN (:oldStatuses)")

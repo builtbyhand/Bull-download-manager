@@ -7,11 +7,14 @@ import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mizan.bulldm.R
+import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
+import com.mizan.bulldm.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -28,6 +32,7 @@ import javax.inject.Inject
 sealed interface DetailsEvent {
     data class ShowSnackbar(val message: String) : DetailsEvent
     data class LaunchIntent(val intent: Intent) : DetailsEvent
+    data class LaunchIntents(val intents: List<Intent>, val notFoundMessage: String) : DetailsEvent
     data object Deleted : DetailsEvent
 }
 
@@ -37,6 +42,7 @@ class DetailsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val downloadController: DownloadController,
     private val storageManager: StorageManager,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     private val downloadIdFlow = MutableStateFlow<String?>(null)
 
@@ -53,13 +59,16 @@ class DetailsViewModel @Inject constructor(
                     downloadController.observeSegments(id),
                     downloadController.liveProgress,
                 ) { task, segments, liveMap ->
+                    val exists = task?.status == DownloadStatus.COMPLETED &&
+                        storageManager.outputExists(task.destinationType, task.destinationUri)
                     DetailsUiState(
                         task = task,
                         liveProgress = liveMap[id],
                         segments = segments,
+                        fileExists = exists,
                         isLoading = false,
                     )
-                }
+                }.flowOn(ioDispatcher)
             }
         }
         .stateIn(
@@ -106,6 +115,19 @@ class DetailsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _events.send(DetailsEvent.LaunchIntent(intent))
+        }
+    }
+
+    fun onShowInFolder(task: DownloadTask) {
+        if (task.status != DownloadStatus.COMPLETED) return
+        val intents = storageManager.buildShowInFolderIntents(task)
+        viewModelScope.launch {
+            _events.send(
+                DetailsEvent.LaunchIntents(
+                    intents = intents,
+                    notFoundMessage = context.getString(R.string.error_no_file_manager),
+                ),
+            )
         }
     }
 

@@ -25,6 +25,7 @@ private fun DetailsScreenPreview() {
             onCancel = {},
             onDelete = { _, _ -> },
             onOpen = {},
+            onShowInFolder = {},
             onShare = {},
             onCopyUrl = {},
         )

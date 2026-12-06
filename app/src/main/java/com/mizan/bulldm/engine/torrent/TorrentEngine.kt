@@ -281,16 +281,14 @@ class TorrentEngine @Inject constructor(
             }
 
             val resolvedName = ti.name().takeIf { it.isNotBlank() } ?: task.fileName
-            repository.update(
-                task.copy(
-                    fileName = FileNameResolver.sanitize(resolvedName),
-                    infoHash = activeInfoHash,
-                    totalBytes = wantedTotal,
-                    status = DownloadStatus.DOWNLOADING,
-                    errorMessage = null,
-                    selectedFilesJson = Json.encodeToString(selectedIndices.toList()),
-                ),
+            repository.updateTorrentMetadata(
+                id = task.id,
+                fileName = FileNameResolver.sanitize(resolvedName),
+                infoHash = activeInfoHash,
+                totalBytes = wantedTotal,
+                selectedFilesJson = Json.encodeToString(selectedIndices.toList()),
             )
+            repository.updateStatus(task.id, DownloadStatus.DOWNLOADING, null)
 
             var lastResumeSaveMs = System.currentTimeMillis()
             var lastDbSaveMs = 0L
@@ -392,13 +390,11 @@ class TorrentEngine @Inject constructor(
             }
 
             if (primaryUri != null) {
-                val latest = repository.getById(task.id) ?: task
-                repository.update(
-                    latest.copy(
-                        destinationUri = primaryUri,
-                        downloadedBytes = wantedTotal,
-                        totalBytes = wantedTotal,
-                    ),
+                repository.updateTorrentCompletedOutput(
+                    id = task.id,
+                    destinationUri = primaryUri,
+                    downloadedBytes = wantedTotal,
+                    totalBytes = wantedTotal,
                 )
             }
 

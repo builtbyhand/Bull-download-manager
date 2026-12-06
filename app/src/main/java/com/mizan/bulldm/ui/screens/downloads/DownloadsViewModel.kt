@@ -18,13 +18,16 @@ import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.model.SortOrder
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
+import com.mizan.bulldm.di.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -36,6 +39,7 @@ sealed interface DownloadsEvent {
     data object RequestStoragePermission : DownloadsEvent
     data class ShowSnackbar(val message: String) : DownloadsEvent
     data class LaunchIntent(val intent: Intent) : DownloadsEvent
+    data class LaunchIntents(val intents: List<Intent>, val notFoundMessage: String) : DownloadsEvent
 }
 
 private data class FilterState(
@@ -52,6 +56,7 @@ class DownloadsViewModel @Inject constructor(
     private val downloadController: DownloadController,
     private val settingsRepository: SettingsRepository,
     private val storageManager: StorageManager,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     private val filterState = MutableStateFlow(FilterState())
 
@@ -99,9 +104,12 @@ class DownloadsViewModel @Inject constructor(
 
         DownloadsUiState(
             items = sorted.map { task ->
+                val exists = task.status == DownloadStatus.COMPLETED &&
+                    storageManager.outputExists(task.destinationType, task.destinationUri)
                 DownloadItemUi(
                     task = task,
                     liveProgress = liveMap[task.id],
+                    fileExists = exists,
                 )
             },
             selectedTab = filter.selectedTab,
@@ -115,7 +123,9 @@ class DownloadsViewModel @Inject constructor(
             sortOrder = settings.sortOrder,
             showAddSheet = filter.showAddSheet,
         )
-    }.stateIn(
+    }
+        .flowOn(ioDispatcher)
+        .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = DownloadsUiState(),
@@ -222,6 +232,19 @@ class DownloadsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _events.send(DownloadsEvent.LaunchIntent(intent))
+        }
+    }
+
+    fun onShowInFolder(task: DownloadTask) {
+        if (task.status != DownloadStatus.COMPLETED) return
+        val intents = storageManager.buildShowInFolderIntents(task)
+        viewModelScope.launch {
+            _events.send(
+                DownloadsEvent.LaunchIntents(
+                    intents = intents,
+                    notFoundMessage = context.getString(R.string.error_no_file_manager),
+                ),
+            )
         }
     }
 

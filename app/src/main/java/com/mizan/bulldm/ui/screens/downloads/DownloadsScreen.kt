@@ -189,6 +189,21 @@ fun DownloadsScreen(
                         snackbarHostState.showSnackbar(noAppError)
                     }
                 }
+                is DownloadsEvent.LaunchIntents -> {
+                    var launched = false
+                    for (intent in event.intents) {
+                        try {
+                            context.startActivity(intent)
+                            launched = true
+                            break
+                        } catch (_: ActivityNotFoundException) {
+                            // Try fallback intent.
+                        }
+                    }
+                    if (!launched) {
+                        snackbarHostState.showSnackbar(event.notFoundMessage)
+                    }
+                }
             }
         }
     }
@@ -213,6 +228,7 @@ fun DownloadsScreen(
         onResumeAll = viewModel::onResumeAll,
         onClearCompleted = viewModel::onClearCompleted,
         onOpenFile = viewModel::onOpenFile,
+        onShowInFolder = viewModel::onShowInFolder,
         onShare = viewModel::onShare,
         onCopyLink = viewModel::onCopyLink,
         onRedownload = viewModel::onRedownload,
@@ -254,6 +270,7 @@ fun DownloadsScreenContent(
     onResumeAll: () -> Unit,
     onClearCompleted: () -> Unit,
     onOpenFile: (DownloadTask) -> Unit,
+    onShowInFolder: (DownloadTask) -> Unit,
     onShare: (DownloadTask) -> Unit,
     onCopyLink: (String) -> Unit,
     onRedownload: (DownloadTask) -> Unit,
@@ -500,6 +517,7 @@ fun DownloadsScreenContent(
                         deleteTargetName = task.fileName
                     },
                     onOpenFile = onOpenFile,
+                    onShowInFolder = onShowInFolder,
                     onShare = onShare,
                     onCopyLink = onCopyLink,
                     onRedownload = onRedownload,
@@ -706,6 +724,7 @@ private fun DownloadsListOrEmpty(
     onRequestCancel: (DownloadTask) -> Unit,
     onRequestDelete: (DownloadTask) -> Unit,
     onOpenFile: (DownloadTask) -> Unit,
+    onShowInFolder: (DownloadTask) -> Unit,
     onShare: (DownloadTask) -> Unit,
     onCopyLink: (String) -> Unit,
     onRedownload: (DownloadTask) -> Unit,
@@ -778,6 +797,7 @@ private fun DownloadsListOrEmpty(
                 onRequestCancel = onRequestCancel,
                 onRequestDelete = onRequestDelete,
                 onOpen = onOpenFile,
+                onShowInFolder = onShowInFolder,
                 onShare = onShare,
                 onCopyLink = onCopyLink,
                 onRedownload = onRedownload,

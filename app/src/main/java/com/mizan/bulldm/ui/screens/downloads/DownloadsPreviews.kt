@@ -34,6 +34,7 @@ private fun DownloadsScreenPreview() {
             onResumeAll = {},
             onClearCompleted = {},
             onOpenFile = {},
+            onShowInFolder = {},
             onShare = {},
             onCopyLink = {},
             onRedownload = {},

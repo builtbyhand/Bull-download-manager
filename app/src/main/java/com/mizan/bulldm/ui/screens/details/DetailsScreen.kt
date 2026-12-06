@@ -129,6 +129,21 @@ fun DetailsScreen(
                         snackbarHostState.showSnackbar(noAppError)
                     }
                 }
+                is DetailsEvent.LaunchIntents -> {
+                    var launched = false
+                    for (intent in event.intents) {
+                        try {
+                            context.startActivity(intent)
+                            launched = true
+                            break
+                        } catch (_: ActivityNotFoundException) {
+                            // Try fallback intent.
+                        }
+                    }
+                    if (!launched) {
+                        snackbarHostState.showSnackbar(event.notFoundMessage)
+                    }
+                }
                 DetailsEvent.Deleted -> onBack()
             }
         }
@@ -145,6 +160,7 @@ fun DetailsScreen(
         onCancel = viewModel::onCancel,
         onDelete = viewModel::onDelete,
         onOpen = viewModel::onOpen,
+        onShowInFolder = viewModel::onShowInFolder,
         onShare = viewModel::onShare,
         onCopyUrl = viewModel::onCopyUrl,
         sharedTransitionScope = sharedTransitionScope,
@@ -166,6 +182,7 @@ fun DetailsScreenContent(
     onCancel: (String) -> Unit,
     onDelete: (String, Boolean) -> Unit,
     onOpen: (DownloadTask) -> Unit,
+    onShowInFolder: (DownloadTask) -> Unit,
     onShare: (DownloadTask) -> Unit,
     onCopyUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -339,6 +356,17 @@ fun DetailsScreenContent(
                                 )
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_open))
+                            }
+                            if (uiState.fileExists) {
+                                OutlinedButton(onClick = { onShowInFolder(task) }) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_folder),
+                                        contentDescription = stringResource(R.string.cd_show_in_folder),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(Dimens.Space8))
+                                    Text(stringResource(R.string.action_show_in_folder))
+                                }
                             }
                             OutlinedButton(onClick = { onShare(task) }) {
                                 Icon(

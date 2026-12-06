@@ -74,6 +74,65 @@ class DownloadRepository @Inject constructor(
         downloadDao.updateHlsProgress(id, downloadedBytes, doneSegments, totalSegments)
     }
 
+    suspend fun updateDestination(
+        id: String,
+        destinationType: com.mizan.bulldm.core.model.DestinationType,
+        destinationUri: String,
+        fileName: String,
+    ) {
+        downloadDao.updateDestination(id, destinationType, destinationUri, fileName)
+    }
+
+    suspend fun resetForSingleConnectionRestart(
+        id: String,
+        destinationType: com.mizan.bulldm.core.model.DestinationType,
+        destinationUri: String,
+        fileName: String,
+    ) {
+        downloadDao.resetForSingleConnectionRestart(id, destinationType, destinationUri, fileName)
+    }
+
+    suspend fun updateHlsOutput(
+        id: String,
+        fileName: String,
+        mimeType: String,
+        destinationType: com.mizan.bulldm.core.model.DestinationType,
+        destinationUri: String,
+        downloadedBytes: Long,
+        hlsDoneSegments: Int,
+        hlsTotalSegments: Int,
+    ) {
+        downloadDao.updateHlsOutput(
+            id = id,
+            fileName = fileName,
+            mimeType = mimeType,
+            destinationType = destinationType,
+            destinationUri = destinationUri,
+            downloadedBytes = downloadedBytes,
+            hlsDoneSegments = hlsDoneSegments,
+            hlsTotalSegments = hlsTotalSegments,
+        )
+    }
+
+    suspend fun updateTorrentMetadata(
+        id: String,
+        fileName: String,
+        infoHash: String,
+        totalBytes: Long,
+        selectedFilesJson: String,
+    ) {
+        downloadDao.updateTorrentMetadata(id, fileName, infoHash, totalBytes, selectedFilesJson)
+    }
+
+    suspend fun updateTorrentCompletedOutput(
+        id: String,
+        destinationUri: String,
+        downloadedBytes: Long,
+        totalBytes: Long,
+    ) {
+        downloadDao.updateTorrentCompletedOutput(id, destinationUri, downloadedBytes, totalBytes)
+    }
+
     suspend fun markCompleted(id: String, downloadedBytes: Long, totalBytes: Long, completedAt: Long) {
         downloadDao.markCompleted(
             id = id,

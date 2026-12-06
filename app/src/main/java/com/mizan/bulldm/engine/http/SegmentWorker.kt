@@ -229,6 +229,9 @@ class SegmentWorker @Inject constructor(
                                 val expectedLen = latestEnd - initialSegment.startByte + 1L
                                 if (writtenInSegment < expectedLen) {
                                     if (!connectivityObserver.isNetworkAvailable(wifiOnly())) {
+                                        if (connectivityObserver.awaitNetworkAvailable(wifiOnly())) {
+                                            return@coroutineScope null
+                                        }
                                         return@coroutineScope SegmentOutcome.NetworkLost
                                     }
                                     attempt++
@@ -259,6 +262,9 @@ class SegmentWorker @Inject constructor(
             } catch (_: IOException) {
                 repository.updateSegmentProgress(initialSegment.id, writtenInSegment)
                 if (!connectivityObserver.isNetworkAvailable(wifiOnly())) {
+                    if (connectivityObserver.awaitNetworkAvailable(wifiOnly())) {
+                        continue
+                    }
                     return@withContext SegmentOutcome.NetworkLost
                 }
                 attempt++

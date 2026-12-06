@@ -80,7 +80,12 @@ class HttpDownloader @Inject constructor(
                 destinationUri = prepared.destinationUri,
                 fileName = prepared.resolvedFileName,
             )
-            repository.update(task)
+            repository.updateDestination(
+                id = task.id,
+                destinationType = prepared.destinationType,
+                destinationUri = prepared.destinationUri,
+                fileName = prepared.resolvedFileName,
+            )
         }
 
         var segments = repository.getSegments(task.id)
@@ -147,7 +152,12 @@ class HttpDownloader @Inject constructor(
                             downloadedBytes = 0L,
                             supportsRanges = false,
                         )
-                        repository.update(task)
+                        repository.resetForSingleConnectionRestart(
+                            id = task.id,
+                            destinationType = prepared.destinationType,
+                            destinationUri = prepared.destinationUri,
+                            fileName = prepared.resolvedFileName,
+                        )
                         val fresh = SegmentPlanner.planSegments(
                             downloadId = task.id,
                             totalBytes = task.totalBytes,

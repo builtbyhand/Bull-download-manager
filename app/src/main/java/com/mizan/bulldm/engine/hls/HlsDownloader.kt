@@ -289,17 +289,15 @@ class HlsDownloader @Inject constructor(
             return DownloadOutcome.Failed(e.message ?: storageManager.safInaccessibleMessage())
         }
 
-        val latest = repository.getById(task.id) ?: task
-        repository.update(
-            latest.copy(
-                fileName = prepared.resolvedFileName,
-                mimeType = outputMime,
-                destinationType = prepared.destinationType,
-                destinationUri = prepared.destinationUri,
-                downloadedBytes = finalSize,
-                hlsDoneSegments = totalSegments,
-                hlsTotalSegments = totalSegments,
-            ),
+        repository.updateHlsOutput(
+            id = task.id,
+            fileName = prepared.resolvedFileName,
+            mimeType = outputMime,
+            destinationType = prepared.destinationType,
+            destinationUri = prepared.destinationUri,
+            downloadedBytes = finalSize,
+            hlsDoneSegments = totalSegments,
+            hlsTotalSegments = totalSegments,
         )
 
         storageManager.deleteHlsCacheDir(task.id)
@@ -438,6 +436,9 @@ class HlsDownloader @Inject constructor(
                 throw e
             } catch (_: IOException) {
                 if (!connectivityObserver.isNetworkAvailable(wifiOnly())) {
+                    if (connectivityObserver.awaitNetworkAvailable(wifiOnly())) {
+                        continue
+                    }
                     return BytesOutcome.NetworkLost
                 }
                 if (attempt >= RETRY_DELAYS_MS.size) {
