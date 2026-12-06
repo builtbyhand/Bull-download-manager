@@ -12,11 +12,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.mizan.bulldm.core.model.AccentColor
 
 @Composable
 fun BullTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
+    accentColor: AccentColor = AccentColor.TERRACOTTA,
     content: @Composable () -> Unit,
 ) {
     val targetScheme = when {
@@ -24,8 +26,7 @@ fun BullTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> BullDarkColorScheme
-        else -> BullLightColorScheme
+        else -> colorSchemeFor(accentColor, darkTheme)
     }
 
     val reduceMotion = rememberReduceMotion()

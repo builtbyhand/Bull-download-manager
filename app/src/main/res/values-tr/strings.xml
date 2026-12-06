@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bull DM</string>
+    <string name="splash_developed_by">Md Mizan tarafından geliştirildi</string>
+    <string name="cd_more_options">Diğer seçenekler</string>
+    <string name="cd_navigate_up">Yukarı git</string>
+    <string name="cd_paste_url">URL yapıştır</string>
+    <string name="cd_pause">Duraklat</string>
+    <string name="cd_resume">Devam et</string>
+    <string name="cd_retry">Yeniden dene</string>
+    <string name="cd_open_file">Dosyayı aç</string>
+    <string name="menu_settings">Ayarlar</string>
+    <string name="empty_downloads_title">Henüz indirme yok</string>
+    <string name="empty_detail_placeholder">Ayrıntıları görmek için bir indirme seçin</string>
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_about_title">Bull DM Hakkında</string>
+    <string name="about_title">Bull DM Hakkında</string>
+    <string name="about_app_name">Bull DM</string>
+    <string name="about_version">Sürüm %1$s (%2$d)</string>
+    <string name="about_made_by">Mizan tarafından yapıldı</string>
+    <string name="about_libraries_header">Açık kaynak kütüphaneler</string>
+
+    <string name="eta_seconds">%1$d sn</string>
+    <string name="eta_minutes">%1$d dk</string>
+    <string name="eta_hours_minutes">%1$d sa %2$d dk</string>
+    <string name="eta_unknown">—</string>
+    <string name="date_today">Bugün, %1$s</string>
+    <string name="date_yesterday">Dün, %1$s</string>
+
+    <string name="fab_add">Ekle</string>
+    <string name="add_sheet_title">İndirme ekle</string>
+    <string name="add_url_label">İndirme URL\'si</string>
+    <string name="add_url_placeholder">https://example.com/file.zip</string>
+    <string name="add_file_name_label">Dosya adı</string>
+    <string name="add_probing">Bağlantı kontrol ediliyor…</string>
+    <string name="add_unknown_size">Bilinmeyen boyut</string>
+    <string name="add_can_resume">Devam ettirilebilir</string>
+    <string name="add_cant_resume">Devam ettirilemez</string>
+    <string name="add_try_again">Tekrar dene</string>
+    <string name="add_duplicate_warning">Bu indirme zaten mevcut</string>
+    <string name="add_download_again">Tekrar indir</string>
+    <string name="action_cancel">İptal</string>
+    <string name="action_ok">Tamam</string>
+    <string name="action_download">İndir</string>
+    <string name="action_pause">Duraklat</string>
+    <string name="action_pause_all">Tümünü duraklat</string>
+    <string name="action_retry">Yeniden dene</string>
+    <string name="action_share">Paylaş</string>
+
+    <string name="status_queued">Sırada bekliyor</string>
+    <string name="status_connecting">Bağlanıyor…</string>
+    <string name="status_downloading_known">%1$s / %2$s · %3$s · %4$s kaldı</string>
+    <string name="status_downloading_unknown">%1$s · %2$s</string>
+    <string name="status_paused_known">Duraklatıldı · %1$s / %2$s</string>
+    <string name="status_paused_unknown">Duraklatıldı · %1$s</string>
+    <string name="status_waiting_network">Ağ bekleniyor</string>
+    <string name="status_waiting_wifi">Wi-Fi bekleniyor</string>
+    <string name="status_processing">Tamamlanıyor…</string>
+    <string name="status_completed">%1$s · %2$s</string>
+    <string name="status_failed_fallback">İndirme başarısız</string>
+
+    <string name="error_invalid_url">Bu geçerli bir indirme bağlantısı değil</string>
+    <string name="error_server_no_response">Sunucu yanıt vermedi</string>
+    <string name="error_server_file_changed">Sunucudaki dosya değişti</string>
+    <string name="error_access_denied">Erişim reddedildi — bağlantının süresi dolmuş olabilir</string>
+    <string name="error_not_found">Dosya sunucuda bulunamadı</string>
+    <string name="error_link_expired">Bu bağlantının süresi doldu</string>
+    <string name="error_server_code">Sunucu hatası %1$d</string>
+    <string name="error_not_enough_space">Yeterli depolama alanı yok</string>
+    <string name="error_no_app_to_open">Bu dosyayı açacak uygulama bulunamadı</string>
+    <string name="error_no_file_manager">Dosya yöneticisi bulunamadı</string>
+    <string name="error_unexpected">Bir sorun oluştu. Yeniden dene\'ye dokunun.</string>
+
+    <string name="cd_search">İndirmelerde ara</string>
+    <string name="cd_clear_search">Aramayı temizle</string>
+    <string name="cd_close_search">Aramayı kapat</string>
+    <string name="cd_copy_url">Bağlantıyı kopyala</string>
+    <string name="cd_show_in_folder">Klasörde göster</string>
+
+    <string name="menu_pause_all">Tümünü duraklat</string>
+    <string name="menu_resume_all">Tümünü devam ettir</string>
+    <string name="menu_clear_completed">Tamamlananları temizle</string>
+    <string name="menu_sort_by">Sırala</string>
+
+    <string name="search_hint">Dosya adına göre ara</string>
+
+    <string name="tab_all">Tümü (%1$d)</string>
+    <string name="tab_active">Etkin (%1$d)</string>
+    <string name="tab_completed">Tamamlanan (%1$d)</string>
+    <string name="tab_failed">Başarısız (%1$d)</string>
+
+    <string name="category_all">Tüm türler</string>
+    <string name="category_video">Video</string>
+    <string name="category_audio">Ses</string>
+    <string name="category_image">Görsel</string>
+    <string name="category_document">Belge</string>
+    <string name="category_archive">Arşiv</string>
+    <string name="category_apk">APK</string>
+    <string name="category_torrent">Torrent</string>
+    <string name="category_other">Diğer</string>
+
+    <string name="sort_newest">Önce en yeni</string>
+    <string name="sort_oldest">Önce en eski</string>
+    <string name="sort_name_az">Ad A–Z</string>
+    <string name="sort_largest">Önce en büyük</string>
+
+    <string name="empty_active_title">Şu anda indirilen bir şey yok</string>
+    <string name="empty_completed_title">Tamamlanan indirmeler burada görünür</string>
+    <string name="empty_failed_title">Başarısız indirme yok</string>
+    <string name="empty_search_title">Eşleşen indirme yok</string>
+    <string name="empty_add_button">İndirme ekle</string>
+
+    <string name="action_resume">Devam et</string>
+    <string name="action_delete">Sil</string>
+    <string name="action_open">Aç</string>
+    <string name="action_show_in_folder">Klasörde göster</string>
+    <string name="action_copy_link">Bağlantıyı kopyala</string>
+    <string name="action_redownload">Yeniden indir</string>
+    <string name="action_details">Ayrıntılar</string>
+
+    <string name="dialog_cancel_title">İndirme iptal edilsin mi?</string>
+    <string name="dialog_cancel_message">İndirme durdurulacak ve kısmi dosya silinecektir.</string>
+    <string name="dialog_delete_title">İndirme silinsin mi?</string>
+    <string name="dialog_delete_file_checkbox">Dosyayı da sil</string>
+    <string name="dialog_clear_completed_title">Tamamlananlar temizlensin mi?</string>
+    <string name="dialog_clear_completed_message">Tamamlanan indirmeleri listeden kaldırır. Cihazınızdaki dosyalar silinmez.</string>
+    <string name="dialog_confirm_clear">Temizle</string>
+    <string name="snackbar_link_copied">Bağlantı kopyalandı</string>
+
+    <string name="details_title">Ayrıntılar</string>
+    <string name="details_not_found">İndirme bulunamadı</string>
+    <string name="details_status_queued">Sırada</string>
+    <string name="details_status_connecting">Bağlanıyor</string>
+    <string name="details_status_downloading">İndiriliyor</string>
+    <string name="details_status_paused">Duraklatıldı</string>
+    <string name="details_status_waiting_network">Ağ bekleniyor</string>
+    <string name="details_status_waiting_wifi">Wi-Fi bekleniyor</string>
+    <string name="details_status_processing">Tamamlanıyor</string>
+    <string name="details_status_completed">Tamamlandı</string>
+    <string name="details_status_failed">Başarısız</string>
+    <string name="details_percent">%1$d%%</string>
+    <string name="details_downloaded_of">%1$s / %2$s</string>
+    <string name="details_downloaded_unknown">%1$s · Bilinmeyen boyut</string>
+    <string name="details_speed_label">Hız</string>
+    <string name="details_eta_label">Kalan süre</string>
+    <string name="details_connections_label">Bağlantılar</string>
+    <string name="details_segments_label">Segment haritası</string>
+    <string name="details_original_url">Orijinal URL</string>
+    <string name="details_final_url">Son URL</string>
+    <string name="details_saved_to">Kaydedilen yer</string>
+    <string name="details_created_at">Oluşturuldu</string>
+    <string name="details_completed_at">Tamamlandı</string>
+    <string name="details_checksum">Sağlama toplamı</string>
+    <string name="details_checksum_none">Yok</string>
+    <string name="details_checksum_match">Eşleşiyor</string>
+    <string name="details_checksum_mismatch">Eşleşmiyor</string>
+    <string name="details_resume_support">Devam etme desteği</string>
+    <string name="details_resume_unsupported">Bu sunucu devam etmeyi desteklemiyor</string>
+    <string name="details_error_label">Hata</string>
+    <string name="details_saved_public">Download/Bull DM/%1$s</string>
+
+    <string name="settings_section_notifications">Bildirimler</string>
+    <string name="settings_notifications_title">Bildirim ayarları</string>
+    <string name="settings_section_appearance">Görünüm</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Açık</string>
+    <string name="settings_theme_dark">Koyu</string>
+    <string name="settings_dynamic_color_title">Dinamik renk</string>
+    <string name="settings_section_about">Hakkında</string>
+
+    <string name="add_advanced">Gelişmiş</string>
+    <string name="add_connections_label">Bağlantılar: %1$d</string>
+    <string name="add_header_referer">Referer</string>
+    <string name="add_header_cookie">Cookie</string>
+    <string name="add_header_user_agent">User-Agent</string>
+    <string name="add_checksum_type">Sağlama toplamı türü</string>
+    <string name="add_checksum_value">Sağlama toplamı (hex)</string>
+    <string name="add_checksum_invalid">Geçerli %1$d karakterli hex %2$s sağlama toplamı girin</string>
+
+    <string name="checksum_mismatch_warning">Sağlama toplamı uyuşmuyor</string>
+
+    <string name="settings_section_downloads">İndirmeler</string>
+    <string name="settings_simultaneous_title">Eşzamanlı indirmeler</string>
+    <string name="settings_connections_title">İndirme başına bağlantı</string>
+    <string name="settings_speed_limit_title">Hız sınırı</string>
+    <string name="settings_speed_unlimited">Sınırsız</string>
+    <string name="settings_wifi_only_title">Yalnızca Wi-Fi</string>
+    <string name="settings_resume_on_open_title">Uygulama açıldığında indirmeleri sürdür</string>
+    <string name="settings_save_location_title">Kayıt konumu</string>
+    <string name="settings_save_location_default">Download/Bull DM (varsayılan)</string>
+    <string name="settings_save_location_choose">Klasör seç…</string>
+    <string name="settings_section_links">Bağlantılar</string>
+    <string name="settings_detect_copied_links_title">Kopyalanan bağlantıları algıla</string>
+    <string name="settings_section_torrents">Torrentler</string>
+    <string name="settings_upload_limit_title">Yükleme sınırı</string>
+    <string name="settings_show_ip_warning_title">IP uyarısını tekrar göster</string>
+    <string name="settings_show_ip_warning_done">IP uyarısı bir sonraki torrentte gösterilecek</string>
+    <string name="settings_battery_optimization_title">Pil optimizasyonu</string>
+    <string name="settings_battery_optimization_summary">Ekran kapalıyken arka plan indirmelerine izin ver</string>
+
+    <string name="torrent_ip_warning_message">Torrentteki diğer kişiler IP adresinizi görebilir. Yalnızca indirme hakkınız olan dosyaları indirin.</string>
+    <string name="torrent_ip_warning_dont_show">Bir daha gösterme</string>
+    <string name="add_choose_torrent_file">.torrent dosyası seç</string>
+    <string name="torrent_select_all">Tümünü seç</string>
+    <string name="torrent_select_none">Hiçbirini seçme</string>
+    <string name="torrent_files_selected">%1$d / %2$d dosya seçildi</string>
+    <string name="torrent_fetching_info">Torrent bilgisi alınıyor…</string>
+    <string name="error_torrent_metadata_timeout">Bu torrenti paylaşan kimse bulunamadı</string>
+    <string name="error_torrent_invalid_file">Torrent dosyası okunamadı</string>
+    <string name="details_peers_seeds">Eşler / Kaynaklar</string>
+    <string name="details_peers_seeds_value">%1$d eş · %2$d kaynak</string>
+    <string name="details_torrent_files">Dosyalar</string>
+    <string name="add_hls_quality_label">Kalite</string>
+    <string name="add_hls_detected">HLS video akışı</string>
+    <string name="hls_segments_progress">%1$d / %2$d parça</string>
+    <string name="hls_remux_fallback_note">.ts olarak kaydedildi (MP4 remux kullanılamıyor)</string>
+    <string name="error_hls_live_unsupported">Canlı yayınlar desteklenmiyor</string>
+    <string name="error_hls_drm_unsupported">Bu video desteklenmeyen bir koruma kullanıyor</string>
+
+    <string name="add_save_to_label">Kaydet</string>
+    <string name="snackbar_copied_link_prompt">Kopyalanan bağlantı indirilsin mi?</string>
+    <string name="snackbar_copied_link_action">Ekle</string>
+    <string name="error_saf_inaccessible">Klasöre erişilemiyor — Ayarlar\'dan tekrar seçin</string>
+
+    <string name="snackbar_notifications_off">Bildirimler kapalı, ilerlemeyi uygulama dışında göremezsiniz</string>
+    <string name="snackbar_storage_permission_required">İndirmeleri kaydetmek için depolama izni gerekir</string>
+
+    <string name="channel_downloads_active">Etkin indirmeler</string>
+    <string name="channel_downloads_complete">Tamamlanan indirmeler</string>
+    <string name="channel_downloads_error">Başarısız indirmeler</string>
+
+    <plurals name="notif_downloading_summary_title">
+        <item quantity="one">%1$d dosya indiriliyor</item>
+        <item quantity="other">%1$d dosya indiriliyor</item>
+    </plurals>
+    <string name="notif_downloading_summary_text">%1$s · %2$d%%</string>
+    <string name="notif_downloading_summary_text_unknown">%1$s</string>
+    <string name="notif_item_progress_known">%1$s / %2$s · %3$s · %4$s</string>
+    <string name="notif_item_progress_unknown">%1$s · %2$s</string>
+    <string name="notif_complete_title">İndirme tamamlandı</string>
+    <string name="notif_failed_title">İndirme başarısız</string>
+    <string name="notif_timeout_paused_message">Android arka plan süre sınırı nedeniyle duraklatıldı</string>
+    <string name="notif_timeout_title">İndirmeler duraklatıldı — devam etmek için dokunun</string>
+    <plurals name="notif_boot_interrupted">
+        <item quantity="one">%1$d indirme kesintiye uğradı — devam etmek için dokunun</item>
+        <item quantity="other">%1$d indirme kesintiye uğradı — devam etmek için dokunun</item>
+    </plurals>
+
+    <string name="add_mode_single">Tekli</string>
+    <string name="add_mode_multiple">Çoklu</string>
+    <string name="add_batch_links_label">Bağlantılar (her satıra bir tane)</string>
+    <string name="add_batch_links_placeholder">http, https veya magnet bağlantıları yapıştırın</string>
+    <string name="add_batch_import_file">Metin dosyasından içe aktar</string>
+    <string name="add_batch_select_all">Tümünü seç</string>
+    <string name="add_batch_select_none">Hiçbirini seçme</string>
+    <string name="add_batch_start_now">İndirmeleri hemen başlat</string>
+    <string name="add_batch_status_checking">Kontrol ediliyor…</string>
+    <string name="add_batch_status_ready">Hazır</string>
+    <string name="add_batch_status_unreachable">Ulaşılamıyor</string>
+    <string name="add_batch_truncated">200\'den fazla bağlantı yapıştırıldı — ilk 200 tanesi kullanılıyor.</string>
+    <string name="add_batch_torrent_hint">Toplu modda .torrent dosyaları desteklenmez — bunun yerine magnet bağlantıları kullanın.</string>
+    <string name="add_batch_file_read_error">Seçilen metin dosyası okunamadı</string>
+
+    <plurals name="batch_summary_valid">
+        <item quantity="one">%1$d geçerli</item>
+        <item quantity="other">%1$d geçerli</item>
+    </plurals>
+    <plurals name="batch_summary_skipped">
+        <item quantity="one">%1$d atlandı</item>
+        <item quantity="other">%1$d atlandı</item>
+    </plurals>
+    <plurals name="batch_summary_duplicate">
+        <item quantity="one">%1$d zaten indirmelerinizde</item>
+        <item quantity="other">%1$d zaten indirmelerinizde</item>
+    </plurals>
+    <plurals name="add_batch_download_count">
+        <item quantity="one">%1$d dosyayı indir</item>
+        <item quantity="other">%1$d dosyayı indir</item>
+    </plurals>
+    <plurals name="add_batch_checking_links">
+        <item quantity="one">Bağlantılar kontrol ediliyor… (%1$d kaldı)</item>
+        <item quantity="other">Bağlantılar kontrol ediliyor… (%1$d kaldı)</item>
+    </plurals>
+
+    <string name="settings_accent_color_title">Vurgu rengi</string>
+    <string name="accent_terracotta">Terakota</string>
+    <string name="accent_blue">Mavi</string>
+    <string name="accent_green">Yeşil</string>
+    <string name="accent_violet">Mor</string>
+    <string name="accent_rose">Gül</string>
+    <string name="accent_slate">Arduvaz</string>
+    <string name="settings_language_title">Dil</string>
+</resources>

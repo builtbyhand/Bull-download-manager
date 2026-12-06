@@ -1,5 +1,6 @@
 package com.mizan.bulldm.ui.screens.settings
 
+import com.mizan.bulldm.core.model.AccentColor
 import com.mizan.bulldm.core.model.ThemeMode
 
 data class SettingsUiState(
@@ -13,4 +14,6 @@ data class SettingsUiState(
     val torrentUploadLimitBytesPerSec: Long = 0L,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
+    val accentColor: AccentColor = AccentColor.TERRACOTTA,
+    val currentLanguageName: String = "",
 )

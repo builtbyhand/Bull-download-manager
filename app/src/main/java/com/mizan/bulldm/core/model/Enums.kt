@@ -60,3 +60,12 @@ enum class SortOrder {
     NAME_AZ,
     LARGEST_FIRST,
 }
+
+enum class AccentColor {
+    TERRACOTTA,
+    BLUE,
+    GREEN,
+    VIOLET,
+    ROSE,
+    SLATE,
+}

@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bull DM</string>
+    <string name="splash_developed_by">開発: Md Mizan</string>
+    <string name="cd_more_options">その他のオプション</string>
+    <string name="cd_navigate_up">上へ移動</string>
+    <string name="cd_paste_url">URL を貼り付け</string>
+    <string name="cd_pause">一時停止</string>
+    <string name="cd_resume">再開</string>
+    <string name="cd_retry">再試行</string>
+    <string name="cd_open_file">ファイルを開く</string>
+    <string name="menu_settings">設定</string>
+    <string name="empty_downloads_title">ダウンロードはまだありません</string>
+    <string name="empty_detail_placeholder">ダウンロードを選択して詳細を表示</string>
+    <string name="settings_title">設定</string>
+    <string name="settings_about_title">Bull DM について</string>
+    <string name="about_title">Bull DM について</string>
+    <string name="about_app_name">Bull DM</string>
+    <string name="about_version">バージョン %1$s (%2$d)</string>
+    <string name="about_made_by">制作: Mizan</string>
+    <string name="about_libraries_header">オープンソースライブラリ</string>
+
+    <string name="eta_seconds">%1$d 秒</string>
+    <string name="eta_minutes">%1$d 分</string>
+    <string name="eta_hours_minutes">%1$d 時間 %2$d 分</string>
+    <string name="eta_unknown">—</string>
+    <string name="date_today">今日, %1$s</string>
+    <string name="date_yesterday">昨日, %1$s</string>
+
+    <string name="fab_add">追加</string>
+    <string name="add_sheet_title">ダウンロードを追加</string>
+    <string name="add_url_label">ダウンロード URL</string>
+    <string name="add_url_placeholder">https://example.com/file.zip</string>
+    <string name="add_file_name_label">ファイル名</string>
+    <string name="add_probing">リンクを確認中…</string>
+    <string name="add_unknown_size">サイズ不明</string>
+    <string name="add_can_resume">再開可能</string>
+    <string name="add_cant_resume">再開不可</string>
+    <string name="add_try_again">再試行</string>
+    <string name="add_duplicate_warning">このダウンロードはすでにあります</string>
+    <string name="add_download_again">もう一度ダウンロード</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_ok">OK</string>
+    <string name="action_download">ダウンロード</string>
+    <string name="action_pause">一時停止</string>
+    <string name="action_pause_all">すべて一時停止</string>
+    <string name="action_retry">再試行</string>
+    <string name="action_share">共有</string>
+
+    <string name="status_queued">待機中</string>
+    <string name="status_connecting">接続中…</string>
+    <string name="status_downloading_known">%1$s / %2$s · %3$s · 残り %4$s</string>
+    <string name="status_downloading_unknown">%1$s · %2$s</string>
+    <string name="status_paused_known">一時停止 · %1$s / %2$s</string>
+    <string name="status_paused_unknown">一時停止 · %1$s</string>
+    <string name="status_waiting_network">ネットワーク待機中</string>
+    <string name="status_waiting_wifi">Wi-Fi 待機中</string>
+    <string name="status_processing">仕上げ中…</string>
+    <string name="status_completed">%1$s · %2$s</string>
+    <string name="status_failed_fallback">ダウンロード失敗</string>
+
+    <string name="error_invalid_url">有効なダウンロードリンクではありません</string>
+    <string name="error_server_no_response">サーバーから応答がありません</string>
+    <string name="error_server_file_changed">サーバー上のファイルが変更されました</string>
+    <string name="error_access_denied">アクセス拒否 — リンクが期限切れの可能性があります</string>
+    <string name="error_not_found">サーバーにファイルが見つかりません</string>
+    <string name="error_link_expired">このリンクは期限切れです</string>
+    <string name="error_server_code">サーバーエラー %1$d</string>
+    <string name="error_not_enough_space">空き容量が不足しています</string>
+    <string name="error_no_app_to_open">このファイルを開くアプリが見つかりません</string>
+    <string name="error_no_file_manager">ファイルマネージャーが見つかりません</string>
+    <string name="error_unexpected">エラーが発生しました。再試行をタップしてください。</string>
+
+    <string name="cd_search">ダウンロードを検索</string>
+    <string name="cd_clear_search">検索をクリア</string>
+    <string name="cd_close_search">検索を閉じる</string>
+    <string name="cd_copy_url">リンクをコピー</string>
+    <string name="cd_show_in_folder">フォルダで表示</string>
+
+    <string name="menu_pause_all">すべて一時停止</string>
+    <string name="menu_resume_all">すべて再開</string>
+    <string name="menu_clear_completed">完了済みをクリア</string>
+    <string name="menu_sort_by">並び替え</string>
+
+    <string name="search_hint">ファイル名で検索</string>
+
+    <string name="tab_all">すべて (%1$d)</string>
+    <string name="tab_active">進行中 (%1$d)</string>
+    <string name="tab_completed">完了 (%1$d)</string>
+    <string name="tab_failed">失敗 (%1$d)</string>
+
+    <string name="category_all">すべて</string>
+    <string name="category_video">動画</string>
+    <string name="category_audio">音声</string>
+    <string name="category_image">画像</string>
+    <string name="category_document">ドキュメント</string>
+    <string name="category_archive">アーカイブ</string>
+    <string name="category_apk">APK</string>
+    <string name="category_torrent">Torrent</string>
+    <string name="category_other">その他</string>
+
+    <string name="sort_newest">新しい順</string>
+    <string name="sort_oldest">古い順</string>
+    <string name="sort_name_az">名前 A–Z</string>
+    <string name="sort_largest">大きい順</string>
+
+    <string name="empty_active_title">現在ダウンロード中の項目はありません</string>
+    <string name="empty_completed_title">完了したダウンロードがここに表示されます</string>
+    <string name="empty_failed_title">失敗したダウンロードはありません</string>
+    <string name="empty_search_title">一致するダウンロードがありません</string>
+    <string name="empty_add_button">ダウンロードを追加</string>
+
+    <string name="action_resume">再開</string>
+    <string name="action_delete">削除</string>
+    <string name="action_open">開く</string>
+    <string name="action_show_in_folder">フォルダで表示</string>
+    <string name="action_copy_link">リンクをコピー</string>
+    <string name="action_redownload">再ダウンロード</string>
+    <string name="action_details">詳細</string>
+
+    <string name="dialog_cancel_title">ダウンロードをキャンセルしますか？</string>
+    <string name="dialog_cancel_message">ダウンロードを停止し、一時ファイルを削除します。</string>
+    <string name="dialog_delete_title">ダウンロードを削除しますか？</string>
+    <string name="dialog_delete_file_checkbox">ファイルも削除する</string>
+    <string name="dialog_clear_completed_title">完了済みをクリアしますか？</string>
+    <string name="dialog_clear_completed_message">完了したダウンロードを一覧から削除します。端末上のファイルは削除されません。</string>
+    <string name="dialog_confirm_clear">クリア</string>
+    <string name="snackbar_link_copied">リンクをコピーしました</string>
+
+    <string name="details_title">詳細</string>
+    <string name="details_not_found">ダウンロードが見つかりません</string>
+    <string name="details_status_queued">待機中</string>
+    <string name="details_status_connecting">接続中</string>
+    <string name="details_status_downloading">ダウンロード中</string>
+    <string name="details_status_paused">一時停止</string>
+    <string name="details_status_waiting_network">ネットワーク待機</string>
+    <string name="details_status_waiting_wifi">Wi-Fi 待機</string>
+    <string name="details_status_processing">仕上げ中</string>
+    <string name="details_status_completed">完了</string>
+    <string name="details_status_failed">失敗</string>
+    <string name="details_percent">%1$d%%</string>
+    <string name="details_downloaded_of">%1$s / %2$s</string>
+    <string name="details_downloaded_unknown">%1$s · サイズ不明</string>
+    <string name="details_speed_label">速度</string>
+    <string name="details_eta_label">残り時間</string>
+    <string name="details_connections_label">接続数</string>
+    <string name="details_segments_label">セグメントマップ</string>
+    <string name="details_original_url">元の URL</string>
+    <string name="details_final_url">最終 URL</string>
+    <string name="details_saved_to">保存先</string>
+    <string name="details_created_at">作成日時</string>
+    <string name="details_completed_at">完了日時</string>
+    <string name="details_checksum">チェックサム</string>
+    <string name="details_checksum_none">なし</string>
+    <string name="details_checksum_match">一致</string>
+    <string name="details_checksum_mismatch">不一致</string>
+    <string name="details_resume_support">再開サポート</string>
+    <string name="details_resume_unsupported">このサーバーは再開に対応していません</string>
+    <string name="details_error_label">エラー</string>
+    <string name="details_saved_public">Download/Bull DM/%1$s</string>
+
+    <string name="settings_section_notifications">通知</string>
+    <string name="settings_notifications_title">通知設定</string>
+    <string name="settings_section_appearance">外観</string>
+    <string name="settings_theme_title">テーマ</string>
+    <string name="settings_theme_system">システム</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_dynamic_color_title">ダイナミックカラー</string>
+    <string name="settings_section_about">アプリ情報</string>
+
+    <string name="add_advanced">詳細設定</string>
+    <string name="add_connections_label">接続数: %1$d</string>
+    <string name="add_header_referer">Referer</string>
+    <string name="add_header_cookie">Cookie</string>
+    <string name="add_header_user_agent">User-Agent</string>
+    <string name="add_checksum_type">チェックサムの種類</string>
+    <string name="add_checksum_value">チェックサム (hex)</string>
+    <string name="add_checksum_invalid">有効な %1$d 桁の hex %2$s チェックサムを入力してください</string>
+
+    <string name="checksum_mismatch_warning">チェックサムが一致しません</string>
+
+    <string name="settings_section_downloads">ダウンロード</string>
+    <string name="settings_simultaneous_title">同時ダウンロード数</string>
+    <string name="settings_connections_title">ダウンロードごとの接続数</string>
+    <string name="settings_speed_limit_title">速度制限</string>
+    <string name="settings_speed_unlimited">無制限</string>
+    <string name="settings_wifi_only_title">Wi-Fi のみ</string>
+    <string name="settings_resume_on_open_title">アプリ起動時にダウンロードを再開</string>
+    <string name="settings_save_location_title">保存先</string>
+    <string name="settings_save_location_default">Download/Bull DM（デフォルト）</string>
+    <string name="settings_save_location_choose">フォルダを選択…</string>
+    <string name="settings_section_links">リンク</string>
+    <string name="settings_detect_copied_links_title">コピーしたリンクを検出</string>
+    <string name="settings_section_torrents">トレント</string>
+    <string name="settings_upload_limit_title">アップロード制限</string>
+    <string name="settings_show_ip_warning_title">IP 警告を再表示</string>
+    <string name="settings_show_ip_warning_done">次のトレントで IP 警告が表示されます</string>
+    <string name="settings_battery_optimization_title">バッテリー最適化</string>
+    <string name="settings_battery_optimization_summary">画面消灯中もバックグラウンドダウンロードを許可する</string>
+
+    <string name="torrent_ip_warning_message">トレントの他のユーザーに IP アドレスが見える可能性があります。権利のあるファイルのみダウンロードしてください。</string>
+    <string name="torrent_ip_warning_dont_show">今後表示しない</string>
+    <string name="add_choose_torrent_file">.torrent ファイルを選択</string>
+    <string name="torrent_select_all">すべて選択</string>
+    <string name="torrent_select_none">選択解除</string>
+    <string name="torrent_files_selected">%2$d 件中 %1$d 件選択</string>
+    <string name="torrent_fetching_info">トレント情報を取得中…</string>
+    <string name="error_torrent_metadata_timeout">このトレントの共有者が見つかりませんでした</string>
+    <string name="error_torrent_invalid_file">トレントファイルを読み込めませんでした</string>
+    <string name="details_peers_seeds">ピア / シード</string>
+    <string name="details_peers_seeds_value">%1$d ピア · %2$d シード</string>
+    <string name="details_torrent_files">ファイル</string>
+    <string name="add_hls_quality_label">画質</string>
+    <string name="add_hls_detected">HLS 動画ストリーム</string>
+    <string name="hls_segments_progress">%1$d / %2$d セグメント</string>
+    <string name="hls_remux_fallback_note">.ts として保存（MP4 リマックス不可）</string>
+    <string name="error_hls_live_unsupported">ライブ配信には対応していません</string>
+    <string name="error_hls_drm_unsupported">この動画は未対応の保護を使用しています</string>
+
+    <string name="add_save_to_label">保存先</string>
+    <string name="snackbar_copied_link_prompt">コピーしたリンクをダウンロードしますか？</string>
+    <string name="snackbar_copied_link_action">追加</string>
+    <string name="error_saf_inaccessible">フォルダにアクセスできません — 設定で再選択してください</string>
+
+    <string name="snackbar_notifications_off">通知がオフのため、アプリ外で進捗を確認できません</string>
+    <string name="snackbar_storage_permission_required">ダウンロードを保存するにはストレージ権限が必要です</string>
+
+    <string name="channel_downloads_active">進行中のダウンロード</string>
+    <string name="channel_downloads_complete">完了したダウンロード</string>
+    <string name="channel_downloads_error">失敗したダウンロード</string>
+
+    <plurals name="notif_downloading_summary_title">
+        <item quantity="other">%1$d 件のファイルをダウンロード中</item>
+    </plurals>
+    <string name="notif_downloading_summary_text">%1$s · %2$d%%</string>
+    <string name="notif_downloading_summary_text_unknown">%1$s</string>
+    <string name="notif_item_progress_known">%1$s / %2$s · %3$s · %4$s</string>
+    <string name="notif_item_progress_unknown">%1$s · %2$s</string>
+    <string name="notif_complete_title">ダウンロード完了</string>
+    <string name="notif_failed_title">ダウンロード失敗</string>
+    <string name="notif_timeout_paused_message">Android のバックグラウンド時間制限により一時停止しました</string>
+    <string name="notif_timeout_title">ダウンロードが一時停止中 — タップして続行</string>
+    <plurals name="notif_boot_interrupted">
+        <item quantity="other">%1$d 件のダウンロードが中断されました — タップして再開</item>
+    </plurals>
+
+    <string name="add_mode_single">単一</string>
+    <string name="add_mode_multiple">複数</string>
+    <string name="add_batch_links_label">リンク（1行に1つ）</string>
+    <string name="add_batch_links_placeholder">http、https、または magnet リンクを貼り付け</string>
+    <string name="add_batch_import_file">テキストファイルから読み込む</string>
+    <string name="add_batch_select_all">すべて選択</string>
+    <string name="add_batch_select_none">選択解除</string>
+    <string name="add_batch_start_now">すぐにダウンロードを開始</string>
+    <string name="add_batch_status_checking">確認中…</string>
+    <string name="add_batch_status_ready">準備完了</string>
+    <string name="add_batch_status_unreachable">接続不可</string>
+    <string name="add_batch_truncated">200 件を超えるリンクが貼り付けられました — 最初の 200 件を使用します。</string>
+    <string name="add_batch_torrent_hint">一括モードでは .torrent ファイルは未対応です — magnet リンクを使用してください。</string>
+    <string name="add_batch_file_read_error">選択したテキストファイルを読み込めませんでした</string>
+
+    <plurals name="batch_summary_valid">
+        <item quantity="other">%1$d 件有効</item>
+    </plurals>
+    <plurals name="batch_summary_skipped">
+        <item quantity="other">%1$d 件スキップ</item>
+    </plurals>
+    <plurals name="batch_summary_duplicate">
+        <item quantity="other">%1$d 件はすでにダウンロード済み</item>
+    </plurals>
+    <plurals name="add_batch_download_count">
+        <item quantity="other">%1$d 件をダウンロード</item>
+    </plurals>
+    <plurals name="add_batch_checking_links">
+        <item quantity="other">リンクを確認中…（残り %1$d 件）</item>
+    </plurals>
+
+    <string name="settings_accent_color_title">アクセントカラー</string>
+    <string name="accent_terracotta">テラコッタ</string>
+    <string name="accent_blue">ブルー</string>
+    <string name="accent_green">グリーン</string>
+    <string name="accent_violet">バイオレット</string>
+    <string name="accent_rose">ローズ</string>
+    <string name="accent_slate">スレート</string>
+    <string name="settings_language_title">言語</string>
+</resources>

@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bull DM</string>
+    <string name="splash_developed_by">Dikembangkan oleh Md Mizan</string>
+    <string name="cd_more_options">Opsi lainnya</string>
+    <string name="cd_navigate_up">Kembali</string>
+    <string name="cd_paste_url">Tempel URL</string>
+    <string name="cd_pause">Jeda</string>
+    <string name="cd_resume">Lanjutkan</string>
+    <string name="cd_retry">Coba lagi</string>
+    <string name="cd_open_file">Buka file</string>
+    <string name="menu_settings">Setelan</string>
+    <string name="empty_downloads_title">Belum ada unduhan</string>
+    <string name="empty_detail_placeholder">Pilih unduhan untuk melihat detailnya</string>
+    <string name="settings_title">Setelan</string>
+    <string name="settings_about_title">Tentang Bull DM</string>
+    <string name="about_title">Tentang Bull DM</string>
+    <string name="about_app_name">Bull DM</string>
+    <string name="about_version">Versi %1$s (%2$d)</string>
+    <string name="about_made_by">Dibuat oleh Mizan</string>
+    <string name="about_libraries_header">Pustaka sumber terbuka</string>
+
+    <string name="eta_seconds">%1$d dtk</string>
+    <string name="eta_minutes">%1$d mnt</string>
+    <string name="eta_hours_minutes">%1$d j %2$d mnt</string>
+    <string name="eta_unknown">—</string>
+    <string name="date_today">Hari ini, %1$s</string>
+    <string name="date_yesterday">Kemarin, %1$s</string>
+
+    <string name="fab_add">Tambah</string>
+    <string name="add_sheet_title">Tambah unduhan</string>
+    <string name="add_url_label">URL Unduhan</string>
+    <string name="add_url_placeholder">https://example.com/file.zip</string>
+    <string name="add_file_name_label">Nama file</string>
+    <string name="add_probing">Memeriksa tautan…</string>
+    <string name="add_unknown_size">Ukuran tidak diketahui</string>
+    <string name="add_can_resume">Dapat dilanjutkan</string>
+    <string name="add_cant_resume">Tidak dapat dilanjutkan</string>
+    <string name="add_try_again">Coba lagi</string>
+    <string name="add_duplicate_warning">Anda sudah memiliki unduhan ini</string>
+    <string name="add_download_again">Unduh lagi</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_ok">OK</string>
+    <string name="action_download">Unduh</string>
+    <string name="action_pause">Jeda</string>
+    <string name="action_pause_all">Jeda semua</string>
+    <string name="action_retry">Coba lagi</string>
+    <string name="action_share">Bagikan</string>
+
+    <string name="status_queued">Menunggu dalam antrean</string>
+    <string name="status_connecting">Menghubungkan…</string>
+    <string name="status_downloading_known">%1$s dari %2$s · %3$s · tersisa %4$s</string>
+    <string name="status_downloading_unknown">%1$s · %2$s</string>
+    <string name="status_paused_known">Dijeda · %1$s dari %2$s</string>
+    <string name="status_paused_unknown">Dijeda · %1$s</string>
+    <string name="status_waiting_network">Menunggu jaringan</string>
+    <string name="status_waiting_wifi">Menunggu Wi-Fi</string>
+    <string name="status_processing">Menyelesaikan…</string>
+    <string name="status_completed">%1$s · %2$s</string>
+    <string name="status_failed_fallback">Unduhan gagal</string>
+
+    <string name="error_invalid_url">Ini bukan tautan unduhan yang valid</string>
+    <string name="error_server_no_response">Server tidak merespons</string>
+    <string name="error_server_file_changed">File di server berubah</string>
+    <string name="error_access_denied">Akses ditolak — tautan mungkin sudah kedaluwarsa</string>
+    <string name="error_not_found">File tidak ditemukan di server</string>
+    <string name="error_link_expired">Tautan ini telah kedaluwarsa</string>
+    <string name="error_server_code">Kesalahan server %1$d</string>
+    <string name="error_not_enough_space">Ruang penyimpanan tidak cukup</string>
+    <string name="error_no_app_to_open">Tidak ada aplikasi untuk membuka file ini</string>
+    <string name="error_no_file_manager">Pengelola file tidak ditemukan</string>
+    <string name="error_unexpected">Terjadi kesalahan. Ketuk Coba lagi.</string>
+
+    <string name="cd_search">Cari unduhan</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_close_search">Tutup pencarian</string>
+    <string name="cd_copy_url">Salin tautan</string>
+    <string name="cd_show_in_folder">Tampilkan di folder</string>
+
+    <string name="menu_pause_all">Jeda semua</string>
+    <string name="menu_resume_all">Lanjutkan semua</string>
+    <string name="menu_clear_completed">Hapus yang selesai</string>
+    <string name="menu_sort_by">Urutkan</string>
+
+    <string name="search_hint">Cari berdasarkan nama file</string>
+
+    <string name="tab_all">Semua (%1$d)</string>
+    <string name="tab_active">Aktif (%1$d)</string>
+    <string name="tab_completed">Selesai (%1$d)</string>
+    <string name="tab_failed">Gagal (%1$d)</string>
+
+    <string name="category_all">Semua jenis</string>
+    <string name="category_video">Video</string>
+    <string name="category_audio">Audio</string>
+    <string name="category_image">Gambar</string>
+    <string name="category_document">Dokumen</string>
+    <string name="category_archive">Arsip</string>
+    <string name="category_apk">APK</string>
+    <string name="category_torrent">Torrent</string>
+    <string name="category_other">Lainnya</string>
+
+    <string name="sort_newest">Terbaru dulu</string>
+    <string name="sort_oldest">Terlama dulu</string>
+    <string name="sort_name_az">Nama A–Z</string>
+    <string name="sort_largest">Terbesar dulu</string>
+
+    <string name="empty_active_title">Tidak ada yang diunduh saat ini</string>
+    <string name="empty_completed_title">Unduhan selesai akan muncul di sini</string>
+    <string name="empty_failed_title">Tidak ada unduhan gagal</string>
+    <string name="empty_search_title">Tidak ada unduhan yang cocok</string>
+    <string name="empty_add_button">Tambah unduhan</string>
+
+    <string name="action_resume">Lanjutkan</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_open">Buka</string>
+    <string name="action_show_in_folder">Tampilkan di folder</string>
+    <string name="action_copy_link">Salin tautan</string>
+    <string name="action_redownload">Unduh ulang</string>
+    <string name="action_details">Detail</string>
+
+    <string name="dialog_cancel_title">Batalkan unduhan?</string>
+    <string name="dialog_cancel_message">Ini akan menghentikan unduhan dan menghapus file sementara.</string>
+    <string name="dialog_delete_title">Hapus unduhan?</string>
+    <string name="dialog_delete_file_checkbox">Hapus file juga</string>
+    <string name="dialog_clear_completed_title">Hapus yang selesai?</string>
+    <string name="dialog_clear_completed_message">Menghapus unduhan selesai dari daftar. File di perangkat tidak akan dihapus.</string>
+    <string name="dialog_confirm_clear">Hapus</string>
+    <string name="snackbar_link_copied">Tautan disalin</string>
+
+    <string name="details_title">Detail</string>
+    <string name="details_not_found">Unduhan tidak ditemukan</string>
+    <string name="details_status_queued">Antrean</string>
+    <string name="details_status_connecting">Menghubungkan</string>
+    <string name="details_status_downloading">Mengunduh</string>
+    <string name="details_status_paused">Dijeda</string>
+    <string name="details_status_waiting_network">Menunggu jaringan</string>
+    <string name="details_status_waiting_wifi">Menunggu Wi-Fi</string>
+    <string name="details_status_processing">Menyelesaikan</string>
+    <string name="details_status_completed">Selesai</string>
+    <string name="details_status_failed">Gagal</string>
+    <string name="details_percent">%1$d%%</string>
+    <string name="details_downloaded_of">%1$s dari %2$s</string>
+    <string name="details_downloaded_unknown">%1$s · Ukuran tidak diketahui</string>
+    <string name="details_speed_label">Kecepatan</string>
+    <string name="details_eta_label">Sisa waktu</string>
+    <string name="details_connections_label">Koneksi</string>
+    <string name="details_segments_label">Peta segmen</string>
+    <string name="details_original_url">URL asli</string>
+    <string name="details_final_url">URL akhir</string>
+    <string name="details_saved_to">Disimpan di</string>
+    <string name="details_created_at">Dibuat</string>
+    <string name="details_completed_at">Selesai</string>
+    <string name="details_checksum">Checksum</string>
+    <string name="details_checksum_none">Tidak ada</string>
+    <string name="details_checksum_match">Cocok</string>
+    <string name="details_checksum_mismatch">Tidak cocok</string>
+    <string name="details_resume_support">Dukungan lanjut</string>
+    <string name="details_resume_unsupported">Server ini tidak mendukung lanjutkan</string>
+    <string name="details_error_label">Kesalahan</string>
+    <string name="details_saved_public">Download/Bull DM/%1$s</string>
+
+    <string name="settings_section_notifications">Notifikasi</string>
+    <string name="settings_notifications_title">Setelan notifikasi</string>
+    <string name="settings_section_appearance">Tampilan</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="settings_dynamic_color_title">Warna dinamis</string>
+    <string name="settings_section_about">Tentang</string>
+
+    <string name="add_advanced">Lanjutan</string>
+    <string name="add_connections_label">Koneksi: %1$d</string>
+    <string name="add_header_referer">Referer</string>
+    <string name="add_header_cookie">Cookie</string>
+    <string name="add_header_user_agent">User-Agent</string>
+    <string name="add_checksum_type">Jenis checksum</string>
+    <string name="add_checksum_value">Checksum (hex)</string>
+    <string name="add_checksum_invalid">Masukkan checksum %2$s hex %1$d karakter yang valid</string>
+
+    <string name="checksum_mismatch_warning">Checksum tidak cocok</string>
+
+    <string name="settings_section_downloads">Unduhan</string>
+    <string name="settings_simultaneous_title">Unduhan bersamaan</string>
+    <string name="settings_connections_title">Koneksi per unduhan</string>
+    <string name="settings_speed_limit_title">Batas kecepatan</string>
+    <string name="settings_speed_unlimited">Tak terbatas</string>
+    <string name="settings_wifi_only_title">Hanya Wi-Fi</string>
+    <string name="settings_resume_on_open_title">Lanjutkan unduhan saat aplikasi dibuka</string>
+    <string name="settings_save_location_title">Lokasi penyimpanan</string>
+    <string name="settings_save_location_default">Download/Bull DM (default)</string>
+    <string name="settings_save_location_choose">Pilih folder…</string>
+    <string name="settings_section_links">Tautan</string>
+    <string name="settings_detect_copied_links_title">Deteksi tautan yang disalin</string>
+    <string name="settings_section_torrents">Torrent</string>
+    <string name="settings_upload_limit_title">Batas unggah</string>
+    <string name="settings_show_ip_warning_title">Tampilkan peringatan IP lagi</string>
+    <string name="settings_show_ip_warning_done">Peringatan IP akan ditampilkan pada torrent berikutnya</string>
+    <string name="settings_battery_optimization_title">Optimasi baterai</string>
+    <string name="settings_battery_optimization_summary">Izinkan unduhan latar belakang saat layar mati</string>
+
+    <string name="torrent_ip_warning_message">Orang lain di torrent dapat melihat alamat IP Anda. Unduh hanya file yang berhak Anda unduh.</string>
+    <string name="torrent_ip_warning_dont_show">Jangan tampilkan lagi</string>
+    <string name="add_choose_torrent_file">Pilih file .torrent</string>
+    <string name="torrent_select_all">Pilih semua</string>
+    <string name="torrent_select_none">Jangan pilih</string>
+    <string name="torrent_files_selected">%1$d dari %2$d file dipilih</string>
+    <string name="torrent_fetching_info">Mengambil info torrent…</string>
+    <string name="error_torrent_metadata_timeout">Tidak ada yang membagikan torrent ini</string>
+    <string name="error_torrent_invalid_file">Tidak dapat membaca file torrent</string>
+    <string name="details_peers_seeds">Peer / Seed</string>
+    <string name="details_peers_seeds_value">%1$d peer · %2$d seed</string>
+    <string name="details_torrent_files">File</string>
+    <string name="add_hls_quality_label">Kualitas</string>
+    <string name="add_hls_detected">Aliran video HLS</string>
+    <string name="hls_segments_progress">%1$d dari %2$d segmen</string>
+    <string name="hls_remux_fallback_note">Disimpan sebagai .ts (remux MP4 tidak tersedia)</string>
+    <string name="error_hls_live_unsupported">Siaran langsung tidak didukung</string>
+    <string name="error_hls_drm_unsupported">Video ini menggunakan perlindungan yang tidak didukung</string>
+
+    <string name="add_save_to_label">Simpan ke</string>
+    <string name="snackbar_copied_link_prompt">Unduh tautan yang disalin?</string>
+    <string name="snackbar_copied_link_action">Tambah</string>
+    <string name="error_saf_inaccessible">Tidak dapat mengakses folder — pilih lagi di Setelan</string>
+
+    <string name="snackbar_notifications_off">Notifikasi nonaktif, progres tidak akan terlihat di luar aplikasi</string>
+    <string name="snackbar_storage_permission_required">Izin penyimpanan diperlukan untuk menyimpan unduhan</string>
+
+    <string name="channel_downloads_active">Unduhan aktif</string>
+    <string name="channel_downloads_complete">Unduhan selesai</string>
+    <string name="channel_downloads_error">Unduhan gagal</string>
+
+    <plurals name="notif_downloading_summary_title">
+        <item quantity="other">Mengunduh %1$d file</item>
+    </plurals>
+    <string name="notif_downloading_summary_text">%1$s · %2$d%%</string>
+    <string name="notif_downloading_summary_text_unknown">%1$s</string>
+    <string name="notif_item_progress_known">%1$s dari %2$s · %3$s · %4$s</string>
+    <string name="notif_item_progress_unknown">%1$s · %2$s</string>
+    <string name="notif_complete_title">Unduhan selesai</string>
+    <string name="notif_failed_title">Unduhan gagal</string>
+    <string name="notif_timeout_paused_message">Dijeda oleh batas waktu latar belakang Android</string>
+    <string name="notif_timeout_title">Unduhan dijeda — ketuk untuk melanjutkan</string>
+    <plurals name="notif_boot_interrupted">
+        <item quantity="other">%1$d unduhan terganggu — ketuk untuk melanjutkan</item>
+    </plurals>
+
+    <string name="add_mode_single">Tunggal</string>
+    <string name="add_mode_multiple">Banyak</string>
+    <string name="add_batch_links_label">Tautan (satu per baris)</string>
+    <string name="add_batch_links_placeholder">Tempel tautan http, https, atau magnet</string>
+    <string name="add_batch_import_file">Impor dari file teks</string>
+    <string name="add_batch_select_all">Pilih semua</string>
+    <string name="add_batch_select_none">Jangan pilih</string>
+    <string name="add_batch_start_now">Mulai unduhan sekarang</string>
+    <string name="add_batch_status_checking">Memeriksa…</string>
+    <string name="add_batch_status_ready">Siap</string>
+    <string name="add_batch_status_unreachable">Tidak terjangkau</string>
+    <string name="add_batch_truncated">Lebih dari 200 tautan ditempel — menggunakan 200 pertama.</string>
+    <string name="add_batch_torrent_hint">File .torrent tidak didukung di mode massal — gunakan tautan magnet.</string>
+    <string name="add_batch_file_read_error">Tidak dapat membaca file teks yang dipilih</string>
+
+    <plurals name="batch_summary_valid">
+        <item quantity="other">%1$d valid</item>
+    </plurals>
+    <plurals name="batch_summary_skipped">
+        <item quantity="other">%1$d dilewati</item>
+    </plurals>
+    <plurals name="batch_summary_duplicate">
+        <item quantity="other">%1$d sudah ada di unduhan Anda</item>
+    </plurals>
+    <plurals name="add_batch_download_count">
+        <item quantity="other">Unduh %1$d file</item>
+    </plurals>
+    <plurals name="add_batch_checking_links">
+        <item quantity="other">Memeriksa tautan… (%1$d tersisa)</item>
+    </plurals>
+
+    <string name="settings_accent_color_title">Warna aksen</string>
+    <string name="accent_terracotta">Terakota</string>
+    <string name="accent_blue">Biru</string>
+    <string name="accent_green">Hijau</string>
+    <string name="accent_violet">Ungu</string>
+    <string name="accent_rose">Mawar</string>
+    <string name="accent_slate">Abu-abu batu</string>
+    <string name="settings_language_title">Bahasa</string>
+</resources>

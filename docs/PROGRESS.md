@@ -739,6 +739,75 @@ Audited all three Phase 0 items against the existing codebase and confirmed each
 ### Lint warnings left and why
 - Same baseline warnings as v1.0.0 (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`); zero lint errors and zero new warnings introduced.
 
+### Phase 1 fixes
+- Marked `UNREACHABLE` batch links unchecked by default; if checked manually, they are re-probed at add time via `urlProbe.probe` and fall back to unknown size with 1 connection when unreachable.
+- Disabled the batch Download button while any checked link is `CHECKING` and added an inline `"Checking links… (%1$d left)"` indicator.
+
+## Update 1.1 — Phase 2 — Accent colours and translations
+
+### Summary
+Added six selectable accent palettes (Terracotta, Blue, Green, Violet, Rose, Slate) with full light and dark Material 3 colour schemes in `Color.kt`, persisted in `SettingsRepository` (`AccentColor`) so picking a swatch disables dynamic colour and toggling dynamic colour overrides the swatch, with animated theme transitions via `animateColorAsState` respecting `LocalReduceMotion`. Added an animated "Accent colour" swatch row and an Android 13+ "Language" row (`Settings.ACTION_APP_LOCALE_SETTINGS`) in `SettingsScreen`. Translated all strings and plurals into 12 additional languages (`hi`, `bn`, `es`, `fr`, `de`, `pt-rBR`, `in`, `tr`, `ru`, `ar`, `ja`, `zh-rCN`), added `res/xml/locales_config.xml` and `android:localeConfig`, localized `Formatters.formatBytes` integer output, and made `RollingText` and `BullProgressBar` RTL-aware.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Built six cohesive, domain-appropriate palettes with restrained surface tinting and clear hierarchy.
+- `.agents/skills/antislop-code/SKILL.md`: Kept comments concise and omitted redundant narration.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Translated strings naturally across all 13 locales while preserving protocol names, units, and placeholders.
+- `.agents/skills/antislop-human/SKILL.md`: Verified ≥ 4.5:1 text contrast on all six palettes, 48 dp swatch touch targets, and `Role.RadioButton` / `selected` semantics.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Used `FlowRow` for accent swatches and verified wrapping for longer German/Russian labels.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Animated swatch selection rings and theme transitions cleanly without decorative bloat.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Kept Terracotta as the default palette and consistent Bull DM naming across all locales.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Defined all six light/dark schemes in `Color.kt` and reused `BullMotion` and `Dimens` tokens.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Kept changes scoped to accent colours, 12 translations, locale config, and RTL/locale fixes.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Ensured light/dark parity across all six accent palettes and dynamic colour toggling.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Audited RTL progress bar fill direction and RTL/non-Latin digit safety in `RollingText`.
+- `.agents/skills/unslop/SKILL.md`: Kept swatches clean with a single animated selection ring and quiet surface chrome.
+
+### Files added
+- `app/src/main/res/xml/locales_config.xml`
+- `app/src/main/res/values-ar/strings.xml`
+- `app/src/main/res/values-bn/strings.xml`
+- `app/src/main/res/values-de/strings.xml`
+- `app/src/main/res/values-es/strings.xml`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values-hi/strings.xml`
+- `app/src/main/res/values-in/strings.xml`
+- `app/src/main/res/values-ja/strings.xml`
+- `app/src/main/res/values-pt-rBR/strings.xml`
+- `app/src/main/res/values-ru/strings.xml`
+- `app/src/main/res/values-tr/strings.xml`
+- `app/src/main/res/values-zh-rCN/strings.xml`
+
+### Files changed
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/java/com/mizan/bulldm/MainActivity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/AppSettings.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/Enums.kt`
+- `app/src/main/java/com/mizan/bulldm/core/util/Formatters.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/MotionComponents.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/theme/Color.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/theme/Theme.kt`
+- `app/src/main/res/values/strings.xml`
+- `docs/PROGRESS.md`
+
+### Library versions
+- No library changes.
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- Same baseline warnings as v1.0.0 (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`); zero lint errors, zero missing translations, and zero missing plural quantities.
+
 ### Phase 0 fixes
 - Updated the "Show in folder" notification action in `NotificationHelper` to use `PendingIntent.getActivity` (`FLAG_IMMUTABLE`) directly with the primary folder intent and removed `ACTION_SHOW_IN_FOLDER` from `NotificationActionReceiver`.
 - Cached `storageManager.outputExists` results per download ID and `destinationUri` in `DownloadsViewModel`, refreshing only when completed items change or on `ON_START` lifecycle events so progress ticks trigger zero storage queries.
@@ -791,3 +860,72 @@ Raised the maximum connections per download from 16 to 32 across `SegmentPlanner
 
 ### Lint warnings left and why
 - Same baseline warnings as v1.0.0 (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`); zero lint errors and zero new warnings introduced.
+
+### Phase 1 fixes
+- Marked `UNREACHABLE` batch links unchecked by default; if checked manually, they are re-probed at add time via `urlProbe.probe` and fall back to unknown size with 1 connection when unreachable.
+- Disabled the batch Download button while any checked link is `CHECKING` and added an inline `"Checking links… (%1$d left)"` indicator.
+
+## Update 1.1 — Phase 2 — Accent colours and translations
+
+### Summary
+Added six selectable accent palettes (Terracotta, Blue, Green, Violet, Rose, Slate) with full light and dark Material 3 colour schemes in `Color.kt`, persisted in `SettingsRepository` (`AccentColor`) so picking a swatch disables dynamic colour and toggling dynamic colour overrides the swatch, with animated theme transitions via `animateColorAsState` respecting `LocalReduceMotion`. Added an animated "Accent colour" swatch row and an Android 13+ "Language" row (`Settings.ACTION_APP_LOCALE_SETTINGS`) in `SettingsScreen`. Translated all strings and plurals into 12 additional languages (`hi`, `bn`, `es`, `fr`, `de`, `pt-rBR`, `in`, `tr`, `ru`, `ar`, `ja`, `zh-rCN`), added `res/xml/locales_config.xml` and `android:localeConfig`, localized `Formatters.formatBytes` integer output, and made `RollingText` and `BullProgressBar` RTL-aware.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Built six cohesive, domain-appropriate palettes with restrained surface tinting and clear hierarchy.
+- `.agents/skills/antislop-code/SKILL.md`: Kept comments concise and omitted redundant narration.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Translated strings naturally across all 13 locales while preserving protocol names, units, and placeholders.
+- `.agents/skills/antislop-human/SKILL.md`: Verified ≥ 4.5:1 text contrast on all six palettes, 48 dp swatch touch targets, and `Role.RadioButton` / `selected` semantics.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Used `FlowRow` for accent swatches and verified wrapping for longer German/Russian labels.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Animated swatch selection rings and theme transitions cleanly without decorative bloat.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Kept Terracotta as the default palette and consistent Bull DM naming across all locales.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Defined all six light/dark schemes in `Color.kt` and reused `BullMotion` and `Dimens` tokens.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Kept changes scoped to accent colours, 12 translations, locale config, and RTL/locale fixes.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Ensured light/dark parity across all six accent palettes and dynamic colour toggling.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Audited RTL progress bar fill direction and RTL/non-Latin digit safety in `RollingText`.
+- `.agents/skills/unslop/SKILL.md`: Kept swatches clean with a single animated selection ring and quiet surface chrome.
+
+### Files added
+- `app/src/main/res/xml/locales_config.xml`
+- `app/src/main/res/values-ar/strings.xml`
+- `app/src/main/res/values-bn/strings.xml`
+- `app/src/main/res/values-de/strings.xml`
+- `app/src/main/res/values-es/strings.xml`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values-hi/strings.xml`
+- `app/src/main/res/values-in/strings.xml`
+- `app/src/main/res/values-ja/strings.xml`
+- `app/src/main/res/values-pt-rBR/strings.xml`
+- `app/src/main/res/values-ru/strings.xml`
+- `app/src/main/res/values-tr/strings.xml`
+- `app/src/main/res/values-zh-rCN/strings.xml`
+
+### Files changed
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/java/com/mizan/bulldm/MainActivity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/AppSettings.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/Enums.kt`
+- `app/src/main/java/com/mizan/bulldm/core/util/Formatters.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/MotionComponents.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/theme/Color.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/theme/Theme.kt`
+- `app/src/main/res/values/strings.xml`
+- `docs/PROGRESS.md`
+
+### Library versions
+- No library changes.
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- Same baseline warnings as v1.0.0 (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`); zero lint errors, zero missing translations, and zero missing plural quantities.

@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bull DM</string>
+    <string name="splash_developed_by">Md Mizan द्वारा विकसित</string>
+    <string name="cd_more_options">अधिक विकल्प</string>
+    <string name="cd_navigate_up">ऊपर जाएं</string>
+    <string name="cd_paste_url">URL पेस्ट करें</string>
+    <string name="cd_pause">रोकें</string>
+    <string name="cd_resume">जारी रखें</string>
+    <string name="cd_retry">पुनः प्रयास करें</string>
+    <string name="cd_open_file">फ़ाइल खोलें</string>
+    <string name="menu_settings">सेटिंग्स</string>
+    <string name="empty_downloads_title">अभी कोई डाउनलोड नहीं</string>
+    <string name="empty_detail_placeholder">विवरण देखने के लिए डाउनलोड चुनें</string>
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_about_title">Bull DM के बारे में</string>
+    <string name="about_title">Bull DM के बारे में</string>
+    <string name="about_app_name">Bull DM</string>
+    <string name="about_version">संस्करण %1$s (%2$d)</string>
+    <string name="about_made_by">Mizan द्वारा निर्मित</string>
+    <string name="about_libraries_header">ओपन-सोर्स लाइब्रेरी</string>
+
+    <string name="eta_seconds">%1$d सेकंड</string>
+    <string name="eta_minutes">%1$d मिनट</string>
+    <string name="eta_hours_minutes">%1$d घंटे %2$d मिनट</string>
+    <string name="eta_unknown">—</string>
+    <string name="date_today">आज, %1$s</string>
+    <string name="date_yesterday">कल, %1$s</string>
+
+    <string name="fab_add">जोड़ें</string>
+    <string name="add_sheet_title">डाउनलोड जोड़ें</string>
+    <string name="add_url_label">डाउनलोड URL</string>
+    <string name="add_url_placeholder">https://example.com/file.zip</string>
+    <string name="add_file_name_label">फ़ाइल का नाम</string>
+    <string name="add_probing">लिंक जाँचा जा रहा है…</string>
+    <string name="add_unknown_size">अज्ञात आकार</string>
+    <string name="add_can_resume">फिर से शुरू हो सकता है</string>
+    <string name="add_cant_resume">फिर से शुरू नहीं हो सकता</string>
+    <string name="add_try_again">फिर से प्रयास करें</string>
+    <string name="add_duplicate_warning">यह डाउनलोड आपके पास पहले से है</string>
+    <string name="add_download_again">फिर से डाउनलोड करें</string>
+    <string name="action_cancel">रद्द करें</string>
+    <string name="action_ok">ठीक है</string>
+    <string name="action_download">डाउनलोड करें</string>
+    <string name="action_pause">रोकें</string>
+    <string name="action_pause_all">सभी रोकें</string>
+    <string name="action_retry">पुनः प्रयास करें</string>
+    <string name="action_share">शेयर करें</string>
+
+    <string name="status_queued">कतार में प्रतीक्षारत</string>
+    <string name="status_connecting">कनेक्ट हो रहा है…</string>
+    <string name="status_downloading_known">%2$s में से %1$s · %3$s · %4$s शेष</string>
+    <string name="status_downloading_unknown">%1$s · %2$s</string>
+    <string name="status_paused_known">रुका हुआ · %2$s में से %1$s</string>
+    <string name="status_paused_unknown">रुका हुआ · %1$s</string>
+    <string name="status_waiting_network">नेटवर्क की प्रतीक्षा में</string>
+    <string name="status_waiting_wifi">Wi-Fi की प्रतीक्षा में</string>
+    <string name="status_processing">पूरा हो रहा है…</string>
+    <string name="status_completed">%1$s · %2$s</string>
+    <string name="status_failed_fallback">डाउनलोड विफल</string>
+
+    <string name="error_invalid_url">यह मान्य डाउनलोड लिंक नहीं है</string>
+    <string name="error_server_no_response">सर्वर ने जवाब नहीं दिया</string>
+    <string name="error_server_file_changed">सर्वर पर फ़ाइल बदल गई है</string>
+    <string name="error_access_denied">पहुँच अस्वीकृत — लिंक समाप्त हो गया हो सकता है</string>
+    <string name="error_not_found">सर्वर पर फ़ाइल नहीं मिली</string>
+    <string name="error_link_expired">यह लिंक समाप्त हो गया है</string>
+    <string name="error_server_code">सर्वर त्रुटि %1$d</string>
+    <string name="error_not_enough_space">पर्याप्त संग्रहण स्थान नहीं है</string>
+    <string name="error_no_app_to_open">इस फ़ाइल को खोलने के लिए कोई ऐप नहीं मिला</string>
+    <string name="error_no_file_manager">कोई फ़ाइल प्रबंधक नहीं मिला</string>
+    <string name="error_unexpected">कुछ गलत हो गया। फिर से प्रयास करने के लिए पुनः प्रयास पर टैप करें।</string>
+
+    <string name="cd_search">डाउनलोड खोजें</string>
+    <string name="cd_clear_search">खोज साफ़ करें</string>
+    <string name="cd_close_search">खोज बंद करें</string>
+    <string name="cd_copy_url">लिंक कॉपी करें</string>
+    <string name="cd_show_in_folder">फ़ोल्डर में दिखाएं</string>
+
+    <string name="menu_pause_all">सभी रोकें</string>
+    <string name="menu_resume_all">सभी जारी रखें</string>
+    <string name="menu_clear_completed">पूर्ण हटाएं</string>
+    <string name="menu_sort_by">क्रमबद्ध करें</string>
+
+    <string name="search_hint">फ़ाइल नाम से खोजें</string>
+
+    <string name="tab_all">सभी (%1$d)</string>
+    <string name="tab_active">सक्रिय (%1$d)</string>
+    <string name="tab_completed">पूर्ण (%1$d)</string>
+    <string name="tab_failed">विफल (%1$d)</string>
+
+    <string name="category_all">सभी प्रकार</string>
+    <string name="category_video">वीडियो</string>
+    <string name="category_audio">ऑडियो</string>
+    <string name="category_image">छवि</string>
+    <string name="category_document">दस्तावेज़</string>
+    <string name="category_archive">संग्रह</string>
+    <string name="category_apk">APK</string>
+    <string name="category_torrent">Torrent</string>
+    <string name="category_other">अन्य</string>
+
+    <string name="sort_newest">नवीनतम पहले</string>
+    <string name="sort_oldest">सबसे पुराना पहले</string>
+    <string name="sort_name_az">नाम A–Z</string>
+    <string name="sort_largest">सबसे बड़ा पहले</string>
+
+    <string name="empty_active_title">अभी कुछ भी डाउनलोड नहीं हो रहा</string>
+    <string name="empty_completed_title">पूर्ण डाउनलोड यहाँ दिखाई देंगे</string>
+    <string name="empty_failed_title">कोई विफल डाउनलोड नहीं</string>
+    <string name="empty_search_title">कोई मेल खाने वाला डाउनलोड नहीं</string>
+    <string name="empty_add_button">डाउनलोड जोड़ें</string>
+
+    <string name="action_resume">जारी रखें</string>
+    <string name="action_delete">हटाएं</string>
+    <string name="action_open">खोलें</string>
+    <string name="action_show_in_folder">फ़ोल्डर में दिखाएं</string>
+    <string name="action_copy_link">लिंक कॉपी करें</string>
+    <string name="action_redownload">फिर से डाउनलोड करें</string>
+    <string name="action_details">विवरण</string>
+
+    <string name="dialog_cancel_title">डाउनलोड रद्द करें?</string>
+    <string name="dialog_cancel_message">इससे डाउनलोड रुक जाएगा और आंशिक फ़ाइल हट जाएगी।</string>
+    <string name="dialog_delete_title">डाउनलोड हटाएं?</string>
+    <string name="dialog_delete_file_checkbox">फ़ाइल भी हटाएं</string>
+    <string name="dialog_clear_completed_title">पूर्ण सूची साफ़ करें?</string>
+    <string name="dialog_clear_completed_message">सूची से पूर्ण डाउनलोड हटाता है। आपके डिवाइस की फ़ाइलें नहीं हटाई जाएंगी।</string>
+    <string name="dialog_confirm_clear">साफ़ करें</string>
+    <string name="snackbar_link_copied">लिंक कॉपी किया गया</string>
+
+    <string name="details_title">विवरण</string>
+    <string name="details_not_found">डाउनलोड नहीं मिला</string>
+    <string name="details_status_queued">कतार में</string>
+    <string name="details_status_connecting">कनेक्ट हो रहा है</string>
+    <string name="details_status_downloading">डाउनलोड हो रहा है</string>
+    <string name="details_status_paused">रुका हुआ</string>
+    <string name="details_status_waiting_network">नेटवर्क की प्रतीक्षा</string>
+    <string name="details_status_waiting_wifi">Wi-Fi की प्रतीक्षा</string>
+    <string name="details_status_processing">पूरा हो रहा है</string>
+    <string name="details_status_completed">पूर्ण</string>
+    <string name="details_status_failed">विफल</string>
+    <string name="details_percent">%1$d%%</string>
+    <string name="details_downloaded_of">%2$s में से %1$s</string>
+    <string name="details_downloaded_unknown">%1$s · अज्ञात आकार</string>
+    <string name="details_speed_label">गति</string>
+    <string name="details_eta_label">शेष समय</string>
+    <string name="details_connections_label">कनेक्शन</string>
+    <string name="details_segments_label">सेगमेंट मानचित्र</string>
+    <string name="details_original_url">मूल URL</string>
+    <string name="details_final_url">अंतिम URL</string>
+    <string name="details_saved_to">यहाँ सहेजा गया</string>
+    <string name="details_created_at">बनाया गया</string>
+    <string name="details_completed_at">पूर्ण हुआ</string>
+    <string name="details_checksum">चेकसम</string>
+    <string name="details_checksum_none">कोई नहीं</string>
+    <string name="details_checksum_match">मेल खाता है</string>
+    <string name="details_checksum_mismatch">मेल नहीं खाता</string>
+    <string name="details_resume_support">पुनः प्रारंभ समर्थन</string>
+    <string name="details_resume_unsupported">यह सर्वर पुनः प्रारंभ का समर्थन नहीं करता</string>
+    <string name="details_error_label">त्रुटि</string>
+    <string name="details_saved_public">Download/Bull DM/%1$s</string>
+
+    <string name="settings_section_notifications">सूचनाएं</string>
+    <string name="settings_notifications_title">सूचना सेटिंग्स</string>
+    <string name="settings_section_appearance">दिखावट</string>
+    <string name="settings_theme_title">थीम</string>
+    <string name="settings_theme_system">सिस्टम</string>
+    <string name="settings_theme_light">लाइट</string>
+    <string name="settings_theme_dark">डार्क</string>
+    <string name="settings_dynamic_color_title">डायनामिक रंग</string>
+    <string name="settings_section_about">परिचय</string>
+
+    <string name="add_advanced">उन्नत</string>
+    <string name="add_connections_label">कनेक्शन: %1$d</string>
+    <string name="add_header_referer">Referer</string>
+    <string name="add_header_cookie">Cookie</string>
+    <string name="add_header_user_agent">User-Agent</string>
+    <string name="add_checksum_type">चेकसम प्रकार</string>
+    <string name="add_checksum_value">चेकसम (hex)</string>
+    <string name="add_checksum_invalid">मान्य %1$d-अक्षर hex %2$s चेकसम दर्ज करें</string>
+
+    <string name="checksum_mismatch_warning">चेकसम मेल नहीं खाता</string>
+
+    <string name="settings_section_downloads">डाउनलोड</string>
+    <string name="settings_simultaneous_title">एक साथ डाउनलोड</string>
+    <string name="settings_connections_title">प्रति डाउनलोड कनेक्शन</string>
+    <string name="settings_speed_limit_title">गति सीमा</string>
+    <string name="settings_speed_unlimited">असीमित</string>
+    <string name="settings_wifi_only_title">केवल Wi-Fi</string>
+    <string name="settings_resume_on_open_title">ऐप खुलने पर डाउनलोड जारी रखें</string>
+    <string name="settings_save_location_title">सहेजने का स्थान</string>
+    <string name="settings_save_location_default">Download/Bull DM (डिफ़ॉल्ट)</string>
+    <string name="settings_save_location_choose">फ़ोल्डर चुनें…</string>
+    <string name="settings_section_links">लिंक</string>
+    <string name="settings_detect_copied_links_title">कॉपी किए गए लिंक पहचानें</string>
+    <string name="settings_section_torrents">टोरेंट</string>
+    <string name="settings_upload_limit_title">अपलोड सीमा</string>
+    <string name="settings_show_ip_warning_title">IP चेतावनी फिर से दिखाएं</string>
+    <string name="settings_show_ip_warning_done">अगले टोरेंट पर IP चेतावनी दिखाई जाएगी</string>
+    <string name="settings_battery_optimization_title">बैटरी अनुकूलन</string>
+    <string name="settings_battery_optimization_summary">स्क्रीन बंद होने पर भी बैकग्राउंड डाउनलोड चलने दें</string>
+
+    <string name="torrent_ip_warning_message">टोरेंट में अन्य लोग आपका IP पता देख सकते हैं। केवल वही फ़ाइलें डाउनलोड करें जिनका आपको अधिकार है।</string>
+    <string name="torrent_ip_warning_dont_show">दोबारा न दिखाएं</string>
+    <string name="add_choose_torrent_file">.torrent फ़ाइल चुनें</string>
+    <string name="torrent_select_all">सभी चुनें</string>
+    <string name="torrent_select_none">कोई नहीं चुनें</string>
+    <string name="torrent_files_selected">%2$d में से %1$d फ़ाइलें चुनी गईं</string>
+    <string name="torrent_fetching_info">टोरेंट जानकारी प्राप्त की जा रही है…</string>
+    <string name="error_torrent_metadata_timeout">इस टोरेंट को साझा करने वाला कोई नहीं मिला</string>
+    <string name="error_torrent_invalid_file">टोरेंट फ़ाइल पढ़ी नहीं जा सकी</string>
+    <string name="details_peers_seeds">पीयर / सीड</string>
+    <string name="details_peers_seeds_value">%1$d पीयर · %2$d सीड</string>
+    <string name="details_torrent_files">फ़ाइलें</string>
+    <string name="add_hls_quality_label">गुणवत्ता</string>
+    <string name="add_hls_detected">HLS वीडियो स्ट्रीम</string>
+    <string name="hls_segments_progress">%2$d में से %1$d सेगमेंट</string>
+    <string name="hls_remux_fallback_note">.ts के रूप में सहेजा गया (MP4 रीमक्स उपलब्ध नहीं)</string>
+    <string name="error_hls_live_unsupported">लाइव स्ट्रीम समर्थित नहीं हैं</string>
+    <string name="error_hls_drm_unsupported">यह वीडियो असमर्थित सुरक्षा का उपयोग करता है</string>
+
+    <string name="add_save_to_label">यहाँ सहेजें</string>
+    <string name="snackbar_copied_link_prompt">कॉपी किया गया लिंक डाउनलोड करें?</string>
+    <string name="snackbar_copied_link_action">जोड़ें</string>
+    <string name="error_saf_inaccessible">फ़ोल्डर तक पहुँच नहीं — सेटिंग्स में इसे फिर से चुनें</string>
+
+    <string name="snackbar_notifications_off">सूचनाएं बंद हैं, इसलिए आपको ऐप के बाहर डाउनलोड प्रगति नहीं दिखेगी</string>
+    <string name="snackbar_storage_permission_required">डाउनलोड सहेजने के लिए संग्रहण अनुमति आवश्यक है</string>
+
+    <string name="channel_downloads_active">सक्रिय डाउनलोड</string>
+    <string name="channel_downloads_complete">पूर्ण डाउनलोड</string>
+    <string name="channel_downloads_error">विफल डाउनलोड</string>
+
+    <plurals name="notif_downloading_summary_title">
+        <item quantity="one">%1$d फ़ाइल डाउनलोड हो रही है</item>
+        <item quantity="other">%1$d फ़ाइलें डाउनलोड हो रही हैं</item>
+    </plurals>
+    <string name="notif_downloading_summary_text">%1$s · %2$d%%</string>
+    <string name="notif_downloading_summary_text_unknown">%1$s</string>
+    <string name="notif_item_progress_known">%2$s में से %1$s · %3$s · %4$s</string>
+    <string name="notif_item_progress_unknown">%1$s · %2$s</string>
+    <string name="notif_complete_title">डाउनलोड पूर्ण</string>
+    <string name="notif_failed_title">डाउनलोड विफल</string>
+    <string name="notif_timeout_paused_message">Android की बैकग्राउंड समय सीमा द्वारा रोका गया</string>
+    <string name="notif_timeout_title">डाउनलोड रुके हैं — जारी रखने के लिए टैप करें</string>
+    <plurals name="notif_boot_interrupted">
+        <item quantity="one">%1$d डाउनलोड बाधित हुआ — फिर से शुरू करने के लिए टैप करें</item>
+        <item quantity="other">%1$d डाउनलोड बाधित हुए — फिर से शुरू करने के लिए टैप करें</item>
+    </plurals>
+
+    <string name="add_mode_single">एकल</string>
+    <string name="add_mode_multiple">एकाधिक</string>
+    <string name="add_batch_links_label">लिंक (प्रति पंक्ति एक)</string>
+    <string name="add_batch_links_placeholder">http, https, या magnet लिंक पेस्ट करें</string>
+    <string name="add_batch_import_file">टेक्स्ट फ़ाइल से आयात करें</string>
+    <string name="add_batch_select_all">सभी चुनें</string>
+    <string name="add_batch_select_none">कोई नहीं चुनें</string>
+    <string name="add_batch_start_now">तुरंत डाउनलोड शुरू करें</string>
+    <string name="add_batch_status_checking">जाँचा जा रहा है…</string>
+    <string name="add_batch_status_ready">तैयार</string>
+    <string name="add_batch_status_unreachable">पहुँच से बाहर</string>
+    <string name="add_batch_truncated">200 से अधिक लिंक पेस्ट किए गए — पहले 200 का उपयोग किया जा रहा है।</string>
+    <string name="add_batch_torrent_hint">बैच मोड में .torrent फ़ाइलें समर्थित नहीं हैं — इसके बजाय magnet लिंक का उपयोग करें।</string>
+    <string name="add_batch_file_read_error">चयनित टेक्स्ट फ़ाइल पढ़ी नहीं जा सकी</string>
+
+    <plurals name="batch_summary_valid">
+        <item quantity="one">%1$d मान्य</item>
+        <item quantity="other">%1$d मान्य</item>
+    </plurals>
+    <plurals name="batch_summary_skipped">
+        <item quantity="one">%1$d छोड़ा गया</item>
+        <item quantity="other">%1$d छोड़े गए</item>
+    </plurals>
+    <plurals name="batch_summary_duplicate">
+        <item quantity="one">%1$d पहले से आपके डाउनलोड में है</item>
+        <item quantity="other">%1$d पहले से आपके डाउनलोड में हैं</item>
+    </plurals>
+    <plurals name="add_batch_download_count">
+        <item quantity="one">%1$d फ़ाइल डाउनलोड करें</item>
+        <item quantity="other">%1$d फ़ाइलें डाउनलोड करें</item>
+    </plurals>
+    <plurals name="add_batch_checking_links">
+        <item quantity="one">लिंक जाँचे जा रहे हैं… (%1$d शेष)</item>
+        <item quantity="other">लिंक जाँचे जा रहे हैं… (%1$d शेष)</item>
+    </plurals>
+
+    <string name="settings_accent_color_title">एक्सेंट रंग</string>
+    <string name="accent_terracotta">टेराकोटा</string>
+    <string name="accent_blue">नीला</string>
+    <string name="accent_green">हरा</string>
+    <string name="accent_violet">बैंगनी</string>
+    <string name="accent_rose">गुलाबी</string>
+    <string name="accent_slate">स्लेट</string>
+    <string name="settings_language_title">भाषा</string>
+</resources>

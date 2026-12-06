@@ -1,13 +1,22 @@
 package com.mizan.bulldm.ui.screens.settings
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,9 +25,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -51,16 +62,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mizan.bulldm.R
+import com.mizan.bulldm.core.model.AccentColor
 import com.mizan.bulldm.core.model.ThemeMode
 import com.mizan.bulldm.core.util.Formatters
+import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.LocalReduceMotion
+import com.mizan.bulldm.ui.theme.accentSwatchColor
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -131,12 +153,21 @@ fun SettingsScreen(
         },
         onThemeModeSelected = viewModel::onThemeModeSelected,
         onDynamicColorChanged = viewModel::onDynamicColorChanged,
+        onAccentColorSelected = viewModel::onAccentColorSelected,
+        onOpenLanguage = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                }
+                runCatching { context.startActivity(intent) }
+            }
+        },
         onOpenAbout = onOpenAbout,
         modifier = modifier,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreenContent(
     uiState: SettingsUiState,
@@ -155,6 +186,8 @@ fun SettingsScreenContent(
     onOpenBatteryOptimization: () -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onDynamicColorChanged: (Boolean) -> Unit,
+    onAccentColorSelected: (AccentColor) -> Unit,
+    onOpenLanguage: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -520,6 +553,41 @@ fun SettingsScreenContent(
                     )
                 }
 
+                AccentColorRow(
+                    selectedAccent = uiState.accentColor,
+                    isDynamicColorActive = uiState.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                    themeMode = uiState.themeMode,
+                    onAccentSelected = onAccentColorSelected,
+                )
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ListItem(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimens.MinTouchTarget)
+                            .clickable(onClick = onOpenLanguage),
+                        headlineContent = {
+                            Text(
+                                text = stringResource(R.string.settings_language_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = uiState.currentLanguageName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                            )
+                        },
+                    )
+                }
+
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant,
                     modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
@@ -847,4 +915,99 @@ private fun SectionHeader(title: String) {
             vertical = Dimens.Space8,
         ),
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AccentColorRow(
+    selectedAccent: AccentColor,
+    isDynamicColorActive: Boolean,
+    themeMode: ThemeMode,
+    onAccentSelected: (AccentColor) -> Unit,
+) {
+    val reduceMotion = LocalReduceMotion.current
+    val darkTheme = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.Space16, vertical = Dimens.Space12),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_accent_color_title),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+        ) {
+            AccentColor.entries.forEach { accent ->
+                val isSelected = !isDynamicColorActive && selectedAccent == accent
+                val swatchColor = accentSwatchColor(accent, darkTheme)
+                val label = accentLabel(accent)
+
+                val ringColor by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                    animationSpec = if (reduceMotion) {
+                        BullMotion.feedbackTween(1)
+                    } else {
+                        BullMotion.feedbackTween(BullMotion.DurationShortMs)
+                    },
+                    label = "accent_ring_color_${accent.name}",
+                )
+                val ringWidth by animateDpAsState(
+                    targetValue = if (isSelected) 2.5.dp else 0.dp,
+                    animationSpec = if (reduceMotion) {
+                        BullMotion.feedbackTween(1)
+                    } else {
+                        BullMotion.defaultSpring()
+                    },
+                    label = "accent_ring_width_${accent.name}",
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(Dimens.MinTouchTarget)
+                        .clip(CircleShape)
+                        .clickable(role = Role.RadioButton) { onAccentSelected(accent) }
+                        .semantics {
+                            contentDescription = label
+                            selected = isSelected
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .then(
+                                if (ringWidth > 0.dp) {
+                                    Modifier.border(ringWidth, ringColor, CircleShape)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(4.dp)
+                            .clip(CircleShape)
+                            .background(swatchColor),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun accentLabel(accent: AccentColor): String = when (accent) {
+    AccentColor.TERRACOTTA -> stringResource(R.string.accent_terracotta)
+    AccentColor.BLUE -> stringResource(R.string.accent_blue)
+    AccentColor.GREEN -> stringResource(R.string.accent_green)
+    AccentColor.VIOLET -> stringResource(R.string.accent_violet)
+    AccentColor.ROSE -> stringResource(R.string.accent_rose)
+    AccentColor.SLATE -> stringResource(R.string.accent_slate)
 }

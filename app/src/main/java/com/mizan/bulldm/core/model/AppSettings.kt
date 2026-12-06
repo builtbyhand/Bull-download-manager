@@ -12,6 +12,7 @@ data class AppSettings(
     val showTorrentIpWarning: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
+    val accentColor: AccentColor = AccentColor.TERRACOTTA,
     val sortOrder: SortOrder = SortOrder.NEWEST_FIRST,
     val notificationsDeniedPromptShown: Boolean = false,
 )

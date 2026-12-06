@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bull DM</string>
+    <string name="splash_developed_by">Разработчик: Md Mizan</string>
+    <string name="cd_more_options">Ещё</string>
+    <string name="cd_navigate_up">Наверх</string>
+    <string name="cd_paste_url">Вставить URL</string>
+    <string name="cd_pause">Пауза</string>
+    <string name="cd_resume">Продолжить</string>
+    <string name="cd_retry">Повторить</string>
+    <string name="cd_open_file">Открыть файл</string>
+    <string name="menu_settings">Настройки</string>
+    <string name="empty_downloads_title">Пока нет загрузок</string>
+    <string name="empty_detail_placeholder">Выберите загрузку, чтобы увидеть подробности</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_about_title">О Bull DM</string>
+    <string name="about_title">О Bull DM</string>
+    <string name="about_app_name">Bull DM</string>
+    <string name="about_version">Версия %1$s (%2$d)</string>
+    <string name="about_made_by">Автор: Mizan</string>
+    <string name="about_libraries_header">Библиотеки с открытым исходным кодом</string>
+
+    <string name="eta_seconds">%1$d с</string>
+    <string name="eta_minutes">%1$d мин</string>
+    <string name="eta_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="eta_unknown">—</string>
+    <string name="date_today">Сегодня, %1$s</string>
+    <string name="date_yesterday">Вчера, %1$s</string>
+
+    <string name="fab_add">Добавить</string>
+    <string name="add_sheet_title">Добавить загрузку</string>
+    <string name="add_url_label">URL загрузки</string>
+    <string name="add_url_placeholder">https://example.com/file.zip</string>
+    <string name="add_file_name_label">Имя файла</string>
+    <string name="add_probing">Проверка ссылки…</string>
+    <string name="add_unknown_size">Неизвестный размер</string>
+    <string name="add_can_resume">Поддерживает докачку</string>
+    <string name="add_cant_resume">Без докачки</string>
+    <string name="add_try_again">Повторить</string>
+    <string name="add_duplicate_warning">Эта загрузка уже есть</string>
+    <string name="add_download_again">Скачать снова</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_ok">ОК</string>
+    <string name="action_download">Скачать</string>
+    <string name="action_pause">Пауза</string>
+    <string name="action_pause_all">Приостановить все</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_share">Поделиться</string>
+
+    <string name="status_queued">В очереди</string>
+    <string name="status_connecting">Подключение…</string>
+    <string name="status_downloading_known">%1$s из %2$s · %3$s · осталось %4$s</string>
+    <string name="status_downloading_unknown">%1$s · %2$s</string>
+    <string name="status_paused_known">Пауза · %1$s из %2$s</string>
+    <string name="status_paused_unknown">Пауза · %1$s</string>
+    <string name="status_waiting_network">Ожидание сети</string>
+    <string name="status_waiting_wifi">Ожидание Wi-Fi</string>
+    <string name="status_processing">Завершение…</string>
+    <string name="status_completed">%1$s · %2$s</string>
+    <string name="status_failed_fallback">Ошибка загрузки</string>
+
+    <string name="error_invalid_url">Недействительная ссылка для загрузки</string>
+    <string name="error_server_no_response">Сервер не ответил</string>
+    <string name="error_server_file_changed">Файл на сервере изменился</string>
+    <string name="error_access_denied">Доступ запрещён — возможно, ссылка устарела</string>
+    <string name="error_not_found">Файл не найден на сервере</string>
+    <string name="error_link_expired">Срок действия ссылки истёк</string>
+    <string name="error_server_code">Ошибка сервера %1$d</string>
+    <string name="error_not_enough_space">Недостаточно места</string>
+    <string name="error_no_app_to_open">Не найдено приложение для открытия файла</string>
+    <string name="error_no_file_manager">Файловый менеджер не найден</string>
+    <string name="error_unexpected">Что-то пошло не так. Нажмите Повторить.</string>
+
+    <string name="cd_search">Поиск загрузок</string>
+    <string name="cd_clear_search">Очистить поиск</string>
+    <string name="cd_close_search">Закрыть поиск</string>
+    <string name="cd_copy_url">Копировать ссылку</string>
+    <string name="cd_show_in_folder">Показать в папке</string>
+
+    <string name="menu_pause_all">Приостановить все</string>
+    <string name="menu_resume_all">Возобновить все</string>
+    <string name="menu_clear_completed">Очистить завершённые</string>
+    <string name="menu_sort_by">Сортировка</string>
+
+    <string name="search_hint">Поиск по имени файла</string>
+
+    <string name="tab_all">Все (%1$d)</string>
+    <string name="tab_active">Активные (%1$d)</string>
+    <string name="tab_completed">Готовые (%1$d)</string>
+    <string name="tab_failed">Ошибки (%1$d)</string>
+
+    <string name="category_all">Все типы</string>
+    <string name="category_video">Видео</string>
+    <string name="category_audio">Аудио</string>
+    <string name="category_image">Изображения</string>
+    <string name="category_document">Документы</string>
+    <string name="category_archive">Архивы</string>
+    <string name="category_apk">APK</string>
+    <string name="category_torrent">Torrent</string>
+    <string name="category_other">Другое</string>
+
+    <string name="sort_newest">Сначала новые</string>
+    <string name="sort_oldest">Сначала старые</string>
+    <string name="sort_name_az">По имени A–Z</string>
+    <string name="sort_largest">Сначала большие</string>
+
+    <string name="empty_active_title">Сейчас ничего не скачивается</string>
+    <string name="empty_completed_title">Завершённые загрузки появятся здесь</string>
+    <string name="empty_failed_title">Нет неудачных загрузок</string>
+    <string name="empty_search_title">Совпадений не найдено</string>
+    <string name="empty_add_button">Добавить загрузку</string>
+
+    <string name="action_resume">Продолжить</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_open">Открыть</string>
+    <string name="action_show_in_folder">Показать в папке</string>
+    <string name="action_copy_link">Копировать ссылку</string>
+    <string name="action_redownload">Скачать заново</string>
+    <string name="action_details">Подробности</string>
+
+    <string name="dialog_cancel_title">Отменить загрузку?</string>
+    <string name="dialog_cancel_message">Загрузка будет остановлена, а неполный файл удалён.</string>
+    <string name="dialog_delete_title">Удалить загрузку?</string>
+    <string name="dialog_delete_file_checkbox">Также удалить файл</string>
+    <string name="dialog_clear_completed_title">Очистить завершённые?</string>
+    <string name="dialog_clear_completed_message">Убирает завершённые загрузки из списка. Файлы на устройстве не удаляются.</string>
+    <string name="dialog_confirm_clear">Очистить</string>
+    <string name="snackbar_link_copied">Ссылка скопирована</string>
+
+    <string name="details_title">Подробности</string>
+    <string name="details_not_found">Загрузка не найдена</string>
+    <string name="details_status_queued">В очереди</string>
+    <string name="details_status_connecting">Подключение</string>
+    <string name="details_status_downloading">Загрузка</string>
+    <string name="details_status_paused">Пауза</string>
+    <string name="details_status_waiting_network">Ожидание сети</string>
+    <string name="details_status_waiting_wifi">Ожидание Wi-Fi</string>
+    <string name="details_status_processing">Завершение</string>
+    <string name="details_status_completed">Завершено</string>
+    <string name="details_status_failed">Ошибка</string>
+    <string name="details_percent">%1$d%%</string>
+    <string name="details_downloaded_of">%1$s из %2$s</string>
+    <string name="details_downloaded_unknown">%1$s · Неизвестный размер</string>
+    <string name="details_speed_label">Скорость</string>
+    <string name="details_eta_label">Осталось</string>
+    <string name="details_connections_label">Соединения</string>
+    <string name="details_segments_label">Карта сегментов</string>
+    <string name="details_original_url">Исходный URL</string>
+    <string name="details_final_url">Конечный URL</string>
+    <string name="details_saved_to">Сохранено в</string>
+    <string name="details_created_at">Создано</string>
+    <string name="details_completed_at">Завершено</string>
+    <string name="details_checksum">Контрольная сумма</string>
+    <string name="details_checksum_none">Нет</string>
+    <string name="details_checksum_match">Совпадает</string>
+    <string name="details_checksum_mismatch">Не совпадает</string>
+    <string name="details_resume_support">Поддержка докачки</string>
+    <string name="details_resume_unsupported">Этот сервер не поддерживает докачку</string>
+    <string name="details_error_label">Ошибка</string>
+    <string name="details_saved_public">Download/Bull DM/%1$s</string>
+
+    <string name="settings_section_notifications">Уведомления</string>
+    <string name="settings_notifications_title">Настройки уведомлений</string>
+    <string name="settings_section_appearance">Оформление</string>
+    <string name="settings_theme_title">Тема</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_dynamic_color_title">Динамические цвета</string>
+    <string name="settings_section_about">О приложении</string>
+
+    <string name="add_advanced">Дополнительно</string>
+    <string name="add_connections_label">Соединения: %1$d</string>
+    <string name="add_header_referer">Referer</string>
+    <string name="add_header_cookie">Cookie</string>
+    <string name="add_header_user_agent">User-Agent</string>
+    <string name="add_checksum_type">Тип контрольной суммы</string>
+    <string name="add_checksum_value">Контрольная сумма (hex)</string>
+    <string name="add_checksum_invalid">Введите корректную %1$d-символьную hex сумму %2$s</string>
+
+    <string name="checksum_mismatch_warning">Контрольная сумма не совпадает</string>
+
+    <string name="settings_section_downloads">Загрузки</string>
+    <string name="settings_simultaneous_title">Одновременные загрузки</string>
+    <string name="settings_connections_title">Соединений на загрузку</string>
+    <string name="settings_speed_limit_title">Ограничение скорости</string>
+    <string name="settings_speed_unlimited">Без ограничений</string>
+    <string name="settings_wifi_only_title">Только Wi-Fi</string>
+    <string name="settings_resume_on_open_title">Возобновлять загрузки при открытии</string>
+    <string name="settings_save_location_title">Папка сохранения</string>
+    <string name="settings_save_location_default">Download/Bull DM (по умолчанию)</string>
+    <string name="settings_save_location_choose">Выбрать папку…</string>
+    <string name="settings_section_links">Ссылки</string>
+    <string name="settings_detect_copied_links_title">Обнаруживать скопированные ссылки</string>
+    <string name="settings_section_torrents">Торренты</string>
+    <string name="settings_upload_limit_title">Ограничение отдачи</string>
+    <string name="settings_show_ip_warning_title">Снова показать предупреждение об IP</string>
+    <string name="settings_show_ip_warning_done">Предупреждение об IP появится при следующем торренте</string>
+    <string name="settings_battery_optimization_title">Оптимизация батареи</string>
+    <string name="settings_battery_optimization_summary">Разрешить фоновые загрузки при выключенном экране</string>
+
+    <string name="torrent_ip_warning_message">Другие участники торрента видят ваш IP-адрес. Скачивайте только разрешённые файлы.</string>
+    <string name="torrent_ip_warning_dont_show">Больше не показывать</string>
+    <string name="add_choose_torrent_file">Выбрать .torrent-файл</string>
+    <string name="torrent_select_all">Выбрать все</string>
+    <string name="torrent_select_none">Снять выбор</string>
+    <string name="torrent_files_selected">Выбрано %1$d из %2$d файлов</string>
+    <string name="torrent_fetching_info">Получение данных торрента…</string>
+    <string name="error_torrent_metadata_timeout">Не удалось найти раздающих этот торрент</string>
+    <string name="error_torrent_invalid_file">Не удалось прочитать торрент-файл</string>
+    <string name="details_peers_seeds">Пиры / Сиды</string>
+    <string name="details_peers_seeds_value">%1$d пиров · %2$d сидов</string>
+    <string name="details_torrent_files">Файлы</string>
+    <string name="add_hls_quality_label">Качество</string>
+    <string name="add_hls_detected">Видеопоток HLS</string>
+    <string name="hls_segments_progress">%1$d из %2$d сегментов</string>
+    <string name="hls_remux_fallback_note">Сохранено как .ts (ремукс в MP4 недоступен)</string>
+    <string name="error_hls_live_unsupported">Прямые трансляции не поддерживаются</string>
+    <string name="error_hls_drm_unsupported">Это видео использует неподдерживаемую защиту</string>
+
+    <string name="add_save_to_label">Сохранить в</string>
+    <string name="snackbar_copied_link_prompt">Скачать скопированную ссылку?</string>
+    <string name="snackbar_copied_link_action">Добавить</string>
+    <string name="error_saf_inaccessible">Нет доступа к папке — выберите её снова в Настройках</string>
+
+    <string name="snackbar_notifications_off">Уведомления отключены, прогресс вне приложения не будет виден</string>
+    <string name="snackbar_storage_permission_required">Для сохранения загрузок требуется доступ к памяти</string>
+
+    <string name="channel_downloads_active">Активные загрузки</string>
+    <string name="channel_downloads_complete">Завершённые загрузки</string>
+    <string name="channel_downloads_error">Ошибки загрузки</string>
+
+    <plurals name="notif_downloading_summary_title">
+        <item quantity="one">Загружается %1$d файл</item>
+        <item quantity="few">Загружаются %1$d файла</item>
+        <item quantity="many">Загружаются %1$d файлов</item>
+        <item quantity="other">Загружаются %1$d файлов</item>
+    </plurals>
+    <string name="notif_downloading_summary_text">%1$s · %2$d%%</string>
+    <string name="notif_downloading_summary_text_unknown">%1$s</string>
+    <string name="notif_item_progress_known">%1$s из %2$s · %3$s · %4$s</string>
+    <string name="notif_item_progress_unknown">%1$s · %2$s</string>
+    <string name="notif_complete_title">Загрузка завершена</string>
+    <string name="notif_failed_title">Ошибка загрузки</string>
+    <string name="notif_timeout_paused_message">Приостановлено ограничением фонового времени Android</string>
+    <string name="notif_timeout_title">Загрузки приостановлены — нажмите, чтобы продолжить</string>
+    <plurals name="notif_boot_interrupted">
+        <item quantity="one">%1$d загрузка прервана — нажмите для возобновления</item>
+        <item quantity="few">%1$d загрузки прерваны — нажмите для возобновления</item>
+        <item quantity="many">%1$d загрузок прерваны — нажмите для возобновления</item>
+        <item quantity="other">%1$d загрузок прерваны — нажмите для возобновления</item>
+    </plurals>
+
+    <string name="add_mode_single">Одна</string>
+    <string name="add_mode_multiple">Несколько</string>
+    <string name="add_batch_links_label">Ссылки (по одной на строке)</string>
+    <string name="add_batch_links_placeholder">Вставьте ссылки http, https или magnet</string>
+    <string name="add_batch_import_file">Импорт из текстового файла</string>
+    <string name="add_batch_select_all">Выбрать все</string>
+    <string name="add_batch_select_none">Снять выбор</string>
+    <string name="add_batch_start_now">Начать загрузки сразу</string>
+    <string name="add_batch_status_checking">Проверка…</string>
+    <string name="add_batch_status_ready">Готово</string>
+    <string name="add_batch_status_unreachable">Недоступно</string>
+    <string name="add_batch_truncated">Вставлено более 200 ссылок — используются первые 200.</string>
+    <string name="add_batch_torrent_hint">Файлы .torrent не поддерживаются в пакетном режиме — используйте ссылки magnet.</string>
+    <string name="add_batch_file_read_error">Не удалось прочитать выбранный текстовый файл</string>
+
+    <plurals name="batch_summary_valid">
+        <item quantity="one">%1$d действительная</item>
+        <item quantity="few">%1$d действительные</item>
+        <item quantity="many">%1$d действительных</item>
+        <item quantity="other">%1$d действительных</item>
+    </plurals>
+    <plurals name="batch_summary_skipped">
+        <item quantity="one">%1$d пропущена</item>
+        <item quantity="few">%1$d пропущены</item>
+        <item quantity="many">%1$d пропущено</item>
+        <item quantity="other">%1$d пропущено</item>
+    </plurals>
+    <plurals name="batch_summary_duplicate">
+        <item quantity="one">%1$d уже в ваших загрузках</item>
+        <item quantity="few">%1$d уже в ваших загрузках</item>
+        <item quantity="many">%1$d уже в ваших загрузках</item>
+        <item quantity="other">%1$d уже в ваших загрузках</item>
+    </plurals>
+    <plurals name="add_batch_download_count">
+        <item quantity="one">Скачать %1$d файл</item>
+        <item quantity="few">Скачать %1$d файла</item>
+        <item quantity="many">Скачать %1$d файлов</item>
+        <item quantity="other">Скачать %1$d файлов</item>
+    </plurals>
+    <plurals name="add_batch_checking_links">
+        <item quantity="one">Проверка ссылок… (осталась %1$d)</item>
+        <item quantity="few">Проверка ссылок… (осталось %1$d)</item>
+        <item quantity="many">Проверка ссылок… (осталось %1$d)</item>
+        <item quantity="other">Проверка ссылок… (осталось %1$d)</item>
+    </plurals>
+
+    <string name="settings_accent_color_title">Цвет акцента</string>
+    <string name="accent_terracotta">Терракотовый</string>
+    <string name="accent_blue">Синий</string>
+    <string name="accent_green">Зелёный</string>
+    <string name="accent_violet">Фиолетовый</string>
+    <string name="accent_rose">Розовый</string>
+    <string name="accent_slate">Сланцевый</string>
+    <string name="settings_language_title">Язык</string>
+</resources>

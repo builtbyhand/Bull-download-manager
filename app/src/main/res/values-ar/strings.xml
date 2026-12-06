@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bull DM</string>
+    <string name="splash_developed_by">تطوير Md Mizan</string>
+    <string name="cd_more_options">المزيد من الخيارات</string>
+    <string name="cd_navigate_up">الرجوع للأعلى</string>
+    <string name="cd_paste_url">لصق URL</string>
+    <string name="cd_pause">إيقاف مؤقت</string>
+    <string name="cd_resume">استئناف</string>
+    <string name="cd_retry">إعادة المحاولة</string>
+    <string name="cd_open_file">فتح الملف</string>
+    <string name="menu_settings">الإعدادات</string>
+    <string name="empty_downloads_title">لا توجد تنزيلات بعد</string>
+    <string name="empty_detail_placeholder">اختر تنزيلاً لعرض تفاصيله</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_about_title">حول Bull DM</string>
+    <string name="about_title">حول Bull DM</string>
+    <string name="about_app_name">Bull DM</string>
+    <string name="about_version">الإصدار %1$s (%2$d)</string>
+    <string name="about_made_by">من تطوير Mizan</string>
+    <string name="about_libraries_header">مكتبات مفتوحة المصدر</string>
+
+    <string name="eta_seconds">%1$d ث</string>
+    <string name="eta_minutes">%1$d د</string>
+    <string name="eta_hours_minutes">%1$d س %2$d د</string>
+    <string name="eta_unknown">—</string>
+    <string name="date_today">اليوم، %1$s</string>
+    <string name="date_yesterday">أمس، %1$s</string>
+
+    <string name="fab_add">إضافة</string>
+    <string name="add_sheet_title">إضافة تنزيل</string>
+    <string name="add_url_label">رابط التنزيل (URL)</string>
+    <string name="add_url_placeholder">https://example.com/file.zip</string>
+    <string name="add_file_name_label">اسم الملف</string>
+    <string name="add_probing">جارٍ فحص الرابط…</string>
+    <string name="add_unknown_size">حجم غير معروف</string>
+    <string name="add_can_resume">يدعم الاستئناف</string>
+    <string name="add_cant_resume">لا يدعم الاستئناف</string>
+    <string name="add_try_again">حاول مجدداً</string>
+    <string name="add_duplicate_warning">لديك هذا التنزيل بالفعل</string>
+    <string name="add_download_again">تنزيل مرة أخرى</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_ok">موافق</string>
+    <string name="action_download">تنزيل</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_pause_all">إيقاف الكل مؤقتاً</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_share">مشاركة</string>
+
+    <string name="status_queued">في قائمة الانتظار</string>
+    <string name="status_connecting">جارٍ الاتصال…</string>
+    <string name="status_downloading_known">%1$s من %2$s · %3$s · متبقي %4$s</string>
+    <string name="status_downloading_unknown">%1$s · %2$s</string>
+    <string name="status_paused_known">متوقف مؤقتاً · %1$s من %2$s</string>
+    <string name="status_paused_unknown">متوقف مؤقتاً · %1$s</string>
+    <string name="status_waiting_network">بانتظار الشبكة</string>
+    <string name="status_waiting_wifi">بانتظار Wi-Fi</string>
+    <string name="status_processing">جارٍ الإنهاء…</string>
+    <string name="status_completed">%1$s · %2$s</string>
+    <string name="status_failed_fallback">فشل التنزيل</string>
+
+    <string name="error_invalid_url">هذا ليس رابط تنزيل صالحاً</string>
+    <string name="error_server_no_response">لم يستجب الخادم</string>
+    <string name="error_server_file_changed">تغيّر الملف على الخادم</string>
+    <string name="error_access_denied">تم رفض الوصول — قد يكون الرابط منتهي الصلاحية</string>
+    <string name="error_not_found">الملف غير موجود على الخادم</string>
+    <string name="error_link_expired">انتهت صلاحية هذا الرابط</string>
+    <string name="error_server_code">خطأ في الخادم %1$d</string>
+    <string name="error_not_enough_space">لا توجد مساحة تخزين كافية</string>
+    <string name="error_no_app_to_open">لم يتم العثور على تطبيق لفتح هذا الملف</string>
+    <string name="error_no_file_manager">لم يتم العثور على مدير ملفات</string>
+    <string name="error_unexpected">حدث خطأ ما. اضغط على إعادة المحاولة.</string>
+
+    <string name="cd_search">بحث في التنزيلات</string>
+    <string name="cd_clear_search">مسح البحث</string>
+    <string name="cd_close_search">إغلاق البحث</string>
+    <string name="cd_copy_url">نسخ الرابط</string>
+    <string name="cd_show_in_folder">إظهار في المجلد</string>
+
+    <string name="menu_pause_all">إيقاف الكل</string>
+    <string name="menu_resume_all">استئناف الكل</string>
+    <string name="menu_clear_completed">مسح المكتملة</string>
+    <string name="menu_sort_by">ترتيب حسب</string>
+
+    <string name="search_hint">البحث باسم الملف</string>
+
+    <string name="tab_all">الكل (%1$d)</string>
+    <string name="tab_active">نشط (%1$d)</string>
+    <string name="tab_completed">مكتمل (%1$d)</string>
+    <string name="tab_failed">فشل (%1$d)</string>
+
+    <string name="category_all">كل الأنواع</string>
+    <string name="category_video">فيديو</string>
+    <string name="category_audio">صوت</string>
+    <string name="category_image">صورة</string>
+    <string name="category_document">مستند</string>
+    <string name="category_archive">أرشيف</string>
+    <string name="category_apk">APK</string>
+    <string name="category_torrent">Torrent</string>
+    <string name="category_other">أخرى</string>
+
+    <string name="sort_newest">الأحدث أولاً</string>
+    <string name="sort_oldest">الأقدم أولاً</string>
+    <string name="sort_name_az">الاسم A–Z</string>
+    <string name="sort_largest">الأكبر أولاً</string>
+
+    <string name="empty_active_title">لا شيء قيد التنزيل حالياً</string>
+    <string name="empty_completed_title">ستظهر التنزيلات المكتملة هنا</string>
+    <string name="empty_failed_title">لا توجد تنزيلات فاشلة</string>
+    <string name="empty_search_title">لا توجد تنزيلات مطابقة</string>
+    <string name="empty_add_button">إضافة تنزيل</string>
+
+    <string name="action_resume">استئناف</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_open">فتح</string>
+    <string name="action_show_in_folder">إظهار في المجلد</string>
+    <string name="action_copy_link">نسخ الرابط</string>
+    <string name="action_redownload">إعادة التنزيل</string>
+    <string name="action_details">التفاصيل</string>
+
+    <string name="dialog_cancel_title">إلغاء التنزيل؟</string>
+    <string name="dialog_cancel_message">سيؤدي هذا إلى إيقاف التنزيل وحذف الملف الجزئي.</string>
+    <string name="dialog_delete_title">حذف التنزيل؟</string>
+    <string name="dialog_delete_file_checkbox">حذف الملف أيضاً</string>
+    <string name="dialog_clear_completed_title">مسح المكتملة؟</string>
+    <string name="dialog_clear_completed_message">يزيل التنزيلات المكتملة من القائمة. لن تُحذف الملفات من جهازك.</string>
+    <string name="dialog_confirm_clear">مسح</string>
+    <string name="snackbar_link_copied">تم نسخ الرابط</string>
+
+    <string name="details_title">التفاصيل</string>
+    <string name="details_not_found">التنزيل غير موجود</string>
+    <string name="details_status_queued">في الانتظار</string>
+    <string name="details_status_connecting">جارٍ الاتصال</string>
+    <string name="details_status_downloading">جارٍ التنزيل</string>
+    <string name="details_status_paused">متوقف مؤقتاً</string>
+    <string name="details_status_waiting_network">بانتظار الشبكة</string>
+    <string name="details_status_waiting_wifi">بانتظار Wi-Fi</string>
+    <string name="details_status_processing">جارٍ الإنهاء</string>
+    <string name="details_status_completed">مكتمل</string>
+    <string name="details_status_failed">فشل</string>
+    <string name="details_percent">%1$d%%</string>
+    <string name="details_downloaded_of">%1$s من %2$s</string>
+    <string name="details_downloaded_unknown">%1$s · حجم غير معروف</string>
+    <string name="details_speed_label">السرعة</string>
+    <string name="details_eta_label">الوقت المتبقي</string>
+    <string name="details_connections_label">الاتصالات</string>
+    <string name="details_segments_label">خريطة الأجزاء</string>
+    <string name="details_original_url">الرابط الأصلي</string>
+    <string name="details_final_url">الرابط النهائي</string>
+    <string name="details_saved_to">محفوظ في</string>
+    <string name="details_created_at">تاريخ الإنشاء</string>
+    <string name="details_completed_at">تاريخ الاكتمال</string>
+    <string name="details_checksum">المجموع الاختباري</string>
+    <string name="details_checksum_none">لا يوجد</string>
+    <string name="details_checksum_match">متطابق</string>
+    <string name="details_checksum_mismatch">غير متطابق</string>
+    <string name="details_resume_support">دعم الاستئناف</string>
+    <string name="details_resume_unsupported">هذا الخادم لا يدعم الاستئناف</string>
+    <string name="details_error_label">خطأ</string>
+    <string name="details_saved_public">Download/Bull DM/%1$s</string>
+
+    <string name="settings_section_notifications">الإشعارات</string>
+    <string name="settings_notifications_title">إعدادات الإشعارات</string>
+    <string name="settings_section_appearance">المظهر</string>
+    <string name="settings_theme_title">السمة</string>
+    <string name="settings_theme_system">النظام</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_dark">داكن</string>
+    <string name="settings_dynamic_color_title">الألوان الديناميكية</string>
+    <string name="settings_section_about">حول</string>
+
+    <string name="add_advanced">متقدم</string>
+    <string name="add_connections_label">الاتصالات: %1$d</string>
+    <string name="add_header_referer">Referer</string>
+    <string name="add_header_cookie">Cookie</string>
+    <string name="add_header_user_agent">User-Agent</string>
+    <string name="add_checksum_type">نوع المجموع الاختباري</string>
+    <string name="add_checksum_value">المجموع الاختباري (hex)</string>
+    <string name="add_checksum_invalid">أدخل مجموع %2$s hex صالحاً من %1$d حرفاً</string>
+
+    <string name="checksum_mismatch_warning">المجموع الاختباري غير متطابق</string>
+
+    <string name="settings_section_downloads">التنزيلات</string>
+    <string name="settings_simultaneous_title">التنزيلات المتزامنة</string>
+    <string name="settings_connections_title">الاتصالات لكل تنزيل</string>
+    <string name="settings_speed_limit_title">حد السرعة</string>
+    <string name="settings_speed_unlimited">غير محدود</string>
+    <string name="settings_wifi_only_title">Wi-Fi فقط</string>
+    <string name="settings_resume_on_open_title">استئناف التنزيلات عند فتح التطبيق</string>
+    <string name="settings_save_location_title">موقع الحفظ</string>
+    <string name="settings_save_location_default">Download/Bull DM (افتراضي)</string>
+    <string name="settings_save_location_choose">اختيار مجلد…</string>
+    <string name="settings_section_links">الروابط</string>
+    <string name="settings_detect_copied_links_title">اكتشاف الروابط المنسوخة</string>
+    <string name="settings_section_torrents">التورنت</string>
+    <string name="settings_upload_limit_title">حد الرفع</string>
+    <string name="settings_show_ip_warning_title">إظهار تحذير IP مجدداً</string>
+    <string name="settings_show_ip_warning_done">سيظهر تحذير IP عند التورنت القادم</string>
+    <string name="settings_battery_optimization_title">تحسين البطارية</string>
+    <string name="settings_battery_optimization_summary">السماح بالتنزيل في الخلفية عند إيقاف الشاشة</string>
+
+    <string name="torrent_ip_warning_message">يمكن للآخرين في التورنت رؤية عنوان IP الخاص بك. نزّل الملفات المصرح لك بها فقط.</string>
+    <string name="torrent_ip_warning_dont_show">عدم الإظهار مجدداً</string>
+    <string name="add_choose_torrent_file">اختيار ملف .torrent</string>
+    <string name="torrent_select_all">تحديد الكل</string>
+    <string name="torrent_select_none">إلغاء التحديد</string>
+    <string name="torrent_files_selected">تم تحديد %1$d من %2$d ملف</string>
+    <string name="torrent_fetching_info">جارٍ جلب معلومات التورنت…</string>
+    <string name="error_torrent_metadata_timeout">لم يتم العثور على مشاركين لهذا التورنت</string>
+    <string name="error_torrent_invalid_file">تعذرت قراءة ملف التورنت</string>
+    <string name="details_peers_seeds">الأقران / البذور</string>
+    <string name="details_peers_seeds_value">%1$d أقران · %2$d بذور</string>
+    <string name="details_torrent_files">الملفات</string>
+    <string name="add_hls_quality_label">الجودة</string>
+    <string name="add_hls_detected">بث فيديو HLS</string>
+    <string name="hls_segments_progress">%1$d من %2$d مقاطع</string>
+    <string name="hls_remux_fallback_note">تم الحفظ بصيغة .ts (تحويل MP4 غير متاح)</string>
+    <string name="error_hls_live_unsupported">البث المباشر غير مدعوم</string>
+    <string name="error_hls_drm_unsupported">يستخدم هذا الفيديو حماية غير مدعومة</string>
+
+    <string name="add_save_to_label">حفظ إلى</string>
+    <string name="snackbar_copied_link_prompt">تنزيل الرابط المنسوخ؟</string>
+    <string name="snackbar_copied_link_action">إضافة</string>
+    <string name="error_saf_inaccessible">تعذر الوصول إلى المجلد — اختره مجدداً في الإعدادات</string>
+
+    <string name="snackbar_notifications_off">الإشعارات متوقفة، لن ترى التقدم خارج التطبيق</string>
+    <string name="snackbar_storage_permission_required">إذن التخزين مطلوب لحفظ التنزيلات</string>
+
+    <string name="channel_downloads_active">التنزيلات النشطة</string>
+    <string name="channel_downloads_complete">التنزيلات المكتملة</string>
+    <string name="channel_downloads_error">التنزيلات الفاشلة</string>
+
+    <plurals name="notif_downloading_summary_title">
+        <item quantity="zero">جارٍ تنزيل %1$d ملف</item>
+        <item quantity="one">جارٍ تنزيل ملف واحد (%1$d)</item>
+        <item quantity="two">جارٍ تنزيل ملفين (%1$d)</item>
+        <item quantity="few">جارٍ تنزيل %1$d ملفات</item>
+        <item quantity="many">جارٍ تنزيل %1$d ملفاً</item>
+        <item quantity="other">جارٍ تنزيل %1$d ملف</item>
+    </plurals>
+    <string name="notif_downloading_summary_text">%1$s · %2$d%%</string>
+    <string name="notif_downloading_summary_text_unknown">%1$s</string>
+    <string name="notif_item_progress_known">%1$s من %2$s · %3$s · %4$s</string>
+    <string name="notif_item_progress_unknown">%1$s · %2$s</string>
+    <string name="notif_complete_title">اكتمل التنزيل</string>
+    <string name="notif_failed_title">فشل التنزيل</string>
+    <string name="notif_timeout_paused_message">تم الإيقاف المؤقت بسبب حد وقت الخلفية في Android</string>
+    <string name="notif_timeout_title">التنزيلات متوقفة — اضغط للمتابعة</string>
+    <plurals name="notif_boot_interrupted">
+        <item quantity="zero">توقف %1$d تنزيل — اضغط للاستئناف</item>
+        <item quantity="one">توقف تنزيل واحد (%1$d) — اضغط للاستئناف</item>
+        <item quantity="two">توقف تنزيلان (%1$d) — اضغط للاستئناف</item>
+        <item quantity="few">توقفت %1$d تنزيلات — اضغط للاستئناف</item>
+        <item quantity="many">توقف %1$d تنزيلاً — اضغط للاستئناف</item>
+        <item quantity="other">توقف %1$d تنزيل — اضغط للاستئناف</item>
+    </plurals>
+
+    <string name="add_mode_single">مفرد</string>
+    <string name="add_mode_multiple">متعدد</string>
+    <string name="add_batch_links_label">الروابط (رابط واحد في كل سطر)</string>
+    <string name="add_batch_links_placeholder">الصق روابط http أو https أو magnet</string>
+    <string name="add_batch_import_file">استيراد من ملف نصي</string>
+    <string name="add_batch_select_all">تحديد الكل</string>
+    <string name="add_batch_select_none">إلغاء التحديد</string>
+    <string name="add_batch_start_now">بدء التنزيلات فوراً</string>
+    <string name="add_batch_status_checking">جارٍ الفحص…</string>
+    <string name="add_batch_status_ready">جاهز</string>
+    <string name="add_batch_status_unreachable">تعذر الوصول</string>
+    <string name="add_batch_truncated">تم لصق أكثر من 200 رابط — سيتم استخدام أول 200 رابط.</string>
+    <string name="add_batch_torrent_hint">ملفات .torrent غير مدعومة في الوضع المتعدد — استخدم روابط magnet.</string>
+    <string name="add_batch_file_read_error">تعذرت قراءة الملف النصي المحدد</string>
+
+    <plurals name="batch_summary_valid">
+        <item quantity="zero">%1$d صالح</item>
+        <item quantity="one">%1$d صالح</item>
+        <item quantity="two">%1$d صالحان</item>
+        <item quantity="few">%1$d صالحة</item>
+        <item quantity="many">%1$d صالحاً</item>
+        <item quantity="other">%1$d صالح</item>
+    </plurals>
+    <plurals name="batch_summary_skipped">
+        <item quantity="zero">%1$d تم تخطيه</item>
+        <item quantity="one">%1$d تم تخطيه</item>
+        <item quantity="two">%1$d تم تخطيهما</item>
+        <item quantity="few">%1$d تم تخطيها</item>
+        <item quantity="many">%1$d تم تخطيها</item>
+        <item quantity="other">%1$d تم تخطيه</item>
+    </plurals>
+    <plurals name="batch_summary_duplicate">
+        <item quantity="zero">%1$d موجود بالفعل</item>
+        <item quantity="one">%1$d موجود بالفعل في تنزيلاتك</item>
+        <item quantity="two">%1$d موجودان بالفعل في تنزيلاتك</item>
+        <item quantity="few">%1$d موجودة بالفعل في تنزيلاتك</item>
+        <item quantity="many">%1$d موجوداً بالفعل في تنزيلاتك</item>
+        <item quantity="other">%1$d موجود بالفعل في تنزيلاتك</item>
+    </plurals>
+    <plurals name="add_batch_download_count">
+        <item quantity="zero">تنزيل %1$d ملف</item>
+        <item quantity="one">تنزيل ملف واحد (%1$d)</item>
+        <item quantity="two">تنزيل ملفين (%1$d)</item>
+        <item quantity="few">تنزيل %1$d ملفات</item>
+        <item quantity="many">تنزيل %1$d ملفاً</item>
+        <item quantity="other">تنزيل %1$d ملف</item>
+    </plurals>
+    <plurals name="add_batch_checking_links">
+        <item quantity="zero">جارٍ فحص الروابط… (%1$d متبقٍ)</item>
+        <item quantity="one">جارٍ فحص الروابط… (%1$d متبقٍ)</item>
+        <item quantity="two">جارٍ فحص الروابط… (%1$d متبقيان)</item>
+        <item quantity="few">جارٍ فحص الروابط… (%1$d متبقية)</item>
+        <item quantity="many">جارٍ فحص الروابط… (%1$d متبقياً)</item>
+        <item quantity="other">جارٍ فحص الروابط… (%1$d متبقٍ)</item>
+    </plurals>
+
+    <string name="settings_accent_color_title">لون التمييز</string>
+    <string name="accent_terracotta">تيراكوتا</string>
+    <string name="accent_blue">أزرق</string>
+    <string name="accent_green">أخضر</string>
+    <string name="accent_violet">بنفسجي</string>
+    <string name="accent_rose">وردي</string>
+    <string name="accent_slate">رمادي أردوازي</string>
+    <string name="settings_language_title">اللغة</string>
+</resources>

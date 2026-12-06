@@ -282,4 +282,13 @@
         <item quantity="one">Checking links… (%1$d left)</item>
         <item quantity="other">Checking links… (%1$d left)</item>
     </plurals>
+
+    <string name="settings_accent_color_title">Accent colour</string>
+    <string name="accent_terracotta">Terracotta</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_slate">Slate</string>
+    <string name="settings_language_title">Language</string>
 </resources>

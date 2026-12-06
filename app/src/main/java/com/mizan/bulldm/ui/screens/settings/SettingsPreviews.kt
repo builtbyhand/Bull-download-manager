@@ -29,6 +29,8 @@ private fun SettingsScreenPreview() {
             onOpenBatteryOptimization = {},
             onThemeModeSelected = {},
             onDynamicColorChanged = {},
+            onAccentColorSelected = {},
+            onOpenLanguage = {},
             onOpenAbout = {},
         )
     }

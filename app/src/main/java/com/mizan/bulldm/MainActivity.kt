@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
             BullTheme(
                 darkTheme = darkTheme,
                 dynamicColor = settings.dynamicColor,
+                accentColor = settings.accentColor,
             ) {
                 var showSplash by rememberSaveable { mutableStateOf(true) }
                 Box(modifier = Modifier.fillMaxSize()) {

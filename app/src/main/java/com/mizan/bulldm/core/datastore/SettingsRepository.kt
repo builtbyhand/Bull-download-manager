@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.mizan.bulldm.core.model.AccentColor
 import com.mizan.bulldm.core.model.AppSettings
 import com.mizan.bulldm.core.model.SortOrder
 import com.mizan.bulldm.core.model.ThemeMode
@@ -37,6 +38,7 @@ class SettingsRepository @Inject constructor(
         val SHOW_TORRENT_IP_WARNING = booleanPreferencesKey("show_torrent_ip_warning")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val SORT_ORDER = stringPreferencesKey("sort_order")
         val NOTIFICATIONS_DENIED_PROMPT_SHOWN = booleanPreferencesKey("notifications_denied_prompt_shown")
     }
@@ -55,6 +57,8 @@ class SettingsRepository @Inject constructor(
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.SYSTEM,
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
+            accentColor = prefs[Keys.ACCENT_COLOR]?.let { runCatching { AccentColor.valueOf(it) }.getOrNull() }
+                ?: AccentColor.TERRACOTTA,
             sortOrder = prefs[Keys.SORT_ORDER]?.let { runCatching { SortOrder.valueOf(it) }.getOrNull() }
                 ?: SortOrder.NEWEST_FIRST,
             notificationsDeniedPromptShown = prefs[Keys.NOTIFICATIONS_DENIED_PROMPT_SHOWN] ?: false,
@@ -142,6 +146,13 @@ class SettingsRepository @Inject constructor(
     suspend fun setShowTorrentIpWarning(show: Boolean) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.SHOW_TORRENT_IP_WARNING] = show
+        }
+    }
+
+    suspend fun setAccentColor(accentColor: AccentColor) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.ACCENT_COLOR] = accentColor.name
+            prefs[Keys.DYNAMIC_COLOR] = false
         }
     }
 }

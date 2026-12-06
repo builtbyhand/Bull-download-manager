@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,10 +36,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
@@ -53,6 +56,11 @@ fun RollingText(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val tabularStyle = style.withTabularNumerals()
+    val hasRtl = text.any { ch ->
+        val dir = Character.getDirectionality(ch)
+        dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+            dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+    }
 
     if (reduceMotion) {
         Text(
@@ -64,7 +72,27 @@ fun RollingText(
         return
     }
 
-    Row(modifier = modifier) {
+    if (hasRtl) {
+        AnimatedContent(
+            targetState = text,
+            transitionSpec = {
+                fadeIn(BullMotion.feedbackTween(140)) togetherWith
+                    fadeOut(BullMotion.feedbackTween(140))
+            },
+            label = "rolling_rtl_text",
+            modifier = modifier,
+        ) { value ->
+            Text(
+                text = value,
+                style = tabularStyle,
+                color = color,
+            )
+        }
+        return
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(modifier = modifier) {
         text.forEachIndexed { index, char ->
             AnimatedContent(
                 targetState = char,
@@ -87,6 +115,7 @@ fun RollingText(
                     color = color,
                 )
             }
+        }
         }
     }
 }
@@ -206,16 +235,18 @@ fun AnimatedDownloadProgressBar(
             }
         } else if (animatedProgress > 0f) {
             val fillWidth = (size.width * animatedProgress).coerceAtLeast(size.height)
+            val fillLeft = if (layoutDirection == LayoutDirection.Rtl) size.width - fillWidth else 0f
             val gradient = Brush.horizontalGradient(
                 colors = listOf(
                     accentColor.copy(alpha = 0.85f),
                     accentColor,
                 ),
-                startX = 0f,
-                endX = fillWidth,
+                startX = fillLeft,
+                endX = fillLeft + fillWidth,
             )
             drawRoundRect(
                 brush = gradient,
+                topLeft = Offset(fillLeft, 0f),
                 size = Size(fillWidth, size.height),
                 cornerRadius = corner,
             )
@@ -226,9 +257,14 @@ fun AnimatedDownloadProgressBar(
                 val clampedStart = highlightStart.coerceIn(0f, fillWidth)
                 val clampedEnd = highlightEnd.coerceIn(0f, fillWidth)
                 if (clampedEnd > clampedStart) {
+                    val drawLeft = if (layoutDirection == LayoutDirection.Rtl) {
+                        size.width - clampedEnd
+                    } else {
+                        clampedStart
+                    }
                     drawRoundRect(
                         color = highlightColor,
-                        topLeft = Offset(clampedStart, 0f),
+                        topLeft = Offset(drawLeft, 0f),
                         size = Size(clampedEnd - clampedStart, size.height),
                         cornerRadius = corner,
                     )

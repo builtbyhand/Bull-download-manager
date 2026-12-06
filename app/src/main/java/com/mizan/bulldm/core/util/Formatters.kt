@@ -3,6 +3,7 @@ package com.mizan.bulldm.core.util
 import android.content.Context
 import com.mizan.bulldm.R
 import java.text.DateFormat
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -16,7 +17,8 @@ object Formatters {
     fun formatBytes(bytes: Long): String {
         val safeBytes = max(0L, bytes)
         if (safeBytes < 1024L) {
-            return "$safeBytes B"
+            val num = NumberFormat.getIntegerInstance(Locale.getDefault()).format(safeBytes)
+            return "$num B"
         }
         val units = arrayOf("KB", "MB", "GB", "TB")
         var value = safeBytes / 1024.0

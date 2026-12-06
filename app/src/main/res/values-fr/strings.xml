@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bull DM</string>
+    <string name="splash_developed_by">Développé par Md Mizan</string>
+    <string name="cd_more_options">Plus d\'options</string>
+    <string name="cd_navigate_up">Revenir en haut</string>
+    <string name="cd_paste_url">Coller l\'URL</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_resume">Reprendre</string>
+    <string name="cd_retry">Réessayer</string>
+    <string name="cd_open_file">Ouvrir le fichier</string>
+    <string name="menu_settings">Paramètres</string>
+    <string name="empty_downloads_title">Aucun téléchargement pour le moment</string>
+    <string name="empty_detail_placeholder">Sélectionnez un téléchargement pour voir ses détails</string>
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_about_title">À propos de Bull DM</string>
+    <string name="about_title">À propos de Bull DM</string>
+    <string name="about_app_name">Bull DM</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_made_by">Créé par Mizan</string>
+    <string name="about_libraries_header">Bibliothèques open source</string>
+
+    <string name="eta_seconds">%1$d s</string>
+    <string name="eta_minutes">%1$d min</string>
+    <string name="eta_hours_minutes">%1$d h %2$d min</string>
+    <string name="eta_unknown">—</string>
+    <string name="date_today">Aujourd\'hui, %1$s</string>
+    <string name="date_yesterday">Hier, %1$s</string>
+
+    <string name="fab_add">Ajouter</string>
+    <string name="add_sheet_title">Ajouter un téléchargement</string>
+    <string name="add_url_label">URL de téléchargement</string>
+    <string name="add_url_placeholder">https://example.com/file.zip</string>
+    <string name="add_file_name_label">Nom du fichier</string>
+    <string name="add_probing">Vérification du lien…</string>
+    <string name="add_unknown_size">Taille inconnue</string>
+    <string name="add_can_resume">Reprise possible</string>
+    <string name="add_cant_resume">Reprise impossible</string>
+    <string name="add_try_again">Réessayer</string>
+    <string name="add_duplicate_warning">Vous avez déjà ce téléchargement</string>
+    <string name="add_download_again">Télécharger à nouveau</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_ok">OK</string>
+    <string name="action_download">Télécharger</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_pause_all">Tout mettre en pause</string>
+    <string name="action_retry">Réessayer</string>
+    <string name="action_share">Partager</string>
+
+    <string name="status_queued">En file d\'attente</string>
+    <string name="status_connecting">Connexion…</string>
+    <string name="status_downloading_known">%1$s sur %2$s · %3$s · %4$s restant</string>
+    <string name="status_downloading_unknown">%1$s · %2$s</string>
+    <string name="status_paused_known">En pause · %1$s sur %2$s</string>
+    <string name="status_paused_unknown">En pause · %1$s</string>
+    <string name="status_waiting_network">En attente du réseau</string>
+    <string name="status_waiting_wifi">En attente du Wi-Fi</string>
+    <string name="status_processing">Finalisation…</string>
+    <string name="status_completed">%1$s · %2$s</string>
+    <string name="status_failed_fallback">Échec du téléchargement</string>
+
+    <string name="error_invalid_url">Ce lien de téléchargement n\'est pas valide</string>
+    <string name="error_server_no_response">Le serveur n\'a pas répondu</string>
+    <string name="error_server_file_changed">Le fichier sur le serveur a changé</string>
+    <string name="error_access_denied">Accès refusé — le lien a peut-être expiré</string>
+    <string name="error_not_found">Fichier introuvable sur le serveur</string>
+    <string name="error_link_expired">Ce lien a expiré</string>
+    <string name="error_server_code">Erreur serveur %1$d</string>
+    <string name="error_not_enough_space">Espace de stockage insuffisant</string>
+    <string name="error_no_app_to_open">Aucune application trouvée pour ouvrir ce fichier</string>
+    <string name="error_no_file_manager">Aucun gestionnaire de fichiers trouvé</string>
+    <string name="error_unexpected">Une erreur est survenue. Appuyez sur Réessayer.</string>
+
+    <string name="cd_search">Rechercher des téléchargements</string>
+    <string name="cd_clear_search">Effacer la recherche</string>
+    <string name="cd_close_search">Fermer la recherche</string>
+    <string name="cd_copy_url">Copier le lien</string>
+    <string name="cd_show_in_folder">Afficher dans le dossier</string>
+
+    <string name="menu_pause_all">Tout mettre en pause</string>
+    <string name="menu_resume_all">Tout reprendre</string>
+    <string name="menu_clear_completed">Effacer terminés</string>
+    <string name="menu_sort_by">Trier par</string>
+
+    <string name="search_hint">Rechercher par nom de fichier</string>
+
+    <string name="tab_all">Tous (%1$d)</string>
+    <string name="tab_active">Actifs (%1$d)</string>
+    <string name="tab_completed">Terminés (%1$d)</string>
+    <string name="tab_failed">Échoués (%1$d)</string>
+
+    <string name="category_all">Tous les types</string>
+    <string name="category_video">Vidéo</string>
+    <string name="category_audio">Audio</string>
+    <string name="category_image">Image</string>
+    <string name="category_document">Document</string>
+    <string name="category_archive">Archive</string>
+    <string name="category_apk">APK</string>
+    <string name="category_torrent">Torrent</string>
+    <string name="category_other">Autre</string>
+
+    <string name="sort_newest">Plus récents d\'abord</string>
+    <string name="sort_oldest">Plus anciens d\'abord</string>
+    <string name="sort_name_az">Nom A–Z</string>
+    <string name="sort_largest">Plus volumineux d\'abord</string>
+
+    <string name="empty_active_title">Rien en cours de téléchargement</string>
+    <string name="empty_completed_title">Les téléchargements terminés s\'afficheront ici</string>
+    <string name="empty_failed_title">Aucun téléchargement échoué</string>
+    <string name="empty_search_title">Aucun téléchargement correspondant</string>
+    <string name="empty_add_button">Ajouter un téléchargement</string>
+
+    <string name="action_resume">Reprendre</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_open">Ouvrir</string>
+    <string name="action_show_in_folder">Afficher dans le dossier</string>
+    <string name="action_copy_link">Copier le lien</string>
+    <string name="action_redownload">Retélécharger</string>
+    <string name="action_details">Détails</string>
+
+    <string name="dialog_cancel_title">Annuler le téléchargement ?</string>
+    <string name="dialog_cancel_message">Cela arrêtera le téléchargement et supprimera le fichier partiel.</string>
+    <string name="dialog_delete_title">Supprimer le téléchargement ?</string>
+    <string name="dialog_delete_file_checkbox">Supprimer aussi le fichier</string>
+    <string name="dialog_clear_completed_title">Effacer les terminés ?</string>
+    <string name="dialog_clear_completed_message">Retire les téléchargements terminés de la liste. Les fichiers sur votre appareil ne seront pas supprimés.</string>
+    <string name="dialog_confirm_clear">Effacer</string>
+    <string name="snackbar_link_copied">Lien copié</string>
+
+    <string name="details_title">Détails</string>
+    <string name="details_not_found">Téléchargement introuvable</string>
+    <string name="details_status_queued">En file</string>
+    <string name="details_status_connecting">Connexion</string>
+    <string name="details_status_downloading">Téléchargement</string>
+    <string name="details_status_paused">En pause</string>
+    <string name="details_status_waiting_network">Attente réseau</string>
+    <string name="details_status_waiting_wifi">Attente Wi-Fi</string>
+    <string name="details_status_processing">Finalisation</string>
+    <string name="details_status_completed">Terminé</string>
+    <string name="details_status_failed">Échoué</string>
+    <string name="details_percent">%1$d%%</string>
+    <string name="details_downloaded_of">%1$s sur %2$s</string>
+    <string name="details_downloaded_unknown">%1$s · Taille inconnue</string>
+    <string name="details_speed_label">Vitesse</string>
+    <string name="details_eta_label">Temps restant</string>
+    <string name="details_connections_label">Connexions</string>
+    <string name="details_segments_label">Carte des segments</string>
+    <string name="details_original_url">URL d\'origine</string>
+    <string name="details_final_url">URL finale</string>
+    <string name="details_saved_to">Enregistré dans</string>
+    <string name="details_created_at">Créé</string>
+    <string name="details_completed_at">Terminé</string>
+    <string name="details_checksum">Somme de contrôle</string>
+    <string name="details_checksum_none">Aucune</string>
+    <string name="details_checksum_match">Correspond</string>
+    <string name="details_checksum_mismatch">Non conforme</string>
+    <string name="details_resume_support">Reprise prise en charge</string>
+    <string name="details_resume_unsupported">Ce serveur ne gère pas la reprise</string>
+    <string name="details_error_label">Erreur</string>
+    <string name="details_saved_public">Download/Bull DM/%1$s</string>
+
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_notifications_title">Paramètres de notification</string>
+    <string name="settings_section_appearance">Apparence</string>
+    <string name="settings_theme_title">Thème</string>
+    <string name="settings_theme_system">Système</string>
+    <string name="settings_theme_light">Clair</string>
+    <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_dynamic_color_title">Couleur dynamique</string>
+    <string name="settings_section_about">À propos</string>
+
+    <string name="add_advanced">Avancé</string>
+    <string name="add_connections_label">Connexions : %1$d</string>
+    <string name="add_header_referer">Referer</string>
+    <string name="add_header_cookie">Cookie</string>
+    <string name="add_header_user_agent">User-Agent</string>
+    <string name="add_checksum_type">Type de somme de contrôle</string>
+    <string name="add_checksum_value">Somme de contrôle (hex)</string>
+    <string name="add_checksum_invalid">Saisissez une somme %2$s hex valide de %1$d caractères</string>
+
+    <string name="checksum_mismatch_warning">Somme de contrôle non conforme</string>
+
+    <string name="settings_section_downloads">Téléchargements</string>
+    <string name="settings_simultaneous_title">Téléchargements simultanés</string>
+    <string name="settings_connections_title">Connexions par téléchargement</string>
+    <string name="settings_speed_limit_title">Limite de vitesse</string>
+    <string name="settings_speed_unlimited">Illimitée</string>
+    <string name="settings_wifi_only_title">Wi-Fi uniquement</string>
+    <string name="settings_resume_on_open_title">Reprendre à l\'ouverture de l\'application</string>
+    <string name="settings_save_location_title">Emplacement d\'enregistrement</string>
+    <string name="settings_save_location_default">Download/Bull DM (par défaut)</string>
+    <string name="settings_save_location_choose">Choisir un dossier…</string>
+    <string name="settings_section_links">Liens</string>
+    <string name="settings_detect_copied_links_title">Détecter les liens copiés</string>
+    <string name="settings_section_torrents">Torrents</string>
+    <string name="settings_upload_limit_title">Limite d\'envoi</string>
+    <string name="settings_show_ip_warning_title">Afficher à nouveau l\'avertissement IP</string>
+    <string name="settings_show_ip_warning_done">L\'avertissement IP s\'affichera au prochain torrent</string>
+    <string name="settings_battery_optimization_title">Optimisation de la batterie</string>
+    <string name="settings_battery_optimization_summary">Autoriser les téléchargements en arrière-plan écran éteint</string>
+
+    <string name="torrent_ip_warning_message">Les autres pairs du torrent peuvent voir votre adresse IP. Ne téléchargez que des fichiers autorisés.</string>
+    <string name="torrent_ip_warning_dont_show">Ne plus afficher</string>
+    <string name="add_choose_torrent_file">Choisir un fichier .torrent</string>
+    <string name="torrent_select_all">Tout sélectionner</string>
+    <string name="torrent_select_none">Ne rien sélectionner</string>
+    <string name="torrent_files_selected">%1$d sur %2$d fichiers sélectionnés</string>
+    <string name="torrent_fetching_info">Récupération des infos du torrent…</string>
+    <string name="error_torrent_metadata_timeout">Personne ne partage ce torrent</string>
+    <string name="error_torrent_invalid_file">Impossible de lire le fichier torrent</string>
+    <string name="details_peers_seeds">Pairs / Sources</string>
+    <string name="details_peers_seeds_value">%1$d pairs · %2$d sources</string>
+    <string name="details_torrent_files">Fichiers</string>
+    <string name="add_hls_quality_label">Qualité</string>
+    <string name="add_hls_detected">Flux vidéo HLS</string>
+    <string name="hls_segments_progress">%1$d sur %2$d segments</string>
+    <string name="hls_remux_fallback_note">Enregistré en .ts (remux MP4 indisponible)</string>
+    <string name="error_hls_live_unsupported">Les flux en direct ne sont pas pris en charge</string>
+    <string name="error_hls_drm_unsupported">Cette vidéo utilise une protection non prise en charge</string>
+
+    <string name="add_save_to_label">Enregistrer dans</string>
+    <string name="snackbar_copied_link_prompt">Télécharger le lien copié ?</string>
+    <string name="snackbar_copied_link_action">Ajouter</string>
+    <string name="error_saf_inaccessible">Accès au dossier impossible — choisissez-le à nouveau dans Paramètres</string>
+
+    <string name="snackbar_notifications_off">Les notifications sont désactivées, vous ne verrez pas la progression hors de l\'app</string>
+    <string name="snackbar_storage_permission_required">L\'autorisation de stockage est requise pour enregistrer</string>
+
+    <string name="channel_downloads_active">Téléchargements actifs</string>
+    <string name="channel_downloads_complete">Téléchargements terminés</string>
+    <string name="channel_downloads_error">Téléchargements échoués</string>
+
+    <plurals name="notif_downloading_summary_title">
+        <item quantity="one">Téléchargement de %1$d fichier</item>
+        <item quantity="many">Téléchargement de %1$d fichiers</item>
+        <item quantity="other">Téléchargement de %1$d fichiers</item>
+    </plurals>
+    <string name="notif_downloading_summary_text">%1$s · %2$d%%</string>
+    <string name="notif_downloading_summary_text_unknown">%1$s</string>
+    <string name="notif_item_progress_known">%1$s sur %2$s · %3$s · %4$s</string>
+    <string name="notif_item_progress_unknown">%1$s · %2$s</string>
+    <string name="notif_complete_title">Téléchargement terminé</string>
+    <string name="notif_failed_title">Échec du téléchargement</string>
+    <string name="notif_timeout_paused_message">Mis en pause par la limite d\'arrière-plan d\'Android</string>
+    <string name="notif_timeout_title">Téléchargements en pause — appuyez pour continuer</string>
+    <plurals name="notif_boot_interrupted">
+        <item quantity="one">%1$d téléchargement interrompu — appuyez pour reprendre</item>
+        <item quantity="many">%1$d téléchargements interrompus — appuyez pour reprendre</item>
+        <item quantity="other">%1$d téléchargements interrompus — appuyez pour reprendre</item>
+    </plurals>
+
+    <string name="add_mode_single">Unique</string>
+    <string name="add_mode_multiple">Multiple</string>
+    <string name="add_batch_links_label">Liens (un par ligne)</string>
+    <string name="add_batch_links_placeholder">Collez des liens http, https ou magnet</string>
+    <string name="add_batch_import_file">Importer depuis un fichier texte</string>
+    <string name="add_batch_select_all">Tout sélectionner</string>
+    <string name="add_batch_select_none">Ne rien sélectionner</string>
+    <string name="add_batch_start_now">Démarrer immédiatement</string>
+    <string name="add_batch_status_checking">Vérification…</string>
+    <string name="add_batch_status_ready">Prêt</string>
+    <string name="add_batch_status_unreachable">Inaccessible</string>
+    <string name="add_batch_truncated">Plus de 200 liens collés — seuls les 200 premiers sont utilisés.</string>
+    <string name="add_batch_torrent_hint">Les fichiers .torrent ne sont pas pris en charge en lot — utilisez des liens magnet.</string>
+    <string name="add_batch_file_read_error">Impossible de lire le fichier texte sélectionné</string>
+
+    <plurals name="batch_summary_valid">
+        <item quantity="one">%1$d valide</item>
+        <item quantity="many">%1$d valides</item>
+        <item quantity="other">%1$d valides</item>
+    </plurals>
+    <plurals name="batch_summary_skipped">
+        <item quantity="one">%1$d ignoré</item>
+        <item quantity="many">%1$d ignorés</item>
+        <item quantity="other">%1$d ignorés</item>
+    </plurals>
+    <plurals name="batch_summary_duplicate">
+        <item quantity="one">%1$d déjà dans vos téléchargements</item>
+        <item quantity="many">%1$d déjà dans vos téléchargements</item>
+        <item quantity="other">%1$d déjà dans vos téléchargements</item>
+    </plurals>
+    <plurals name="add_batch_download_count">
+        <item quantity="one">Télécharger %1$d fichier</item>
+        <item quantity="many">Télécharger %1$d fichiers</item>
+        <item quantity="other">Télécharger %1$d fichiers</item>
+    </plurals>
+    <plurals name="add_batch_checking_links">
+        <item quantity="one">Vérification des liens… (%1$d restant)</item>
+        <item quantity="many">Vérification des liens… (%1$d restants)</item>
+        <item quantity="other">Vérification des liens… (%1$d restants)</item>
+    </plurals>
+
+    <string name="settings_accent_color_title">Couleur d\'accent</string>
+    <string name="accent_terracotta">Terre cuite</string>
+    <string name="accent_blue">Bleu</string>
+    <string name="accent_green">Vert</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_slate">Ardoise</string>
+    <string name="settings_language_title">Langue</string>
+</resources>

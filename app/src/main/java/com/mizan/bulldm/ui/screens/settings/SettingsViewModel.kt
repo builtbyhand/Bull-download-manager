@@ -3,6 +3,7 @@ package com.mizan.bulldm.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mizan.bulldm.core.datastore.SettingsRepository
+import com.mizan.bulldm.core.model.AccentColor
 import com.mizan.bulldm.core.model.ThemeMode
 import com.mizan.bulldm.core.storage.StorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -27,6 +29,9 @@ class SettingsViewModel @Inject constructor(
                     null
                 }
             }
+            val locale = Locale.getDefault()
+            val languageName = locale.getDisplayLanguage(locale)
+                .replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString() }
             SettingsUiState(
                 simultaneousDownloads = settings.simultaneousDownloads,
                 connectionsPerDownload = settings.connectionsPerDownload,
@@ -38,6 +43,8 @@ class SettingsViewModel @Inject constructor(
                 torrentUploadLimitBytesPerSec = settings.torrentUploadLimitBytesPerSec,
                 themeMode = settings.themeMode,
                 dynamicColor = settings.dynamicColor,
+                accentColor = settings.accentColor,
+                currentLanguageName = languageName,
             )
         }
         .stateIn(
@@ -88,5 +95,9 @@ class SettingsViewModel @Inject constructor(
 
     fun onDynamicColorChanged(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
+    }
+
+    fun onAccentColorSelected(accentColor: AccentColor) {
+        viewModelScope.launch { settingsRepository.setAccentColor(accentColor) }
     }
 }
