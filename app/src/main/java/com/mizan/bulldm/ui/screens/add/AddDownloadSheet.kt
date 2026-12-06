@@ -73,6 +73,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -184,6 +186,8 @@ fun AddDownloadSheet(
                 onRefererChanged = viewModel::onRefererChanged,
                 onCookieChanged = viewModel::onCookieChanged,
                 onUserAgentChanged = viewModel::onUserAgentChanged,
+                onFtpUsernameChanged = viewModel::onFtpUsernameChanged,
+                onFtpPasswordChanged = viewModel::onFtpPasswordChanged,
                 onChecksumTypeChanged = viewModel::onChecksumTypeChanged,
                 onChecksumValueChanged = viewModel::onChecksumValueChanged,
                 onPickSaveFolder = { folderPickerLauncher.launch(null) },
@@ -249,6 +253,8 @@ fun AddDownloadSheet(
                     onRefererChanged = viewModel::onRefererChanged,
                     onCookieChanged = viewModel::onCookieChanged,
                     onUserAgentChanged = viewModel::onUserAgentChanged,
+                    onFtpUsernameChanged = viewModel::onFtpUsernameChanged,
+                    onFtpPasswordChanged = viewModel::onFtpPasswordChanged,
                     onChecksumTypeChanged = viewModel::onChecksumTypeChanged,
                     onChecksumValueChanged = viewModel::onChecksumValueChanged,
                     onPickSaveFolder = { folderPickerLauncher.launch(null) },
@@ -327,6 +333,8 @@ private fun AddDownloadContent(
     onRefererChanged: (String) -> Unit,
     onCookieChanged: (String) -> Unit,
     onUserAgentChanged: (String) -> Unit,
+    onFtpUsernameChanged: (String) -> Unit,
+    onFtpPasswordChanged: (String) -> Unit,
     onChecksumTypeChanged: (ChecksumType) -> Unit,
     onChecksumValueChanged: (String) -> Unit,
     onPickSaveFolder: () -> Unit,
@@ -471,6 +479,14 @@ private fun AddDownloadContent(
             },
             modifier = Modifier.fillMaxWidth(),
         )
+
+        if (uiState.isUnencryptedFtp) {
+            Text(
+                text = stringResource(R.string.add_ftp_unencrypted_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         OutlinedButton(
             onClick = onChooseTorrentFile,
@@ -804,32 +820,64 @@ private fun AddDownloadContent(
                     onResetSaveFolder = onResetSaveFolder,
                 )
 
-                ConnectionsSliderSection(
-                    connections = uiState.connections,
-                    onConnectionsChanged = onConnectionsChanged,
-                )
+                if (!uiState.isFtp) {
+                    ConnectionsSliderSection(
+                        connections = uiState.connections,
+                        onConnectionsChanged = onConnectionsChanged,
+                    )
 
-                OutlinedTextField(
-                    value = uiState.referer,
-                    onValueChange = onRefererChanged,
-                    label = { Text(stringResource(R.string.add_header_referer)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = uiState.cookie,
-                    onValueChange = onCookieChanged,
-                    label = { Text(stringResource(R.string.add_header_cookie)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = uiState.userAgent,
-                    onValueChange = onUserAgentChanged,
-                    label = { Text(stringResource(R.string.add_header_user_agent)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                    OutlinedTextField(
+                        value = uiState.referer,
+                        onValueChange = onRefererChanged,
+                        label = { Text(stringResource(R.string.add_header_referer)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = uiState.cookie,
+                        onValueChange = onCookieChanged,
+                        label = { Text(stringResource(R.string.add_header_cookie)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = uiState.userAgent,
+                        onValueChange = onUserAgentChanged,
+                        label = { Text(stringResource(R.string.add_header_user_agent)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    var ftpPasswordVisible by remember { mutableStateOf(false) }
+                    OutlinedTextField(
+                        value = uiState.ftpUsername,
+                        onValueChange = onFtpUsernameChanged,
+                        label = { Text(stringResource(R.string.add_ftp_username_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = uiState.ftpPassword,
+                        onValueChange = onFtpPasswordChanged,
+                        label = { Text(stringResource(R.string.add_ftp_password_label)) },
+                        singleLine = true,
+                        visualTransformation = if (ftpPasswordVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            TextButton(onClick = { ftpPasswordVisible = !ftpPasswordVisible }) {
+                                Text(
+                                    text = stringResource(
+                                        if (ftpPasswordVisible) R.string.action_hide else R.string.action_show,
+                                    ),
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 var checksumExpanded by remember { mutableStateOf(false) }
                 ExposedDropdownMenuBox(

@@ -245,5 +245,6 @@ Contributions are welcome:
 - [Kotlin Coroutines & Serialization](https://kotlinlang.org/) — Apache-2.0
 - [OkHttp](https://square.github.io/okhttp/) — Apache-2.0
 - [jsoup](https://jsoup.org/) — MIT
+- [Apache Commons Net](https://commons.apache.org/proper/commons-net/) — Apache-2.0
 - [libtorrent4j](https://github.com/aldenml/libtorrent4j) — MIT
 - [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) & [IBM Plex Sans](https://github.com/IBM/plex) — SIL OFL 1.1

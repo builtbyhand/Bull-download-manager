@@ -347,4 +347,11 @@
     <string name="webpage_error_cannot_reach">Diese Webseite ist nicht erreichbar</string>
     <string name="webpage_error_not_html">Dieser Link ist keine Webseite</string>
     <string name="webpage_error_too_large">Diese Webseite ist zum Scannen zu groß (Limit 5 MiB)</string>
+    <string name="add_ftp_unencrypted_hint">Dieser Link ist nicht verschlüsselt</string>
+    <string name="add_ftp_username_label">Benutzername (optional)</string>
+    <string name="add_ftp_password_label">Passwort (optional)</string>
+    <string name="action_show">Anzeigen</string>
+    <string name="action_hide">Ausblenden</string>
+    <string name="error_ftp_auth">FTP-Anmeldung fehlgeschlagen — Benutzername und Passwort prüfen</string>
+    <string name="error_ftp_untrusted_cert">Das Sicherheitszertifikat des Servers ist nicht vertrauenswürdig</string>
 </resources>

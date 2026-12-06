@@ -20,6 +20,7 @@ import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.di.IoDispatcher
 import com.mizan.bulldm.engine.DownloadScheduler
 import com.mizan.bulldm.engine.ScheduleWindowCalculator
+import com.mizan.bulldm.engine.ftp.FtpUrlParser
 import com.mizan.bulldm.service.DownloadService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -139,6 +140,80 @@ class DownloadController @Inject constructor(
             startedBySchedule = inWindow,
         )
 
+        repository.insert(task)
+        if (initialStatus == DownloadStatus.QUEUED) {
+            startDownloadService()
+            scheduler.kick()
+        }
+        return id
+    }
+
+    suspend fun addFtpDownload(
+        rawUrl: String,
+        desiredFileName: String,
+        category: Category,
+        totalBytes: Long,
+        supportsRanges: Boolean,
+        lastModified: String?,
+        username: String? = null,
+        password: String? = null,
+        checksumType: ChecksumType = ChecksumType.NONE,
+        checksumExpected: String? = null,
+        treeUri: String? = null,
+        startPaused: Boolean = false,
+        startScheduled: Boolean = false,
+    ): String {
+        val parsed = FtpUrlParser.parse(rawUrl, username, password)
+        val storedUrl = parsed?.sanitizedUrl ?: rawUrl.trim()
+        val settings = settingsRepository.getSettings()
+        val inWindow = startScheduled && ScheduleWindowCalculator.isWithinWindow(settings, ZonedDateTime.now())
+        val initialStatus = when {
+            startPaused -> DownloadStatus.PAUSED
+            startScheduled && !inWindow -> DownloadStatus.SCHEDULED
+            else -> DownloadStatus.QUEUED
+        }
+        val effectiveTreeUri = treeUri ?: settings.saveTreeUri
+        val destinationType = if (!effectiveTreeUri.isNullOrBlank()) {
+            DestinationType.SAF_TREE
+        } else {
+            storageManager.defaultDestinationType()
+        }
+        val existingNames = storageManager.listExistingFileNames(destinationType, effectiveTreeUri) +
+            repository.getUnfinishedFileNames()
+        val uniqueName = FileNameResolver.deduplicate(desiredFileName, existingNames)
+        val now = System.currentTimeMillis()
+        val id = UUID.randomUUID().toString()
+
+        val task = DownloadTask(
+            id = id,
+            type = DownloadType.FTP,
+            url = storedUrl,
+            finalUrl = storedUrl,
+            fileName = uniqueName,
+            mimeType = null,
+            category = category,
+            totalBytes = totalBytes,
+            downloadedBytes = 0L,
+            status = initialStatus,
+            errorMessage = null,
+            supportsRanges = supportsRanges,
+            etag = null,
+            lastModified = lastModified,
+            connections = 1,
+            headersJson = "{}",
+            destinationType = destinationType,
+            destinationUri = null,
+            treeUri = effectiveTreeUri,
+            checksumType = checksumType,
+            checksumExpected = checksumExpected?.trim()?.lowercase()?.takeIf { it.isNotEmpty() },
+            checksumResult = ChecksumResult.NOT_CHECKED,
+            queueOrder = repository.nextQueueOrder(),
+            createdAt = now,
+            completedAt = null,
+            startedBySchedule = startScheduled && inWindow,
+            ftpUsername = parsed?.username,
+            ftpPassword = parsed?.password,
+        )
         repository.insert(task)
         if (initialStatus == DownloadStatus.QUEUED) {
             startDownloadService()

@@ -44,6 +44,8 @@ data class DownloadEntity(
     val hlsTotalSegments: Int = 0,
     val hlsDoneSegments: Int = 0,
     val startedBySchedule: Boolean = false,
+    val ftpUsername: String? = null,
+    val ftpPassword: String? = null,
 )
 
 fun DownloadEntity.toDomain(): DownloadTask = DownloadTask(
@@ -78,6 +80,8 @@ fun DownloadEntity.toDomain(): DownloadTask = DownloadTask(
     hlsTotalSegments = hlsTotalSegments,
     hlsDoneSegments = hlsDoneSegments,
     startedBySchedule = startedBySchedule,
+    ftpUsername = ftpUsername,
+    ftpPassword = ftpPassword,
 )
 
 fun DownloadTask.toEntity(): DownloadEntity = DownloadEntity(
@@ -112,4 +116,6 @@ fun DownloadTask.toEntity(): DownloadEntity = DownloadEntity(
     hlsTotalSegments = hlsTotalSegments,
     hlsDoneSegments = hlsDoneSegments,
     startedBySchedule = startedBySchedule,
+    ftpUsername = ftpUsername,
+    ftpPassword = ftpPassword,
 )

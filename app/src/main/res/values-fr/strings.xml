@@ -356,4 +356,11 @@
     <string name="webpage_error_cannot_reach">Impossible d\'atteindre cette page web</string>
     <string name="webpage_error_not_html">Ce lien n\'est pas une page web</string>
     <string name="webpage_error_too_large">Cette page web est trop volumineuse pour être analysée (limite 5 MiB)</string>
+    <string name="add_ftp_unencrypted_hint">Ce lien n\'est pas chiffré</string>
+    <string name="add_ftp_username_label">Nom d\'utilisateur (facultatif)</string>
+    <string name="add_ftp_password_label">Mot de passe (facultatif)</string>
+    <string name="action_show">Afficher</string>
+    <string name="action_hide">Masquer</string>
+    <string name="error_ftp_auth">Échec de la connexion FTP — vérifiez votre nom d\'utilisateur et votre mot de passe</string>
+    <string name="error_ftp_untrusted_cert">Le certificat de sécurité du serveur n\'est pas approuvé</string>
 </resources>

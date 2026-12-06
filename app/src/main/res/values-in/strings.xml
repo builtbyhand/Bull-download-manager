@@ -338,4 +338,11 @@
     <string name="webpage_error_cannot_reach">Tidak dapat menjangkau halaman web ini</string>
     <string name="webpage_error_not_html">Tautan ini bukan halaman web</string>
     <string name="webpage_error_too_large">Halaman web ini terlalu besar untuk dipindai (batas 5 MiB)</string>
+    <string name="add_ftp_unencrypted_hint">Tautan ini tidak terenkripsi</string>
+    <string name="add_ftp_username_label">Nama pengguna (opsional)</string>
+    <string name="add_ftp_password_label">Kata sandi (opsional)</string>
+    <string name="action_show">Tampilkan</string>
+    <string name="action_hide">Sembunyikan</string>
+    <string name="error_ftp_auth">Login FTP gagal — periksa nama pengguna dan kata sandi</string>
+    <string name="error_ftp_untrusted_cert">Sertifikat keamanan server tidak dipercaya</string>
 </resources>

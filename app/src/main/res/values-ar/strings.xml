@@ -383,4 +383,11 @@
     <string name="webpage_error_cannot_reach">تعذر الوصول إلى صفحة الويب هذه</string>
     <string name="webpage_error_not_html">هذا الرابط ليس صفحة ويب</string>
     <string name="webpage_error_too_large">صفحة الويب كبيرة جداً للفحص (الحد 5 MiB)</string>
+    <string name="add_ftp_unencrypted_hint">هذا الرابط غير مشفر</string>
+    <string name="add_ftp_username_label">اسم المستخدم (اختياري)</string>
+    <string name="add_ftp_password_label">كلمة المرور (اختياري)</string>
+    <string name="action_show">إظهار</string>
+    <string name="action_hide">إخفاء</string>
+    <string name="error_ftp_auth">فشل تسجيل دخول FTP — تحقق من اسم المستخدم وكلمة المرور</string>
+    <string name="error_ftp_untrusted_cert">شهادة أمان الخادم غير موثوقة</string>
 </resources>

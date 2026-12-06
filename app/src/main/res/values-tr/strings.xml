@@ -347,4 +347,11 @@
     <string name="webpage_error_cannot_reach">Bu web sayfasına ulaşılamadı</string>
     <string name="webpage_error_not_html">Bu bağlantı bir web sayfası değil</string>
     <string name="webpage_error_too_large">Bu web sayfası taranamayacak kadar büyük (sınır 5 MiB)</string>
+    <string name="add_ftp_unencrypted_hint">Bu bağlantı şifreli değil</string>
+    <string name="add_ftp_username_label">Kullanıcı adı (isteğe bağlı)</string>
+    <string name="add_ftp_password_label">Parola (isteğe bağlı)</string>
+    <string name="action_show">Göster</string>
+    <string name="action_hide">Gizle</string>
+    <string name="error_ftp_auth">FTP oturum açma başarısız — kullanıcı adı ve parolayı kontrol edin</string>
+    <string name="error_ftp_untrusted_cert">Sunucunun güvenlik sertifikasına güvenilmiyor</string>
 </resources>

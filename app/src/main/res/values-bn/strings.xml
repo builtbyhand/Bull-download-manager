@@ -347,4 +347,11 @@
     <string name="webpage_error_cannot_reach">এই ওয়েব পেজে পৌঁছানো যায়নি</string>
     <string name="webpage_error_not_html">এই লিঙ্কটি কোনো ওয়েব পেজ নয়</string>
     <string name="webpage_error_too_large">এই ওয়েব পেজটি স্ক্যান করার জন্য খুব বড় (সীমা 5 MiB)</string>
+    <string name="add_ftp_unencrypted_hint">এই লিঙ্কটি এনক্রিপ্টেড নয়</string>
+    <string name="add_ftp_username_label">ব্যবহারকারীর নাম (ঐচ্ছিক)</string>
+    <string name="add_ftp_password_label">পাসওয়ার্ড (ঐচ্ছিক)</string>
+    <string name="action_show">দেখান</string>
+    <string name="action_hide">লুকান</string>
+    <string name="error_ftp_auth">FTP লগইন ব্যর্থ হয়েছে — আপনার ব্যবহারকারীর নাম ও পাসওয়ার্ড যাচাই করুন</string>
+    <string name="error_ftp_untrusted_cert">সার্ভারের নিরাপত্তা শংসাপত্রটি বিশ্বস্ত নয়</string>
 </resources>

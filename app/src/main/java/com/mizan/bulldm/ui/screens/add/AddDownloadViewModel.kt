@@ -16,6 +16,8 @@ import com.mizan.bulldm.core.storage.CategoryResolver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
 import com.mizan.bulldm.di.IoDispatcher
+import com.mizan.bulldm.engine.ftp.FtpProbe
+import com.mizan.bulldm.engine.ftp.FtpUrlParser
 import com.mizan.bulldm.engine.hls.HlsDownloader
 import com.mizan.bulldm.engine.hls.M3u8Parser
 import com.mizan.bulldm.engine.hls.M3u8Playlist
@@ -55,6 +57,7 @@ sealed interface AddDownloadEvent {
 class AddDownloadViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val urlProbe: UrlProbe,
+    private val ftpProbe: FtpProbe,
     private val webPageLinkExtractor: WebPageLinkExtractor,
     private val hlsDownloader: HlsDownloader,
     private val torrentEngine: TorrentEngine,
@@ -431,6 +434,14 @@ class AddDownloadViewModel @Inject constructor(
         _uiState.update { it.copy(userAgent = userAgent) }
     }
 
+    fun onFtpUsernameChanged(username: String) {
+        _uiState.update { it.copy(ftpUsername = username) }
+    }
+
+    fun onFtpPasswordChanged(password: String) {
+        _uiState.update { it.copy(ftpPassword = password) }
+    }
+
     fun onChecksumTypeChanged(type: ChecksumType) {
         _uiState.update {
             it.copy(
@@ -610,7 +621,22 @@ class AddDownloadViewModel @Inject constructor(
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
             val startScheduled = state.startScheduled && state.scheduleEnabled
-            if (state.isHls) {
+            if (state.isFtp) {
+                downloadController.addFtpDownload(
+                    rawUrl = state.url,
+                    desiredFileName = state.fileName.trim(),
+                    category = state.category,
+                    totalBytes = probe.totalBytes,
+                    supportsRanges = probe.supportsRanges,
+                    lastModified = probe.lastModified,
+                    username = state.ftpUsername,
+                    password = state.ftpPassword,
+                    checksumType = state.checksumType,
+                    checksumExpected = state.checksumValue,
+                    treeUri = state.treeUri,
+                    startScheduled = startScheduled,
+                )
+            } else if (state.isHls) {
                 downloadController.addHlsDownload(
                     url = state.url,
                     finalUrl = probe.finalUrl,
@@ -741,12 +767,24 @@ class AddDownloadViewModel @Inject constructor(
                     probeState = ProbeUiState.Loading,
                 )
             }
-            val duplicate = downloadController.findDuplicateByUrl(rawUrl)
-            val headers = buildHeadersMap(_uiState.value)
-            when (val outcome = urlProbe.probe(rawUrl, headers)) {
+            val stateSnapshot = _uiState.value
+            val isFtp = FtpUrlParser.isFtpUrl(rawUrl)
+            val duplicateLookupUrl = if (isFtp) {
+                FtpUrlParser.parse(rawUrl)?.sanitizedUrl ?: rawUrl
+            } else {
+                rawUrl
+            }
+            val duplicate = downloadController.findDuplicateByUrl(duplicateLookupUrl)
+            val headers = buildHeadersMap(stateSnapshot)
+            val probeOutcome = if (isFtp) {
+                ftpProbe.probe(rawUrl, stateSnapshot.ftpUsername, stateSnapshot.ftpPassword)
+            } else {
+                urlProbe.probe(rawUrl, headers)
+            }
+            when (probeOutcome) {
                 is ProbeOutcome.Success -> {
-                    val result = outcome.result
-                    if (M3u8Parser.isHls(result.finalUrl, result.mimeType)) {
+                    val result = probeOutcome.result
+                    if (!isFtp && M3u8Parser.isHls(result.finalUrl, result.mimeType)) {
                         val playlist = withContext(ioDispatcher) {
                             hlsDownloader.fetchPlaylist(result.finalUrl, headers)
                         }
@@ -834,7 +872,7 @@ class AddDownloadViewModel @Inject constructor(
                 is ProbeOutcome.Failure -> {
                     _uiState.update {
                         it.copy(
-                            probeState = ProbeUiState.Error(outcome.message),
+                            probeState = ProbeUiState.Error(probeOutcome.message),
                             isDuplicate = duplicate != null,
                         )
                     }
@@ -885,6 +923,50 @@ class AddDownloadViewModel @Inject constructor(
                             startPaused = startPaused,
                             startScheduled = startScheduled,
                         )
+                    }
+                } else if (item.isFtp && item.status == BatchLinkStatus.READY) {
+                    val name = item.fileName.ifBlank { "download" }
+                    downloadController.addFtpDownload(
+                        rawUrl = item.url,
+                        desiredFileName = name,
+                        category = CategoryResolver.resolve(name, null),
+                        totalBytes = item.totalBytes,
+                        supportsRanges = item.supportsRanges,
+                        lastModified = item.lastModified,
+                        treeUri = state.treeUri,
+                        startPaused = startPaused,
+                        startScheduled = startScheduled,
+                    )
+                } else if (item.isFtp) {
+                    when (val outcome = withContext(ioDispatcher) { ftpProbe.probe(item.url) }) {
+                        is ProbeOutcome.Success -> {
+                            val res = outcome.result
+                            downloadController.addFtpDownload(
+                                rawUrl = item.url,
+                                desiredFileName = res.suggestedFileName,
+                                category = res.category,
+                                totalBytes = res.totalBytes,
+                                supportsRanges = res.supportsRanges,
+                                lastModified = res.lastModified,
+                                treeUri = state.treeUri,
+                                startPaused = startPaused,
+                                startScheduled = startScheduled,
+                            )
+                        }
+                        is ProbeOutcome.Failure -> {
+                            val name = item.fileName.ifBlank { "download" }
+                            downloadController.addFtpDownload(
+                                rawUrl = item.url,
+                                desiredFileName = name,
+                                category = CategoryResolver.resolve(name, null),
+                                totalBytes = -1L,
+                                supportsRanges = false,
+                                lastModified = null,
+                                treeUri = state.treeUri,
+                                startPaused = startPaused,
+                                startScheduled = startScheduled,
+                            )
+                        }
                     }
                 } else if (item.status == BatchLinkStatus.READY) {
                     val effectiveFinalUrl = item.finalUrl ?: item.url
@@ -1006,10 +1088,11 @@ class AddDownloadViewModel @Inject constructor(
                 if (line.isEmpty() || line.startsWith("#")) continue
 
                 val isHttp = line.toHttpUrlOrNull() != null
+                val isFtp = FtpUrlParser.isFtpUrl(line) && FtpUrlParser.parse(line) != null
                 val isMagnet = line.startsWith("magnet:", ignoreCase = true) &&
                     torrentEngine.parseMagnetBasic(line) != null
 
-                if (!isHttp && !isMagnet) {
+                if (!isHttp && !isFtp && !isMagnet) {
                     skipped++
                     continue
                 }
@@ -1026,7 +1109,9 @@ class AddDownloadViewModel @Inject constructor(
             var duplicateCount = 0
             val parsedItems = withContext(ioDispatcher) {
                 validUrls.map { url ->
-                    val isDup = downloadController.findDuplicateByUrl(url) != null
+                    val isFtp = FtpUrlParser.isFtpUrl(url)
+                    val lookupUrl = if (isFtp) FtpUrlParser.parse(url)?.sanitizedUrl ?: url else url
+                    val isDup = downloadController.findDuplicateByUrl(lookupUrl) != null
                     if (isDup) duplicateCount++
                     val isMagnet = url.startsWith("magnet:", ignoreCase = true)
                     if (isMagnet) {
@@ -1040,12 +1125,15 @@ class AddDownloadViewModel @Inject constructor(
                             isChecked = !isDup,
                         )
                     } else {
-                        val fallbackName = Uri.parse(url).lastPathSegment
-                            ?.takeIf { it.isNotBlank() }
-                            ?: url
+                        val fallbackName = if (isFtp) {
+                            FtpUrlParser.parse(url)?.fileName ?: url
+                        } else {
+                            Uri.parse(url).lastPathSegment?.takeIf { it.isNotBlank() } ?: url
+                        }
                         BatchLinkItem(
                             url = url,
                             isMagnet = false,
+                            isFtp = isFtp,
                             fileName = fallbackName,
                             status = BatchLinkStatus.CHECKING,
                             isDuplicate = isDup,
@@ -1094,7 +1182,12 @@ class AddDownloadViewModel @Inject constructor(
                                         }
                                     }
                                 } else {
-                                    when (val outcome = urlProbe.probe(item.url, emptyMap())) {
+                                    val outcome = if (item.isFtp) {
+                                        ftpProbe.probe(item.url)
+                                    } else {
+                                        urlProbe.probe(item.url, emptyMap())
+                                    }
+                                    when (outcome) {
                                     is ProbeOutcome.Success -> {
                                         val res = outcome.result
                                         updateBatchItem(item.url) { current ->

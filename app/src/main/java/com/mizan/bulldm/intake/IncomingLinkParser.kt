@@ -1,10 +1,11 @@
 package com.mizan.bulldm.intake
 
 import android.content.Intent
+import com.mizan.bulldm.engine.ftp.FtpUrlParser
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object IncomingLinkParser {
-    private val urlRegex = Regex("(https?://|magnet:\\?)[^\\s<>\"']+", RegexOption.IGNORE_CASE)
+    private val urlRegex = Regex("((?:https?|ftps?)://|magnet:\\?)[^\\s<>\"']+", RegexOption.IGNORE_CASE)
 
     fun extractFromIntent(intent: Intent?): String? {
         if (intent == null) return null
@@ -19,6 +20,9 @@ object IncomingLinkParser {
             Intent.ACTION_VIEW -> {
                 val dataString = intent.dataString ?: return null
                 if (dataString.startsWith("magnet:", ignoreCase = true)) {
+                    return dataString
+                }
+                if (FtpUrlParser.isFtpUrl(dataString) && FtpUrlParser.parse(dataString) != null) {
                     return dataString
                 }
                 val scheme = intent.data?.scheme?.lowercase()
@@ -43,6 +47,9 @@ object IncomingLinkParser {
         val match = urlRegex.find(text) ?: return null
         val candidate = match.value.trimEnd('.', ',', ';', ':', ')', ']', '!')
         if (candidate.startsWith("magnet:", ignoreCase = true)) {
+            return candidate
+        }
+        if (FtpUrlParser.isFtpUrl(candidate) && FtpUrlParser.parse(candidate) != null) {
             return candidate
         }
         val parsed = candidate.toHttpUrlOrNull() ?: return null

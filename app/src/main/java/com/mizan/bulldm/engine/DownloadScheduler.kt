@@ -11,6 +11,7 @@ import com.mizan.bulldm.core.network.ConnectivityObserver
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadRepository
 import com.mizan.bulldm.di.IoDispatcher
+import com.mizan.bulldm.engine.ftp.FtpDownloader
 import com.mizan.bulldm.engine.http.DownloadOutcome
 import com.mizan.bulldm.engine.http.HttpDownloader
 import com.mizan.bulldm.engine.hls.HlsDownloader
@@ -64,6 +65,7 @@ class DownloadScheduler @Inject constructor(
     private val repository: DownloadRepository,
     private val settingsRepository: SettingsRepository,
     private val httpDownloader: HttpDownloader,
+    private val ftpDownloader: FtpDownloader,
     private val hlsDownloader: HlsDownloader,
     private val torrentEngine: TorrentEngine,
     private val torrentSessionHolder: TorrentSessionHolder,
@@ -381,6 +383,28 @@ class DownloadScheduler @Inject constructor(
                                     0f
                                 }
                                 current.segmentFractions = listOf(frac)
+                            }
+                        },
+                        onTransferringChanged = { transferring ->
+                            val current = activeDownloads[downloadId]
+                            if (current != null) {
+                                current.isTransferring.set(transferring)
+                                updateTransferringFlag()
+                            }
+                        },
+                    )
+                }
+                DownloadType.FTP -> {
+                    ftpDownloader.download(
+                        initialTask = task,
+                        wifiOnly = { wifiOnlySetting },
+                        speedMeter = state.speedMeter,
+                        onProgress = { downloaded, total, fractions ->
+                            val current = activeDownloads[downloadId]
+                            if (current != null) {
+                                current.downloadedBytes.set(downloaded)
+                                current.totalBytes.set(total)
+                                current.segmentFractions = fractions
                             }
                         },
                         onTransferringChanged = { transferring ->

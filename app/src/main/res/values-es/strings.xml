@@ -356,4 +356,11 @@
     <string name="webpage_error_cannot_reach">No se pudo acceder a esta página web</string>
     <string name="webpage_error_not_html">Este enlace no es una página web</string>
     <string name="webpage_error_too_large">Esta página web es demasiado grande para escanear (límite 5 MiB)</string>
+    <string name="add_ftp_unencrypted_hint">Este enlace no está cifrado</string>
+    <string name="add_ftp_username_label">Usuario (opcional)</string>
+    <string name="add_ftp_password_label">Contraseña (opcional)</string>
+    <string name="action_show">Mostrar</string>
+    <string name="action_hide">Ocultar</string>
+    <string name="error_ftp_auth">Error al iniciar sesión FTP — revisa tu usuario y contraseña</string>
+    <string name="error_ftp_untrusted_cert">El certificado de seguridad del servidor no es de confianza</string>
 </resources>

@@ -347,4 +347,11 @@
     <string name="webpage_error_cannot_reach">इस वेब पेज तक नहीं पहुँच सके</string>
     <string name="webpage_error_not_html">यह लिंक कोई वेब पेज नहीं है</string>
     <string name="webpage_error_too_large">यह वेब पेज स्कैन करने के लिए बहुत बड़ा है (सीमा 5 MiB)</string>
+    <string name="add_ftp_unencrypted_hint">यह लिंक एन्क्रिप्टेड नहीं है</string>
+    <string name="add_ftp_username_label">उपयोगकर्ता नाम (वैकल्पिक)</string>
+    <string name="add_ftp_password_label">पासवर्ड (वैकल्पिक)</string>
+    <string name="action_show">दिखाएँ</string>
+    <string name="action_hide">छिपाएँ</string>
+    <string name="error_ftp_auth">FTP लॉगिन विफल रहा — अपना उपयोगकर्ता नाम और पासवर्ड जाँचें</string>
+    <string name="error_ftp_untrusted_cert">सर्वर का सुरक्षा प्रमाणपत्र विश्वसनीय नहीं है</string>
 </resources>

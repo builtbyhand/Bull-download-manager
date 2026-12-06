@@ -338,4 +338,11 @@
     <string name="webpage_error_cannot_reach">この Web ページに到達できませんでした</string>
     <string name="webpage_error_not_html">このリンクは Web ページではありません</string>
     <string name="webpage_error_too_large">この Web ページは大きすぎてスキャンできません（上限 5 MiB）</string>
+    <string name="add_ftp_unencrypted_hint">このリンクは暗号化されていません</string>
+    <string name="add_ftp_username_label">ユーザー名（任意）</string>
+    <string name="add_ftp_password_label">パスワード（任意）</string>
+    <string name="action_show">表示</string>
+    <string name="action_hide">非表示</string>
+    <string name="error_ftp_auth">FTP ログインに失敗しました — ユーザー名とパスワードを確認してください</string>
+    <string name="error_ftp_untrusted_cert">サーバーのセキュリティ証明書が信頼されていません</string>
 </resources>

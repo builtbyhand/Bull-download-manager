@@ -4,6 +4,7 @@ import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.network.ProbeResult
 import com.mizan.bulldm.core.util.Hashing
+import com.mizan.bulldm.engine.ftp.FtpUrlParser
 import com.mizan.bulldm.engine.hls.HlsVariant
 import com.mizan.bulldm.engine.torrent.TorrentFileEntry
 
@@ -27,6 +28,7 @@ enum class BatchLinkStatus {
 data class BatchLinkItem(
     val url: String,
     val isMagnet: Boolean = false,
+    val isFtp: Boolean = false,
     val fileName: String = "",
     val host: String = "",
     val category: Category = Category.OTHER,
@@ -64,6 +66,8 @@ data class AddDownloadUiState(
     val referer: String = "",
     val cookie: String = "",
     val userAgent: String = "",
+    val ftpUsername: String = "",
+    val ftpPassword: String = "",
     val checksumType: ChecksumType = ChecksumType.NONE,
     val checksumValue: String = "",
     val treeUri: String? = null,
@@ -97,6 +101,12 @@ data class AddDownloadUiState(
     val scheduleEnabled: Boolean = false,
     val startScheduled: Boolean = false,
 ) {
+    val isFtp: Boolean
+        get() = FtpUrlParser.isFtpUrl(url)
+
+    val isUnencryptedFtp: Boolean
+        get() = FtpUrlParser.isUnencryptedFtpUrl(url)
+
     val isChecksumValid: Boolean
         get() = Hashing.isValidHex(checksumValue, checksumType)
 

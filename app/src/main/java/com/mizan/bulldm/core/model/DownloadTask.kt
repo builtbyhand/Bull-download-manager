@@ -32,4 +32,6 @@ data class DownloadTask(
     val hlsTotalSegments: Int = 0,
     val hlsDoneSegments: Int = 0,
     val startedBySchedule: Boolean = false,
+    val ftpUsername: String? = null,
+    val ftpPassword: String? = null,
 )

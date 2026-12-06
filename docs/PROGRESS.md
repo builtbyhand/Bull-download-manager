@@ -1125,3 +1125,69 @@ Implemented web page link extraction in the Add screen using `org.jsoup:jsoup` (
 
 ### Lint warnings left and why
 - Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.
+
+### Phase 5 fixes
+- Updated `AddDownloadViewModel.submitBatchItems` so `READY` items also check `M3u8Parser.isHls(finalUrl, mimeType)` and enqueue HLS streams via `addHlsDownload` (`.mp4` output) in both Batch and Web Page modes.
+- Handled `.torrent` HTTP/HTTPS links in Batch and Web Page modes by fetching/parsing with `torrentEngine.parseTorrentUri`, saving the private `.torrent` copy, and adding with all files selected (leaving `.torrent` links unchecked by default in Web Page mode and marking parse failures as unreachable).
+- Unchecked items that become hidden when the Web Page filter or category filter changes, and scoped `webPageCheckedCount`, `webPageCheckingCheckedCount`, and submit to visible checked items only.
+
+## Update 1.1 — Phase 6 — FTP and FTPS
+
+### Summary
+Implemented `ftp://` and `ftps://` download support using Apache Commons Net (`commons-net:commons-net` `3.11.1`, Apache-2.0). Added `DownloadType.FTP`, nullable `ftpUsername` and `ftpPassword` columns on `DownloadEntity`/`DownloadTask` with Room `MIGRATION_5_6` (`BullDatabase` version 6 and exported schema `6.json`), and `FtpUrlParser` to move URL-embedded credentials into those columns while stripping them from stored/displayed URLs. Built `FtpConnector` (30 s connect/socket/data timeouts, 15 s control keep-alive, binary/passive mode, implicit TLS on 990 with explicit `AUTH TLS` fallback on 21, `PBSZ 0`, `PROT P`, and strict system-trust-store certificate validation), `FtpProbe` (`SIZE`, `MDTM`, `REST 0` resume check), and `FtpDownloader` (1 connection per file, `REST` resume, `DestinationWriter`, `SpeedLimiter`/`SpeedMeter`, cancel-watcher socket closing, fast-fail on 530/550/untrusted certificate, and Phase 0 network-loss handling). Wired `DownloadScheduler`, `DownloadController`, `AndroidManifest.xml` (`VIEW` for `ftp`/`ftps`), `IncomingLinkParser`, `AddDownloadSheet` (inline `"This link is not encrypted"` hint, hidden connections slider, optional Username/Password with show/hide in Advanced, and batch mode support), `README.md`, `AboutScreen.kt`, and all 13 language files.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Kept the FTP/FTPS UI inside the existing `AddDownloadSheet` Advanced section without visual clutter.
+- `.agents/skills/antislop-code/SKILL.md`: Shared `FtpConnector` and `FtpUrlParser` across `FtpProbe`, `FtpDownloader`, `DownloadController`, and `IncomingLinkParser`.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used exact spec strings (`"This link is not encrypted"`, `"The server's security certificate isn't trusted"`) across all 13 locales.
+- `.agents/skills/antislop-human/SKILL.md`: Preserved 48 dp minimum touch targets on the password show/hide toggle and Advanced fields.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Verified FTP fields and inline hint wrap cleanly across compact and expanded widths.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Reused `AnimatedVisibility` for the Advanced FTP credentials section.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved Bull DM's plain language and consistent error surfaces.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Reused `Dimens` spacing tokens and Material 3 form field styling.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented Phase 6 FTP/FTPS only without starting Phase 7.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained light/dark contrast on the unencrypted FTP hint and password toggle.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Attached `awaitCancellation()` socket closing to both `FtpProbe` and `FtpDownloader` so blocked reads stop immediately on pause/cancel.
+- `.agents/skills/unslop/SKILL.md`: Hid the connections slider cleanly for FTP links instead of disabling it with clutter.
+
+### Files added
+- `app/schemas/com.mizan.bulldm.core.database.BullDatabase/6.json`
+- `app/src/main/java/com/mizan/bulldm/engine/ftp/FtpConnector.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/ftp/FtpDownloader.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/ftp/FtpProbe.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/ftp/FtpUrlParser.kt`
+
+### Files changed
+- `README.md`
+- `app/build.gradle.kts`
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/java/com/mizan/bulldm/core/database/BullDatabase.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/DownloadEntity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/database/Migrations.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/DownloadTask.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/Enums.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/engine/DownloadScheduler.kt`
+- `app/src/main/java/com/mizan/bulldm/intake/IncomingLinkParser.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/about/AboutScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`
+- `gradle/libs.versions.toml`
+
+### Library versions
+- `commons-net:commons-net`: `3.11.1` (Apache-2.0)
+
+### Deviations from the spec
+- None.
+
+### Lint warnings left and why
+- Same baseline warnings as earlier phases (`OldTargetApi`, `AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`, `UnusedAttribute`, `InsecureBaseConfiguration`, `ObsoleteSdkInt`, `MonochromeLauncherIcon`, `UseKtx`, `PluralsCandidate`, `ModifierParameter`, `EmptySuperCall`); zero lint errors, zero missing translations, and zero missing plural quantities.

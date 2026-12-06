@@ -62,6 +62,7 @@ private val AppLibraries = listOf(
     LibraryLicense("AndroidX Lifecycle", "Apache-2.0"),
     LibraryLicense("AndroidX Navigation Compose", "Apache-2.0"),
     LibraryLicense("AndroidX Room", "Apache-2.0"),
+    LibraryLicense("Apache Commons Net", "Apache-2.0"),
     LibraryLicense("Dagger Hilt", "Apache-2.0"),
     LibraryLicense("IBM Plex Sans", "SIL OFL 1.1", "licenses/OFL-IBMPlexSans.txt"),
     LibraryLicense("Kotlin Coroutines", "Apache-2.0"),

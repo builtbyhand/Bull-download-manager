@@ -365,4 +365,11 @@
     <string name="webpage_error_cannot_reach">Не удалось открыть эту веб-страницу</string>
     <string name="webpage_error_not_html">Эта ссылка не является веб-страницей</string>
     <string name="webpage_error_too_large">Веб-страница слишком велика для сканирования (лимит 5 MiB)</string>
+    <string name="add_ftp_unencrypted_hint">Эта ссылка не зашифрована</string>
+    <string name="add_ftp_username_label">Имя пользователя (необязательно)</string>
+    <string name="add_ftp_password_label">Пароль (необязательно)</string>
+    <string name="action_show">Показать</string>
+    <string name="action_hide">Скрыть</string>
+    <string name="error_ftp_auth">Ошибка входа по FTP — проверьте имя пользователя и пароль</string>
+    <string name="error_ftp_untrusted_cert">Сертификат безопасности сервера не является доверенным</string>
 </resources>
