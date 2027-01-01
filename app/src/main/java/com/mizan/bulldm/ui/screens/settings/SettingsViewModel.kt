@@ -11,6 +11,7 @@ import com.mizan.bulldm.core.model.AccentColor
 import com.mizan.bulldm.core.model.AnimationMode
 import com.mizan.bulldm.core.model.ThemeMode
 import com.mizan.bulldm.core.storage.StorageManager
+import com.mizan.bulldm.service.ScheduleAlarmManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
@@ -38,6 +39,7 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val storageManager: StorageManager,
     private val hostLimitDao: HostLimitDao,
+    private val scheduleAlarmManager: ScheduleAlarmManager,
 ) : ViewModel() {
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -159,6 +161,7 @@ class SettingsViewModel @Inject constructor(
     fun onResetAllSettings() {
         viewModelScope.launch {
             lastResetSnapshot = settingsRepository.resetAllSettings()
+            scheduleAlarmManager.rearmAlarms()
             _events.send(SettingsEvent.ShowResetUndo)
         }
     }
@@ -168,6 +171,7 @@ class SettingsViewModel @Inject constructor(
         lastResetSnapshot = null
         viewModelScope.launch {
             settingsRepository.restoreSettings(snapshot)
+            scheduleAlarmManager.rearmAlarms()
         }
     }
 }
