@@ -1,6 +1,14 @@
 package com.mizan.bulldm.core.model
 
+import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
+
+@Serializable
+data class PendingDeletion(
+    val id: String,
+    val deleteFile: Boolean,
+    val isCancel: Boolean,
+)
 
 data class AppSettings(
     val simultaneousDownloads: Int = 3,
@@ -29,4 +37,5 @@ data class AppSettings(
     val scheduleSpeedLimitBytesPerSec: Long = 0L,
     val scheduleWifiOnly: Boolean = false,
     val scheduleWindowActive: Boolean = false,
+    val recentSearches: List<String> = emptyList(),
 )

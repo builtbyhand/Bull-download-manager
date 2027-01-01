@@ -47,4 +47,9 @@ data class DownloadsUiState(
     val isSearchActive: Boolean = false,
     val sortOrder: SortOrder = SortOrder.NEWEST_FIRST,
     val showAddSheet: Boolean = false,
-)
+    val selectedIds: Set<String> = emptySet(),
+    val recentSearches: List<String> = emptyList(),
+) {
+    val isSelectionMode: Boolean
+        get() = selectedIds.isNotEmpty()
+}

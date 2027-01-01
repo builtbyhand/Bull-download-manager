@@ -80,7 +80,6 @@
     <string name="menu_pause_all">すべて一時停止</string>
     <string name="menu_resume_all">すべて再開</string>
     <string name="menu_clear_completed">完了済みをクリア</string>
-    <string name="menu_sort_by">並び替え</string>
 
     <string name="search_hint">ファイル名で検索</string>
 
@@ -361,5 +360,45 @@
     <string name="settings_haptics_title">触覚フィードバック</string>
     <plurals name="summary_active_downloads">
         <item quantity="other">%1$d 件ダウンロード中</item>
+    </plurals>
+
+    <string name="action_share_links">リンクを共有</string>
+    <string name="action_undo">元に戻す</string>
+    <string name="action_select_all">すべて選択</string>
+    <string name="action_clear">クリア</string>
+    <string name="action_change_folder">フォルダを変更</string>
+    <string name="action_check_connection">接続を確認</string>
+    <string name="cd_close_selection">選択を終了</string>
+    <string name="undo_deleted_item">%1$s を削除しました</string>
+    <string name="undo_cancelled_item">%1$s をキャンセルしました</string>
+    <string name="undo_cancelled_generic">ダウンロードをキャンセルしました</string>
+    <string name="search_recent_title">最近の検索</string>
+    <string name="sort_filter_title">並び替えとフィルター</string>
+    <string name="sort_by_label">並び替え</string>
+    <string name="filter_category_label">カテゴリー</string>
+    <string name="empty_search_tip">別のキーワードを試すかフィルターをクリアしてください</string>
+    <string name="empty_clear_filters">フィルターをクリア</string>
+    <string name="empty_downloads_tip">ダウンロードリンクを貼り付けて開始</string>
+    <string name="empty_paste_link">リンクを貼り付け</string>
+    <string name="empty_active_tip">進行中および一時停止中のダウンロードがここに表示されます</string>
+    <string name="empty_scheduled_tip">自動ダウンロードの時間帯を設定します</string>
+    <string name="empty_schedule_settings">スケジュール設定</string>
+    <string name="empty_completed_tip">完了したファイルはここに表示されます</string>
+    <string name="empty_failed_tip">失敗したダウンロードがここに表示されます</string>
+    <string name="empty_view_all">すべて表示</string>
+    <string name="error_reason_no_space">空き容量が不足しています</string>
+    <string name="error_reason_folder_access">選択したフォルダに書き込めません</string>
+    <string name="error_reason_timeout">接続がタイムアウトしました</string>
+    <string name="error_reason_connection">サーバーに接続できませんでした</string>
+    <string name="error_reason_not_found">サーバー上にファイルが見つかりません</string>
+    <string name="error_reason_expired_link">アクセスが拒否されたかリンクの期限が切れています</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="other">%1$d件のダウンロードを削除しました</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="other">完了した%1$d件のダウンロードをクリアしました</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="other">%1$d件選択中</item>
     </plurals>
 </resources>

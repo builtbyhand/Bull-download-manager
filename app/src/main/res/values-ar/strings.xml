@@ -80,7 +80,6 @@
     <string name="menu_pause_all">إيقاف الكل</string>
     <string name="menu_resume_all">استئناف الكل</string>
     <string name="menu_clear_completed">مسح المكتملة</string>
-    <string name="menu_sort_by">ترتيب حسب</string>
 
     <string name="search_hint">البحث باسم الملف</string>
 
@@ -411,5 +410,60 @@
         <item quantity="few">%1$d قيد التنزيل</item>
         <item quantity="many">%1$d قيد التنزيل</item>
         <item quantity="other">%1$d قيد التنزيل</item>
+    </plurals>
+
+    <string name="action_share_links">مشاركة الروابط</string>
+    <string name="action_undo">تراجع</string>
+    <string name="action_select_all">تحديد الكل</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_change_folder">تغيير المجلد</string>
+    <string name="action_check_connection">فحص الاتصال</string>
+    <string name="cd_close_selection">إنهاء التحديد</string>
+    <string name="undo_deleted_item">تم حذف %1$s</string>
+    <string name="undo_cancelled_item">تم إلغاء %1$s</string>
+    <string name="undo_cancelled_generic">تم إلغاء التنزيل</string>
+    <string name="search_recent_title">الأخيرة</string>
+    <string name="sort_filter_title">الفرز والتصفية</string>
+    <string name="sort_by_label">الفرز حسب</string>
+    <string name="filter_category_label">الفئة</string>
+    <string name="empty_search_tip">جرّب كلمة أخرى أو امسح عوامل التصفية</string>
+    <string name="empty_clear_filters">مسح عوامل التصفية</string>
+    <string name="empty_downloads_tip">الصق رابط تنزيل للبدء</string>
+    <string name="empty_paste_link">لصق رابط</string>
+    <string name="empty_active_tip">تظهر التنزيلات النشطة والمتوقفة مؤقتًا هنا</string>
+    <string name="empty_scheduled_tip">حدد وقتًا للتنزيل التلقائي</string>
+    <string name="empty_schedule_settings">إعدادات الجدول</string>
+    <string name="empty_completed_tip">ستظهر الملفات المكتملة هنا</string>
+    <string name="empty_failed_tip">تظهر التنزيلات الفاشلة هنا</string>
+    <string name="empty_view_all">عرض الكل</string>
+    <string name="error_reason_no_space">لا توجد مساحة تخزين كافية</string>
+    <string name="error_reason_folder_access">تعذرت الكتابة في المجلد المحدد</string>
+    <string name="error_reason_timeout">انتهت مهلة الاتصال</string>
+    <string name="error_reason_connection">تعذر الوصول إلى الخادم</string>
+    <string name="error_reason_not_found">الملف غير موجود على الخادم</string>
+    <string name="error_reason_expired_link">تم رفض الوصول أو انتهت صلاحية الرابط</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="zero">تم حذف %1$d تنزيل</item>
+        <item quantity="one">تم حذف تنزيل واحد (%1$d)</item>
+        <item quantity="two">تم حذف تنزيلين (%1$d)</item>
+        <item quantity="few">تم حذف %1$d تنزيلات</item>
+        <item quantity="many">تم حذف %1$d تنزيلًا</item>
+        <item quantity="other">تم حذف %1$d تنزيل</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="zero">تم مسح %1$d تنزيل مكتمل</item>
+        <item quantity="one">تم مسح تنزيل مكتمل (%1$d)</item>
+        <item quantity="two">تم مسح تنزيلين مكتملين (%1$d)</item>
+        <item quantity="few">تم مسح %1$d تنزيلات مكتملة</item>
+        <item quantity="many">تم مسح %1$d تنزيلًا مكتملًا</item>
+        <item quantity="other">تم مسح %1$d تنزيل مكتمل</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="zero">تم تحديد %1$d</item>
+        <item quantity="one">تم تحديد %1$d</item>
+        <item quantity="two">تم تحديد %1$d</item>
+        <item quantity="few">تم تحديد %1$d</item>
+        <item quantity="many">تم تحديد %1$d</item>
+        <item quantity="other">تم تحديد %1$d</item>
     </plurals>
 </resources>

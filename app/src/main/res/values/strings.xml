@@ -80,7 +80,6 @@
     <string name="menu_pause_all">Pause all</string>
     <string name="menu_resume_all">Resume all</string>
     <string name="menu_clear_completed">Clear completed</string>
-    <string name="menu_sort_by">Sort by</string>
 
     <string name="search_hint">Search by file name</string>
 
@@ -376,5 +375,48 @@
     <plurals name="summary_active_downloads">
         <item quantity="one">%1$d downloading</item>
         <item quantity="other">%1$d downloading</item>
+    </plurals>
+    <string name="action_share_links">Share links</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_select_all">Select all</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_change_folder">Change folder</string>
+    <string name="action_check_connection">Check connection</string>
+    <string name="cd_close_selection">Exit selection</string>
+    <string name="undo_deleted_item">Deleted %1$s</string>
+    <string name="undo_cancelled_item">Cancelled %1$s</string>
+    <string name="undo_cancelled_generic">Download cancelled</string>
+    <string name="search_recent_title">Recent</string>
+    <string name="sort_filter_title">Sort &amp; filter</string>
+    <string name="sort_by_label">Sort by</string>
+    <string name="filter_category_label">Category</string>
+    <string name="empty_search_tip">Try a different keyword or clear your filters</string>
+    <string name="empty_clear_filters">Clear filters</string>
+    <string name="empty_downloads_tip">Paste a download link to get started</string>
+    <string name="empty_paste_link">Paste a link</string>
+    <string name="empty_active_tip">Active and paused downloads appear here</string>
+    <string name="empty_scheduled_tip">Set a quiet window to download automatically</string>
+    <string name="empty_schedule_settings">Schedule settings</string>
+    <string name="empty_completed_tip">Finished files will show up here</string>
+    <string name="empty_failed_tip">Downloads that could not finish appear here</string>
+    <string name="empty_view_all">View all</string>
+    <string name="error_reason_no_space">Not enough free storage space</string>
+    <string name="error_reason_folder_access">Cannot write to the selected folder</string>
+    <string name="error_reason_timeout">Connection timed out</string>
+    <string name="error_reason_connection">Could not reach the server</string>
+    <string name="error_reason_not_found">File was not found on the server</string>
+    <string name="error_reason_expired_link">Access denied or link expired</string>
+
+    <plurals name="undo_deleted_count">
+        <item quantity="one">%1$d download deleted</item>
+        <item quantity="other">%1$d downloads deleted</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="one">Cleared %1$d completed download</item>
+        <item quantity="other">Cleared %1$d completed downloads</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
     </plurals>
 </resources>

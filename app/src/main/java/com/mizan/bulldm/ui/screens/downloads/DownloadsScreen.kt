@@ -2,10 +2,13 @@ package com.mizan.bulldm.ui.screens.downloads
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -24,13 +27,14 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,7 +43,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -51,24 +54,30 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -83,6 +92,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -99,6 +109,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -110,6 +122,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -123,7 +136,6 @@ import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.model.SortOrder
 import com.mizan.bulldm.core.util.Formatters
-import com.mizan.bulldm.ui.components.BullAlertDialog
 import com.mizan.bulldm.ui.components.CancelDownloadDialog
 import com.mizan.bulldm.ui.components.ClearCompletedDialog
 import com.mizan.bulldm.ui.components.DeleteDownloadDialog
@@ -161,6 +173,7 @@ fun DownloadsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val noAppError = stringResource(R.string.error_no_app_to_open)
+    val undoActionLabel = stringResource(R.string.action_undo)
     val copiedLinkPrompt = stringResource(R.string.snackbar_copied_link_prompt)
     val copiedLinkAction = stringResource(R.string.snackbar_copied_link_action)
     var pendingAddUrl by rememberSaveable { mutableStateOf<String?>(null) }
@@ -226,6 +239,25 @@ fun DownloadsScreen(
                 is DownloadsEvent.ShowSnackbar -> {
                     snackbarHostState.showSnackbar(event.message)
                 }
+                is DownloadsEvent.ShowUndoSnackbar -> {
+                    launch {
+                        val timerJob = launch {
+                            delay(6_000L)
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                        }
+                        val result = snackbarHostState.showSnackbar(
+                            message = event.message,
+                            actionLabel = undoActionLabel,
+                            duration = SnackbarDuration.Indefinite,
+                        )
+                        timerJob.cancel()
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.onUndoPendingDeletion()
+                        } else {
+                            viewModel.onCommitPendingDeletion()
+                        }
+                    }
+                }
                 is DownloadsEvent.LaunchIntent -> {
                     try {
                         context.startActivity(event.intent)
@@ -257,12 +289,36 @@ fun DownloadsScreen(
         snackbarHostState = snackbarHostState,
         onOpenDetails = onOpenDetails,
         onOpenSettings = onOpenSettings,
+        onOpenScheduleSettings = onOpenScheduleSettings,
         onTabSelected = viewModel::onTabSelected,
         onCategorySelected = viewModel::onCategorySelected,
         onSearchActiveChanged = viewModel::onSearchActiveChanged,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
+        onSearchSubmitted = viewModel::onSearchSubmitted,
+        onClearRecentSearches = viewModel::onClearRecentSearches,
         onSortOrderSelected = viewModel::onSortOrderSelected,
+        onResetSortAndFilter = viewModel::onResetSortAndFilter,
+        onClearAllFilters = viewModel::onClearAllFilters,
+        onToggleSelection = viewModel::onToggleSelection,
+        onClearSelection = viewModel::onClearSelection,
+        onSelectAllVisible = viewModel::onSelectAllVisible,
+        onPauseSelected = viewModel::onPauseSelected,
+        onResumeSelected = viewModel::onResumeSelected,
+        onShareSelectedLinks = viewModel::onShareSelectedLinks,
+        onDeleteSelected = viewModel::onDeleteSelected,
         onAddClick = viewModel::onAddClick,
+        onPasteLinkClick = {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clipText = cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
+            if (!clipText.isNullOrBlank() &&
+                (clipText.startsWith("http://", ignoreCase = true) ||
+                    clipText.startsWith("https://", ignoreCase = true) ||
+                    clipText.startsWith("magnet:", ignoreCase = true))
+            ) {
+                pendingAddUrl = clipText
+            }
+            viewModel.onAddClick()
+        },
         onPause = viewModel::onPause,
         onResume = viewModel::onResume,
         onStartNow = viewModel::onStartNow,
@@ -294,6 +350,12 @@ fun DownloadsScreen(
     }
 }
 
+private enum class TopBarMode {
+    NORMAL,
+    SEARCH,
+    SELECTION,
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun DownloadsScreenContent(
@@ -322,6 +384,19 @@ fun DownloadsScreenContent(
     onCopyLink: (String) -> Unit,
     onRedownload: (DownloadTask) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenScheduleSettings: () -> Unit = {},
+    onSearchSubmitted: (String) -> Unit = {},
+    onClearRecentSearches: () -> Unit = {},
+    onResetSortAndFilter: () -> Unit = {},
+    onClearAllFilters: () -> Unit = {},
+    onToggleSelection: (String) -> Unit = {},
+    onClearSelection: () -> Unit = {},
+    onSelectAllVisible: () -> Unit = {},
+    onPauseSelected: () -> Unit = {},
+    onResumeSelected: () -> Unit = {},
+    onShareSelectedLinks: () -> Unit = {},
+    onDeleteSelected: (Boolean) -> Unit = {},
+    onPasteLinkClick: () -> Unit = onAddClick,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -332,23 +407,32 @@ fun DownloadsScreenContent(
     val isCompactHeight = !adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(
         WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
     )
+    val reduceMotion = LocalReduceMotion.current
 
-    val scrollBehavior = if (isCompactHeight || uiState.isSearchActive) {
+    val scrollBehavior = if (isCompactHeight || uiState.isSearchActive || uiState.isSelectionMode) {
         TopAppBarDefaults.pinnedScrollBehavior()
     } else {
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     }
 
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
+    var selectionMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var showSortDialog by rememberSaveable { mutableStateOf(false) }
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
+    var showBulkDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var cancelTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var cancelTargetName by rememberSaveable { mutableStateOf("") }
     var deleteTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteTargetName by rememberSaveable { mutableStateOf("") }
     var selectedDownloadId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    BackHandler(enabled = isExpandedWidth && selectedDownloadId != null) {
+    BackHandler(enabled = uiState.isSelectionMode) {
+        onClearSelection()
+    }
+    BackHandler(enabled = !uiState.isSelectionMode && uiState.isSearchActive) {
+        onSearchActiveChanged(false)
+    }
+    BackHandler(enabled = !uiState.isSelectionMode && !uiState.isSearchActive && isExpandedWidth && selectedDownloadId != null) {
         selectedDownloadId = null
     }
 
@@ -374,6 +458,13 @@ fun DownloadsScreenContent(
 
     val haptics = rememberBullHaptics()
     val fabInteractionSource = remember { MutableInteractionSource() }
+    val searchFocusRequester = remember { FocusRequester() }
+
+    val topBarMode = when {
+        uiState.isSelectionMode -> TopBarMode.SELECTION
+        uiState.isSearchActive -> TopBarMode.SEARCH
+        else -> TopBarMode.NORMAL
+    }
 
     Scaffold(
         modifier = modifier
@@ -382,163 +473,299 @@ fun DownloadsScreenContent(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    haptics.perform(BullHapticEvent.Tap)
-                    onAddClick()
-                },
-                expanded = isFabExpanded,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.fab_add),
-                    )
-                },
-                text = { Text(stringResource(R.string.fab_add)) },
-                interactionSource = fabInteractionSource,
-                modifier = Modifier.pressScale(interactionSource = fabInteractionSource),
-            )
-        },
-        topBar = {
-            if (uiState.isSearchActive) {
-                TopAppBar(
-                    title = {
-                        TextField(
-                            value = uiState.searchQuery,
-                            onValueChange = onSearchQueryChanged,
-                            placeholder = { Text(stringResource(R.string.search_hint)) },
-                            singleLine = true,
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
+            if (!uiState.isSelectionMode) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        onAddClick()
+                    },
+                    expanded = isFabExpanded,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.fab_add),
                         )
                     },
-                    navigationIcon = {
-                        val closeSearchSource = remember { MutableInteractionSource() }
-                        IconButton(
-                            onClick = {
-                                haptics.perform(BullHapticEvent.Tap)
-                                onSearchActiveChanged(false)
+                    text = { Text(stringResource(R.string.fab_add)) },
+                    interactionSource = fabInteractionSource,
+                    modifier = Modifier.pressScale(interactionSource = fabInteractionSource),
+                )
+            }
+        },
+        topBar = {
+            AnimatedContent(
+                targetState = topBarMode,
+                transitionSpec = {
+                    if (reduceMotion) {
+                        fadeIn(BullMotion.feedbackTween()) togetherWith
+                            fadeOut(BullMotion.feedbackTween())
+                    } else {
+                        (fadeIn(BullMotion.feedbackTween()) + expandVertically()) togetherWith
+                            (fadeOut(BullMotion.feedbackTween()) + shrinkVertically())
+                    }
+                },
+                label = "top_bar_mode",
+            ) { mode ->
+                when (mode) {
+                    TopBarMode.SELECTION -> {
+                        TopAppBar(
+                            navigationIcon = {
+                                val closeSelSource = remember { MutableInteractionSource() }
+                                IconButton(
+                                    onClick = {
+                                        haptics.perform(BullHapticEvent.Tap)
+                                        onClearSelection()
+                                    },
+                                    interactionSource = closeSelSource,
+                                    modifier = Modifier.pressScale(closeSelSource),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.cd_close_selection),
+                                    )
+                                }
                             },
-                            interactionSource = closeSearchSource,
-                            modifier = Modifier.pressScale(closeSearchSource),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_close_search),
-                            )
+                            title = {
+                                val count = uiState.selectedIds.size
+                                RollingText(
+                                    text = pluralStringResource(R.plurals.selection_count, count, count),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            },
+                            actions = {
+                                val pauseSelSource = remember { MutableInteractionSource() }
+                                IconButton(
+                                    onClick = {
+                                        haptics.perform(BullHapticEvent.Tap)
+                                        onPauseSelected()
+                                    },
+                                    interactionSource = pauseSelSource,
+                                    modifier = Modifier.pressScale(pauseSelSource),
+                                ) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.ic_pause),
+                                        contentDescription = stringResource(R.string.action_pause),
+                                    )
+                                }
+                                val resumeSelSource = remember { MutableInteractionSource() }
+                                IconButton(
+                                    onClick = {
+                                        haptics.perform(BullHapticEvent.Tap)
+                                        onResumeSelected()
+                                    },
+                                    interactionSource = resumeSelSource,
+                                    modifier = Modifier.pressScale(resumeSelSource),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PlayArrow,
+                                        contentDescription = stringResource(R.string.action_resume),
+                                    )
+                                }
+                                val deleteSelSource = remember { MutableInteractionSource() }
+                                IconButton(
+                                    onClick = {
+                                        haptics.perform(BullHapticEvent.Tap)
+                                        showBulkDeleteDialog = true
+                                    },
+                                    interactionSource = deleteSelSource,
+                                    modifier = Modifier.pressScale(deleteSelSource),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Delete,
+                                        contentDescription = stringResource(R.string.action_delete),
+                                    )
+                                }
+                                Box {
+                                    val moreSelSource = remember { MutableInteractionSource() }
+                                    IconButton(
+                                        onClick = {
+                                            haptics.perform(BullHapticEvent.Tap)
+                                            selectionMenuExpanded = true
+                                        },
+                                        interactionSource = moreSelSource,
+                                        modifier = Modifier.pressScale(moreSelSource),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.MoreVert,
+                                            contentDescription = stringResource(R.string.cd_more_options),
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = selectionMenuExpanded,
+                                        onDismissRequest = { selectionMenuExpanded = false },
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.action_share_links)) },
+                                            onClick = {
+                                                selectionMenuExpanded = false
+                                                onShareSelectedLinks()
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.action_select_all)) },
+                                            onClick = {
+                                                selectionMenuExpanded = false
+                                                onSelectAllVisible()
+                                            },
+                                        )
+                                    }
+                                }
+                            },
+                            scrollBehavior = scrollBehavior,
+                        )
+                    }
+                    TopBarMode.SEARCH -> {
+                        LaunchedEffect(Unit) {
+                            searchFocusRequester.requestFocus()
                         }
-                    },
-                    actions = {
-                        if (uiState.searchQuery.isNotEmpty()) {
-                            val clearSearchSource = remember { MutableInteractionSource() }
+                        TopAppBar(
+                            title = {
+                                TextField(
+                                    value = uiState.searchQuery,
+                                    onValueChange = onSearchQueryChanged,
+                                    placeholder = { Text(stringResource(R.string.search_hint)) },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(
+                                        onSearch = { onSearchSubmitted(uiState.searchQuery) },
+                                    ),
+                                    colors = TextFieldDefaults.colors(
+                                        focusedContainerColor = Color.Transparent,
+                                        unfocusedContainerColor = Color.Transparent,
+                                        focusedIndicatorColor = Color.Transparent,
+                                        unfocusedIndicatorColor = Color.Transparent,
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .focusRequester(searchFocusRequester),
+                                )
+                            },
+                            navigationIcon = {
+                                val closeSearchSource = remember { MutableInteractionSource() }
+                                IconButton(
+                                    onClick = {
+                                        haptics.perform(BullHapticEvent.Tap)
+                                        onSearchActiveChanged(false)
+                                    },
+                                    interactionSource = closeSearchSource,
+                                    modifier = Modifier.pressScale(closeSearchSource),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = stringResource(R.string.cd_close_search),
+                                    )
+                                }
+                            },
+                            actions = {
+                                if (uiState.searchQuery.isNotEmpty()) {
+                                    val clearSearchSource = remember { MutableInteractionSource() }
+                                    IconButton(
+                                        onClick = {
+                                            haptics.perform(BullHapticEvent.Tap)
+                                            onSearchQueryChanged("")
+                                        },
+                                        interactionSource = clearSearchSource,
+                                        modifier = Modifier.pressScale(clearSearchSource),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.cd_clear_search),
+                                        )
+                                    }
+                                }
+                            },
+                            scrollBehavior = scrollBehavior,
+                        )
+                    }
+                    TopBarMode.NORMAL -> {
+                        val actions: @Composable () -> Unit = {
+                            val searchSource = remember { MutableInteractionSource() }
                             IconButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
-                                    onSearchQueryChanged("")
+                                    onSearchActiveChanged(true)
                                 },
-                                interactionSource = clearSearchSource,
-                                modifier = Modifier.pressScale(clearSearchSource),
+                                interactionSource = searchSource,
+                                modifier = Modifier.pressScale(searchSource),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.cd_clear_search),
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = stringResource(R.string.cd_search),
                                 )
                             }
+                            Box {
+                                val moreSource = remember { MutableInteractionSource() }
+                                IconButton(
+                                    onClick = {
+                                        haptics.perform(BullHapticEvent.Tap)
+                                        menuExpanded = true
+                                    },
+                                    interactionSource = moreSource,
+                                    modifier = Modifier.pressScale(moreSource),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MoreVert,
+                                        contentDescription = stringResource(R.string.cd_more_options),
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = menuExpanded,
+                                    onDismissRequest = { menuExpanded = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.menu_pause_all)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onPauseAll()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.menu_resume_all)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onResumeAll()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.menu_clear_completed)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            showClearDialog = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.sort_filter_title)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            showSortDialog = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.menu_settings)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onOpenSettings()
+                                        },
+                                    )
+                                }
+                            }
                         }
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
-            } else {
-                val actions: @Composable () -> Unit = {
-                    val searchSource = remember { MutableInteractionSource() }
-                    IconButton(
-                        onClick = {
-                            haptics.perform(BullHapticEvent.Tap)
-                            onSearchActiveChanged(true)
-                        },
-                        interactionSource = searchSource,
-                        modifier = Modifier.pressScale(searchSource),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = stringResource(R.string.cd_search),
-                        )
-                    }
-                    Box {
-                        val moreSource = remember { MutableInteractionSource() }
-                        IconButton(
-                            onClick = {
-                                haptics.perform(BullHapticEvent.Tap)
-                                menuExpanded = true
-                            },
-                            interactionSource = moreSource,
-                            modifier = Modifier.pressScale(moreSource),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(R.string.cd_more_options),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.menu_pause_all)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onPauseAll()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.menu_resume_all)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onResumeAll()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.menu_clear_completed)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    showClearDialog = true
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.menu_sort_by)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    showSortDialog = true
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.menu_settings)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onOpenSettings()
-                                },
-                            )
-                        }
-                    }
-                }
 
-                if (isCompactHeight) {
-                    TopAppBar(
-                        title = { Text(stringResource(R.string.app_name)) },
-                        actions = { actions() },
-                        scrollBehavior = scrollBehavior,
-                    )
-                } else {
-                    MediumTopAppBar(
-                        title = { Text(stringResource(R.string.app_name)) },
-                        actions = { actions() },
-                        scrollBehavior = scrollBehavior,
-                    )
+                        if (isCompactHeight) {
+                            TopAppBar(
+                                title = { Text(stringResource(R.string.app_name)) },
+                                actions = { actions() },
+                                scrollBehavior = scrollBehavior,
+                            )
+                        } else {
+                            MediumTopAppBar(
+                                title = { Text(stringResource(R.string.app_name)) },
+                                actions = { actions() },
+                                scrollBehavior = scrollBehavior,
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -563,10 +790,33 @@ fun DownloadsScreenContent(
                     onTabSelected = onTabSelected,
                 )
 
-                CategoryFilterRow(
-                    selectedCategory = uiState.selectedCategory,
-                    onCategorySelected = onCategorySelected,
-                )
+                AnimatedVisibility(
+                    visible = uiState.isSearchActive && uiState.searchQuery.isBlank() && uiState.recentSearches.isNotEmpty(),
+                    enter = if (reduceMotion) fadeIn(BullMotion.feedbackTween()) else fadeIn(BullMotion.feedbackTween()) + expandVertically(),
+                    exit = if (reduceMotion) fadeOut(BullMotion.feedbackTween()) else fadeOut(BullMotion.feedbackTween()) + shrinkVertically(),
+                ) {
+                    RecentSearchesRow(
+                        recentSearches = uiState.recentSearches,
+                        onSelectSearch = { query ->
+                            onSearchQueryChanged(query)
+                            onSearchSubmitted(query)
+                        },
+                        onClearRecentSearches = onClearRecentSearches,
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = uiState.selectedCategory != null || uiState.sortOrder != SortOrder.NEWEST_FIRST,
+                    enter = if (reduceMotion) fadeIn(BullMotion.feedbackTween()) else fadeIn(BullMotion.feedbackTween()) + expandVertically(),
+                    exit = if (reduceMotion) fadeOut(BullMotion.feedbackTween()) else fadeOut(BullMotion.feedbackTween()) + shrinkVertically(),
+                ) {
+                    ActiveSortFilterRow(
+                        sortOrder = uiState.sortOrder,
+                        selectedCategory = uiState.selectedCategory,
+                        onOpenSheet = { showSortDialog = true },
+                        onClear = onResetSortAndFilter,
+                    )
+                }
 
                 SummaryHeader(
                     visible = uiState.items.isNotEmpty() && uiState.downloadingCount > 0,
@@ -578,11 +828,20 @@ fun DownloadsScreenContent(
                     items = uiState.items,
                     selectedTab = uiState.selectedTab,
                     isFiltering = uiState.selectedCategory != null || uiState.searchQuery.isNotBlank(),
+                    isSelectionMode = uiState.isSelectionMode,
+                    selectedIds = uiState.selectedIds,
+                    showPrimaryActionLabel = isExpandedWidth,
+                    searchQuery = uiState.searchQuery,
                     selectedDownloadId = if (isExpandedWidth) selectedDownloadId else null,
                     scheduleStartLabel = uiState.scheduleStartLabel,
                     listState = listState,
                     onAddClick = onAddClick,
+                    onPasteLinkClick = onPasteLinkClick,
+                    onOpenScheduleSettings = onOpenScheduleSettings,
+                    onShowAllTab = { onTabSelected(StatusTab.ALL) },
+                    onClearAllFilters = onClearAllFilters,
                     onClick = onItemClick,
+                    onToggleSelect = onToggleSelection,
                     onPause = onPause,
                     onResume = onResume,
                     onStartNow = onStartNow,
@@ -600,6 +859,8 @@ fun DownloadsScreenContent(
                     onShare = onShare,
                     onCopyLink = onCopyLink,
                     onRedownload = onRedownload,
+                    onChangeFolder = onOpenSettings,
+                    onCheckConnection = onOpenSettings,
                     sharedTransitionScope = if (!isExpandedWidth) sharedTransitionScope else null,
                     animatedVisibilityScope = if (!isExpandedWidth) animatedVisibilityScope else null,
                 )
@@ -675,13 +936,25 @@ fun DownloadsScreenContent(
     }
 
     if (showSortDialog) {
-        SortOrderDialog(
-            selected = uiState.sortOrder,
-            onSelect = { order ->
-                showSortDialog = false
-                onSortOrderSelected(order)
-            },
+        SortFilterBottomSheet(
+            selectedSort = uiState.sortOrder,
+            selectedCategory = uiState.selectedCategory,
+            onSelectSort = onSortOrderSelected,
+            onSelectCategory = onCategorySelected,
+            onReset = onResetSortAndFilter,
             onDismiss = { showSortDialog = false },
+        )
+    }
+
+    if (showBulkDeleteDialog) {
+        val count = uiState.selectedIds.size
+        DeleteDownloadDialog(
+            fileName = pluralStringResource(R.plurals.selection_count, count, count),
+            onConfirm = { deleteFile ->
+                showBulkDeleteDialog = false
+                onDeleteSelected(deleteFile)
+            },
+            onDismiss = { showBulkDeleteDialog = false },
         )
     }
 
@@ -795,54 +1068,159 @@ private fun StatusTabRow(
 }
 
 @Composable
-private fun CategoryFilterRow(
-    selectedCategory: Category?,
-    onCategorySelected: (Category?) -> Unit,
+private fun RecentSearchesRow(
+    recentSearches: List<String>,
+    onSelectSearch: (String) -> Unit,
+    onClearRecentSearches: () -> Unit,
 ) {
-    val categories = listOf<Pair<Category?, Int>>(
-        null to R.string.category_all,
-        Category.VIDEO to R.string.category_video,
-        Category.AUDIO to R.string.category_audio,
-        Category.IMAGE to R.string.category_image,
-        Category.DOCUMENT to R.string.category_document,
-        Category.ARCHIVE to R.string.category_archive,
-        Category.APK to R.string.category_apk,
-        Category.TORRENT to R.string.category_torrent,
-        Category.OTHER to R.string.category_other,
-    )
+    val haptics = rememberBullHaptics()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = Dimens.Space4),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.Space16),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.search_recent_title),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val clearSource = remember { MutableInteractionSource() }
+            TextButton(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onClearRecentSearches()
+                },
+                interactionSource = clearSource,
+                modifier = Modifier.pressScale(clearSource),
+            ) {
+                Text(stringResource(R.string.action_clear))
+            }
+        }
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = Dimens.Space16),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+        ) {
+            items(recentSearches, key = { it }) { query ->
+                val chipSource = remember { MutableInteractionSource() }
+                AssistChip(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        onSelectSearch(query)
+                    },
+                    label = { Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    interactionSource = chipSource,
+                    modifier = Modifier.pressScale(chipSource),
+                )
+            }
+        }
+    }
+}
 
+@Composable
+private fun ActiveSortFilterRow(
+    sortOrder: SortOrder,
+    selectedCategory: Category?,
+    onOpenSheet: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val haptics = rememberBullHaptics()
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = Dimens.Space16, vertical = Dimens.Space8),
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(categories, key = { it.first?.name ?: "ALL" }) { (category, labelRes) ->
-            val haptics = rememberBullHaptics()
-            val chipSource = remember { MutableInteractionSource() }
-            val selected = selectedCategory == category
-            FilterChip(
-                selected = selected,
-                onClick = {
-                    haptics.perform(BullHapticEvent.Tap)
-                    onCategorySelected(category)
-                },
-                label = { Text(stringResource(labelRes)) },
-                leadingIcon = {
-                    AnimatedVisibility(visible = selected) {
+        if (sortOrder != SortOrder.NEWEST_FIRST) {
+            item(key = "sort_chip") {
+                val sortSource = remember { MutableInteractionSource() }
+                FilterChip(
+                    selected = true,
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        onOpenSheet()
+                    },
+                    label = { Text(stringResource(sortOrderLabelRes(sortOrder))) },
+                    leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
-                    }
+                    },
+                    interactionSource = sortSource,
+                    modifier = Modifier.pressScale(sortSource),
+                )
+            }
+        }
+        if (selectedCategory != null) {
+            item(key = "category_chip") {
+                val catSource = remember { MutableInteractionSource() }
+                FilterChip(
+                    selected = true,
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        onOpenSheet()
+                    },
+                    label = { Text(stringResource(categoryLabelRes(selectedCategory))) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    interactionSource = catSource,
+                    modifier = Modifier.pressScale(catSource),
+                )
+            }
+        }
+        item(key = "clear_chip") {
+            val clearSource = remember { MutableInteractionSource() }
+            AssistChip(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onClear()
                 },
-                interactionSource = chipSource,
-                modifier = Modifier
-                    .pressScale(chipSource)
-                    .animateContentSize(),
+                label = { Text(stringResource(R.string.action_clear)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                interactionSource = clearSource,
+                modifier = Modifier.pressScale(clearSource),
             )
         }
     }
+}
+
+private fun sortOrderLabelRes(order: SortOrder): Int = when (order) {
+    SortOrder.NEWEST_FIRST -> R.string.sort_newest
+    SortOrder.OLDEST_FIRST -> R.string.sort_oldest
+    SortOrder.NAME_AZ -> R.string.sort_name_az
+    SortOrder.LARGEST_FIRST -> R.string.sort_largest
+}
+
+private fun categoryLabelRes(category: Category?): Int = when (category) {
+    null -> R.string.category_all
+    Category.VIDEO -> R.string.category_video
+    Category.AUDIO -> R.string.category_audio
+    Category.IMAGE -> R.string.category_image
+    Category.DOCUMENT -> R.string.category_document
+    Category.ARCHIVE -> R.string.category_archive
+    Category.APK -> R.string.category_apk
+    Category.TORRENT -> R.string.category_torrent
+    Category.OTHER -> R.string.category_other
 }
 
 @Composable
@@ -952,11 +1330,20 @@ private fun DownloadsListOrEmpty(
     items: List<DownloadItemUi>,
     selectedTab: StatusTab,
     isFiltering: Boolean,
+    isSelectionMode: Boolean,
+    selectedIds: Set<String>,
+    showPrimaryActionLabel: Boolean,
+    searchQuery: String,
     selectedDownloadId: String?,
     scheduleStartLabel: String,
     listState: androidx.compose.foundation.lazy.LazyListState,
     onAddClick: () -> Unit,
+    onPasteLinkClick: () -> Unit,
+    onOpenScheduleSettings: () -> Unit,
+    onShowAllTab: () -> Unit,
+    onClearAllFilters: () -> Unit,
     onClick: (String) -> Unit,
+    onToggleSelect: (String) -> Unit,
     onPause: (String) -> Unit,
     onResume: (String) -> Unit,
     onStartNow: (String) -> Unit,
@@ -968,6 +1355,8 @@ private fun DownloadsListOrEmpty(
     onShare: (DownloadTask) -> Unit,
     onCopyLink: (String) -> Unit,
     onRedownload: (DownloadTask) -> Unit,
+    onChangeFolder: () -> Unit,
+    onCheckConnection: () -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
@@ -1009,25 +1398,61 @@ private fun DownloadsListOrEmpty(
             },
     ) {
         if (items.isEmpty()) {
-            val emptyTitle = when {
-                isFiltering -> stringResource(R.string.empty_search_title)
-                selectedTab == StatusTab.ALL -> stringResource(R.string.empty_downloads_title)
-                selectedTab == StatusTab.ACTIVE -> stringResource(R.string.empty_active_title)
-                selectedTab == StatusTab.SCHEDULED -> stringResource(R.string.empty_scheduled_title)
-                selectedTab == StatusTab.COMPLETED -> stringResource(R.string.empty_completed_title)
-                selectedTab == StatusTab.FAILED -> stringResource(R.string.empty_failed_title)
-                else -> stringResource(R.string.empty_downloads_title)
+            val (emptyTitle, emptyTip, actionLabel, onEmptyAction) = when {
+                isFiltering -> listOf(
+                    stringResource(R.string.empty_search_title),
+                    stringResource(R.string.empty_search_tip),
+                    stringResource(R.string.empty_clear_filters),
+                    onClearAllFilters,
+                )
+                selectedTab == StatusTab.ALL -> listOf(
+                    stringResource(R.string.empty_downloads_title),
+                    stringResource(R.string.empty_downloads_tip),
+                    stringResource(R.string.empty_paste_link),
+                    onPasteLinkClick,
+                )
+                selectedTab == StatusTab.ACTIVE -> listOf(
+                    stringResource(R.string.empty_active_title),
+                    stringResource(R.string.empty_active_tip),
+                    stringResource(R.string.empty_add_button),
+                    onAddClick,
+                )
+                selectedTab == StatusTab.SCHEDULED -> listOf(
+                    stringResource(R.string.empty_scheduled_title),
+                    stringResource(R.string.empty_scheduled_tip),
+                    stringResource(R.string.empty_schedule_settings),
+                    onOpenScheduleSettings,
+                )
+                selectedTab == StatusTab.COMPLETED -> listOf(
+                    stringResource(R.string.empty_completed_title),
+                    stringResource(R.string.empty_completed_tip),
+                    stringResource(R.string.empty_view_all),
+                    onShowAllTab,
+                )
+                selectedTab == StatusTab.FAILED -> listOf(
+                    stringResource(R.string.empty_failed_title),
+                    stringResource(R.string.empty_failed_tip),
+                    stringResource(R.string.empty_view_all),
+                    onShowAllTab,
+                )
+                else -> listOf(
+                    stringResource(R.string.empty_downloads_title),
+                    stringResource(R.string.empty_downloads_tip),
+                    stringResource(R.string.empty_paste_link),
+                    onPasteLinkClick,
+                )
             }
-            val showAddButton = !isFiltering && selectedTab == StatusTab.ALL
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
+                @Suppress("UNCHECKED_CAST")
                 EmptyState(
                     icon = ImageVector.vectorResource(R.drawable.ic_download),
-                    title = emptyTitle,
-                    actionLabel = if (showAddButton) stringResource(R.string.empty_add_button) else null,
-                    onAction = if (showAddButton) onAddClick else null,
+                    title = emptyTitle as String,
+                    subtitle = emptyTip as String,
+                    actionLabel = actionLabel as String,
+                    onAction = onEmptyAction as () -> Unit,
                 )
             }
         } else {
@@ -1097,9 +1522,17 @@ private fun DownloadsListOrEmpty(
 
                     DownloadListItem(
                         item = item,
-                        isSelected = selectedDownloadId == item.task.id,
+                        isSelected = if (isSelectionMode) {
+                            item.task.id in selectedIds
+                        } else {
+                            selectedDownloadId == item.task.id
+                        },
                         scheduleStartLabel = scheduleStartLabel,
+                        isSelectionMode = isSelectionMode,
+                        showPrimaryActionLabel = showPrimaryActionLabel,
+                        searchQuery = searchQuery,
                         onClick = onClick,
+                        onToggleSelect = onToggleSelect,
                         onPause = onPause,
                         onResume = onResume,
                         onStartNow = onStartNow,
@@ -1111,6 +1544,8 @@ private fun DownloadsListOrEmpty(
                         onShare = onShare,
                         onCopyLink = onCopyLink,
                         onRedownload = onRedownload,
+                        onChangeFolder = onChangeFolder,
+                        onCheckConnection = onCheckConnection,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
                         modifier = itemModifier.graphicsLayer {
@@ -1124,69 +1559,147 @@ private fun DownloadsListOrEmpty(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun SortOrderDialog(
-    selected: SortOrder,
-    onSelect: (SortOrder) -> Unit,
+private fun SortFilterBottomSheet(
+    selectedSort: SortOrder,
+    selectedCategory: Category?,
+    onSelectSort: (SortOrder) -> Unit,
+    onSelectCategory: (Category?) -> Unit,
+    onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val haptics = rememberBullHaptics()
-    val options = listOf(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sortOptions = listOf(
         SortOrder.NEWEST_FIRST to R.string.sort_newest,
         SortOrder.OLDEST_FIRST to R.string.sort_oldest,
         SortOrder.NAME_AZ to R.string.sort_name_az,
         SortOrder.LARGEST_FIRST to R.string.sort_largest,
     )
+    val categories = listOf<Pair<Category?, Int>>(
+        null to R.string.category_all,
+        Category.VIDEO to R.string.category_video,
+        Category.AUDIO to R.string.category_audio,
+        Category.IMAGE to R.string.category_image,
+        Category.DOCUMENT to R.string.category_document,
+        Category.ARCHIVE to R.string.category_archive,
+        Category.APK to R.string.category_apk,
+        Category.TORRENT to R.string.category_torrent,
+        Category.OTHER to R.string.category_other,
+    )
 
-    BullAlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.menu_sort_by)) },
-        text = {
-            Column {
-                options.forEach { (order, labelRes) ->
-                    val rowSource = remember { MutableInteractionSource() }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = Dimens.MinTouchTarget)
-                            .pressScale(rowSource)
-                            .clickable(
-                                interactionSource = rowSource,
-                                indication = LocalIndication.current,
-                            ) {
-                                haptics.perform(BullHapticEvent.Tap)
-                                onSelect(order)
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.Space16)
+                .padding(bottom = Dimens.Space24),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.sort_filter_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                if (selectedSort != SortOrder.NEWEST_FIRST || selectedCategory != null) {
+                    val resetSource = remember { MutableInteractionSource() }
+                    TextButton(
+                        onClick = {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onReset()
+                            onDismiss()
+                        },
+                        interactionSource = resetSource,
+                        modifier = Modifier.pressScale(resetSource),
                     ) {
-                        RadioButton(
-                            selected = selected == order,
-                            onClick = {
-                                haptics.perform(BullHapticEvent.Tap)
-                                onSelect(order)
-                            },
-                        )
-                        Spacer(modifier = Modifier.width(Dimens.Space8))
-                        Text(
-                            text = stringResource(labelRes),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
+                        Text(stringResource(R.string.action_clear))
                     }
                 }
             }
-        },
-        confirmButton = {
-            val cancelSource = remember { MutableInteractionSource() }
-            TextButton(
-                onClick = {
-                    haptics.perform(BullHapticEvent.Tap)
-                    onDismiss()
-                },
-                interactionSource = cancelSource,
-                modifier = Modifier.pressScale(cancelSource),
+
+            Text(
+                text = stringResource(R.string.sort_by_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
             ) {
-                Text(stringResource(R.string.action_cancel))
+                sortOptions.forEach { (order, labelRes) ->
+                    val source = remember { MutableInteractionSource() }
+                    val isSelected = selectedSort == order
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onSelectSort(order)
+                            onDismiss()
+                        },
+                        label = { Text(stringResource(labelRes)) },
+                        leadingIcon = if (isSelected) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        interactionSource = source,
+                        modifier = Modifier.pressScale(source),
+                    )
+                }
             }
-        },
-    )
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.filter_category_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+            ) {
+                categories.forEach { (category, labelRes) ->
+                    val source = remember { MutableInteractionSource() }
+                    val isSelected = selectedCategory == category
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onSelectCategory(category)
+                            onDismiss()
+                        },
+                        label = { Text(stringResource(labelRes)) },
+                        leadingIcon = if (isSelected) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        interactionSource = source,
+                        modifier = Modifier.pressScale(source),
+                    )
+                }
+            }
+        }
+    }
 }

@@ -80,7 +80,6 @@
     <string name="menu_pause_all">Alle pausieren</string>
     <string name="menu_resume_all">Alle fortsetzen</string>
     <string name="menu_clear_completed">Abgeschlossene löschen</string>
-    <string name="menu_sort_by">Sortieren nach</string>
 
     <string name="search_hint">Nach Dateinamen suchen</string>
 
@@ -371,5 +370,48 @@
     <plurals name="summary_active_downloads">
         <item quantity="one">%1$d aktiv</item>
         <item quantity="other">%1$d aktiv</item>
+    </plurals>
+
+    <string name="action_share_links">Links teilen</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="action_select_all">Alle auswählen</string>
+    <string name="action_clear">Leeren</string>
+    <string name="action_change_folder">Ordner ändern</string>
+    <string name="action_check_connection">Verbindung prüfen</string>
+    <string name="cd_close_selection">Auswahl beenden</string>
+    <string name="undo_deleted_item">%1$s gelöscht</string>
+    <string name="undo_cancelled_item">%1$s abgebrochen</string>
+    <string name="undo_cancelled_generic">Download abgebrochen</string>
+    <string name="search_recent_title">Zuletzt</string>
+    <string name="sort_filter_title">Sortieren &amp; filtern</string>
+    <string name="sort_by_label">Sortieren nach</string>
+    <string name="filter_category_label">Kategorie</string>
+    <string name="empty_search_tip">Anderes Suchwort versuchen oder Filter zurücksetzen</string>
+    <string name="empty_clear_filters">Filter zurücksetzen</string>
+    <string name="empty_downloads_tip">Download-Link einfügen, um zu starten</string>
+    <string name="empty_paste_link">Link einfügen</string>
+    <string name="empty_active_tip">Aktive und pausierte Downloads erscheinen hier</string>
+    <string name="empty_scheduled_tip">Zeitfenster für automatische Downloads festlegen</string>
+    <string name="empty_schedule_settings">Zeitplan-Einstellungen</string>
+    <string name="empty_completed_tip">Fertige Dateien werden hier angezeigt</string>
+    <string name="empty_failed_tip">Fehlgeschlagene Downloads erscheinen hier</string>
+    <string name="empty_view_all">Alle anzeigen</string>
+    <string name="error_reason_no_space">Nicht genügend freier Speicherplatz</string>
+    <string name="error_reason_folder_access">Schreiben in den ausgewählten Ordner nicht möglich</string>
+    <string name="error_reason_timeout">Zeitüberschreitung der Verbindung</string>
+    <string name="error_reason_connection">Server nicht erreichbar</string>
+    <string name="error_reason_not_found">Datei auf dem Server nicht gefunden</string>
+    <string name="error_reason_expired_link">Zugriff verweigert oder Link abgelaufen</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="one">%1$d Download gelöscht</item>
+        <item quantity="other">%1$d Downloads gelöscht</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="one">%1$d abgeschlossener Download entfernt</item>
+        <item quantity="other">%1$d abgeschlossene Downloads entfernt</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
     </plurals>
 </resources>

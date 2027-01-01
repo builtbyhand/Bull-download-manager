@@ -80,7 +80,6 @@
     <string name="menu_pause_all">সব বিরতি দিন</string>
     <string name="menu_resume_all">সব পুনরায় শুরু করুন</string>
     <string name="menu_clear_completed">সম্পন্নগুলো মুছুন</string>
-    <string name="menu_sort_by">সাজান</string>
 
     <string name="search_hint">ফাইলের নাম দিয়ে খুঁজুন</string>
 
@@ -371,5 +370,48 @@
     <plurals name="summary_active_downloads">
         <item quantity="one">%1$dটি ডাউনলোড হচ্ছে</item>
         <item quantity="other">%1$dটি ডাউনলোড হচ্ছে</item>
+    </plurals>
+
+    <string name="action_share_links">লিঙ্ক শেয়ার করুন</string>
+    <string name="action_undo">পূর্বাবস্থায় ফেরান</string>
+    <string name="action_select_all">সব নির্বাচন করুন</string>
+    <string name="action_clear">মুছুন</string>
+    <string name="action_change_folder">ফোল্ডার পরিবর্তন করুন</string>
+    <string name="action_check_connection">সংযোগ পরীক্ষা করুন</string>
+    <string name="cd_close_selection">নির্বাচন বন্ধ করুন</string>
+    <string name="undo_deleted_item">%1$s মুছে ফেলা হয়েছে</string>
+    <string name="undo_cancelled_item">%1$s বাতিল করা হয়েছে</string>
+    <string name="undo_cancelled_generic">ডাউনলোড বাতিল হয়েছে</string>
+    <string name="search_recent_title">সাম্প্রতিক</string>
+    <string name="sort_filter_title">সাজান ও ফিল্টার</string>
+    <string name="sort_by_label">সাজানোর ধরন</string>
+    <string name="filter_category_label">বিভাগ</string>
+    <string name="empty_search_tip">অন্য শব্দ চেষ্টা করুন বা ফিল্টার মুছুন</string>
+    <string name="empty_clear_filters">ফিল্টার মুছুন</string>
+    <string name="empty_downloads_tip">শুরু করতে একটি ডাউনলোড লিঙ্ক পেস্ট করুন</string>
+    <string name="empty_paste_link">লিঙ্ক পেস্ট করুন</string>
+    <string name="empty_active_tip">সক্রিয় এবং বিরতি দেওয়া ডাউনলোড এখানে দেখা যাবে</string>
+    <string name="empty_scheduled_tip">স্বয়ংক্রিয় ডাউনলোডের জন্য সময় নির্ধারণ করুন</string>
+    <string name="empty_schedule_settings">সময়সূচী সেটিংস</string>
+    <string name="empty_completed_tip">সম্পন্ন ফাইলগুলো এখানে দেখা যাবে</string>
+    <string name="empty_failed_tip">ব্যর্থ ডাউনলোডগুলো এখানে দেখা যাবে</string>
+    <string name="empty_view_all">সব দেখুন</string>
+    <string name="error_reason_no_space">পর্যাপ্ত খালি স্টোরেজ নেই</string>
+    <string name="error_reason_folder_access">নির্বাচিত ফোল্ডারে সংরক্ষণ করা যাচ্ছে না</string>
+    <string name="error_reason_timeout">সংযোগের সময় শেষ হয়েছে</string>
+    <string name="error_reason_connection">সার্ভারের সাথে সংযোগ করা যায়নি</string>
+    <string name="error_reason_not_found">সার্ভারে ফাইলটি পাওয়া যায়নি</string>
+    <string name="error_reason_expired_link">অনুমতি নেই বা লিঙ্কের মেয়াদ শেষ</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="one">%1$dটি ডাউনলোড মুছে ফেলা হয়েছে</item>
+        <item quantity="other">%1$dটি ডাউনলোড মুছে ফেলা হয়েছে</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="one">%1$dটি সম্পন্ন ডাউনলোড মুছা হয়েছে</item>
+        <item quantity="other">%1$dটি সম্পন্ন ডাউনলোড মুছা হয়েছে</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="one">%1$dটি নির্বাচিত</item>
+        <item quantity="other">%1$dটি নির্বাচিত</item>
     </plurals>
 </resources>

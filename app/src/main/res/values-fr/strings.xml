@@ -80,7 +80,6 @@
     <string name="menu_pause_all">Tout mettre en pause</string>
     <string name="menu_resume_all">Tout reprendre</string>
     <string name="menu_clear_completed">Effacer terminés</string>
-    <string name="menu_sort_by">Trier par</string>
 
     <string name="search_hint">Rechercher par nom de fichier</string>
 
@@ -381,5 +380,51 @@
         <item quantity="one">%1$d en cours</item>
         <item quantity="many">%1$d en cours</item>
         <item quantity="other">%1$d en cours</item>
+    </plurals>
+
+    <string name="action_share_links">Partager les liens</string>
+    <string name="action_undo">Annuler</string>
+    <string name="action_select_all">Tout sélectionner</string>
+    <string name="action_clear">Effacer</string>
+    <string name="action_change_folder">Changer de dossier</string>
+    <string name="action_check_connection">Vérifier la connexion</string>
+    <string name="cd_close_selection">Quitter la sélection</string>
+    <string name="undo_deleted_item">%1$s supprimé</string>
+    <string name="undo_cancelled_item">%1$s annulé</string>
+    <string name="undo_cancelled_generic">Téléchargement annulé</string>
+    <string name="search_recent_title">Récents</string>
+    <string name="sort_filter_title">Trier et filtrer</string>
+    <string name="sort_by_label">Trier par</string>
+    <string name="filter_category_label">Catégorie</string>
+    <string name="empty_search_tip">Essayez un autre mot-clé ou effacez les filtres</string>
+    <string name="empty_clear_filters">Effacer les filtres</string>
+    <string name="empty_downloads_tip">Collez un lien de téléchargement pour commencer</string>
+    <string name="empty_paste_link">Coller un lien</string>
+    <string name="empty_active_tip">Les téléchargements actifs et en pause apparaissent ici</string>
+    <string name="empty_scheduled_tip">Définissez une plage horaire pour télécharger automatiquement</string>
+    <string name="empty_schedule_settings">Paramètres de planification</string>
+    <string name="empty_completed_tip">Les fichiers terminés s\'afficheront ici</string>
+    <string name="empty_failed_tip">Les téléchargements échoués apparaissent ici</string>
+    <string name="empty_view_all">Tout afficher</string>
+    <string name="error_reason_no_space">Espace de stockage insuffisant</string>
+    <string name="error_reason_folder_access">Impossible d\'écrire dans le dossier sélectionné</string>
+    <string name="error_reason_timeout">Délai de connexion dépassé</string>
+    <string name="error_reason_connection">Impossible de joindre le serveur</string>
+    <string name="error_reason_not_found">Fichier introuvable sur le serveur</string>
+    <string name="error_reason_expired_link">Accès refusé ou lien expiré</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="one">%1$d téléchargement supprimé</item>
+        <item quantity="many">%1$d téléchargements supprimés</item>
+        <item quantity="other">%1$d téléchargements supprimés</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="one">%1$d téléchargement terminé effacé</item>
+        <item quantity="many">%1$d téléchargements terminés effacés</item>
+        <item quantity="other">%1$d téléchargements terminés effacés</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d sélectionné</item>
+        <item quantity="many">%1$d sélectionnés</item>
+        <item quantity="other">%1$d sélectionnés</item>
     </plurals>
 </resources>

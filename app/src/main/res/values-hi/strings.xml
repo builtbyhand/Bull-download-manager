@@ -80,7 +80,6 @@
     <string name="menu_pause_all">सभी रोकें</string>
     <string name="menu_resume_all">सभी जारी रखें</string>
     <string name="menu_clear_completed">पूर्ण हटाएं</string>
-    <string name="menu_sort_by">क्रमबद्ध करें</string>
 
     <string name="search_hint">फ़ाइल नाम से खोजें</string>
 
@@ -371,5 +370,48 @@
     <plurals name="summary_active_downloads">
         <item quantity="one">%1$d डाउनलोड हो रहा है</item>
         <item quantity="other">%1$d डाउनलोड हो रहे हैं</item>
+    </plurals>
+
+    <string name="action_share_links">लिंक शेयर करें</string>
+    <string name="action_undo">पूर्ववत करें</string>
+    <string name="action_select_all">सभी चुनें</string>
+    <string name="action_clear">साफ़ करें</string>
+    <string name="action_change_folder">फ़ोल्डर बदलें</string>
+    <string name="action_check_connection">कनेक्शन जांचें</string>
+    <string name="cd_close_selection">चयन से बाहर निकलें</string>
+    <string name="undo_deleted_item">%1$s हटाया गया</string>
+    <string name="undo_cancelled_item">%1$s रद्द किया गया</string>
+    <string name="undo_cancelled_generic">डाउनलोड रद्द किया गया</string>
+    <string name="search_recent_title">हाल के</string>
+    <string name="sort_filter_title">क्रमबद्ध और फ़िल्टर</string>
+    <string name="sort_by_label">क्रमबद्ध करें</string>
+    <string name="filter_category_label">श्रेणी</string>
+    <string name="empty_search_tip">कोई अन्य शब्द आज़माएं या फ़िल्टर साफ़ करें</string>
+    <string name="empty_clear_filters">फ़िल्टर साफ़ करें</string>
+    <string name="empty_downloads_tip">शुरू करने के लिए डाउनलोड लिंक पेस्ट करें</string>
+    <string name="empty_paste_link">लिंक पेस्ट करें</string>
+    <string name="empty_active_tip">सक्रिय और रुके हुए डाउनलोड यहाँ दिखाई देते हैं</string>
+    <string name="empty_scheduled_tip">अपने आप डाउनलोड करने के लिए शांत समय सेट करें</string>
+    <string name="empty_schedule_settings">शेड्यूल सेटिंग्स</string>
+    <string name="empty_completed_tip">पूर्ण हुई फ़ाइलें यहाँ दिखाई देंगी</string>
+    <string name="empty_failed_tip">जो डाउनलोड पूरे नहीं हो सके वे यहाँ दिखते हैं</string>
+    <string name="empty_view_all">सभी देखें</string>
+    <string name="error_reason_no_space">पर्याप्त खाली स्टोरेज नहीं है</string>
+    <string name="error_reason_folder_access">चुने गए फ़ोल्डर में सहेजा नहीं जा सकता</string>
+    <string name="error_reason_timeout">कनेक्शन का समय समाप्त हो गया</string>
+    <string name="error_reason_connection">सर्वर तक पहुंचा नहीं जा सका</string>
+    <string name="error_reason_not_found">सर्वर पर फ़ाइल नहीं मिली</string>
+    <string name="error_reason_expired_link">अनुमति अस्वीकृत या लिंक समाप्त हो गया</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="one">%1$d डाउनलोड हटाया गया</item>
+        <item quantity="other">%1$d डाउनलोड हटाए गए</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="one">%1$d पूर्ण डाउनलोड साफ़ किया गया</item>
+        <item quantity="other">%1$d पूर्ण डाउनलोड साफ़ किए गए</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d चयनित</item>
+        <item quantity="other">%1$d चयनित</item>
     </plurals>
 </resources>

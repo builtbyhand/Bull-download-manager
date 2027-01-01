@@ -80,7 +80,6 @@
     <string name="menu_pause_all">Приостановить все</string>
     <string name="menu_resume_all">Возобновить все</string>
     <string name="menu_clear_completed">Очистить завершённые</string>
-    <string name="menu_sort_by">Сортировка</string>
 
     <string name="search_hint">Поиск по имени файла</string>
 
@@ -391,5 +390,54 @@
         <item quantity="few">%1$d загружаются</item>
         <item quantity="many">%1$d загружаются</item>
         <item quantity="other">%1$d загружается</item>
+    </plurals>
+
+    <string name="action_share_links">Поделиться ссылками</string>
+    <string name="action_undo">Отменить</string>
+    <string name="action_select_all">Выбрать все</string>
+    <string name="action_clear">Очистить</string>
+    <string name="action_change_folder">Сменить папку</string>
+    <string name="action_check_connection">Проверить сеть</string>
+    <string name="cd_close_selection">Выйти из выбора</string>
+    <string name="undo_deleted_item">Удалено: %1$s</string>
+    <string name="undo_cancelled_item">Отменено: %1$s</string>
+    <string name="undo_cancelled_generic">Загрузка отменена</string>
+    <string name="search_recent_title">Недавние</string>
+    <string name="sort_filter_title">Сортировка и фильтр</string>
+    <string name="sort_by_label">Сортировать</string>
+    <string name="filter_category_label">Категория</string>
+    <string name="empty_search_tip">Попробуйте другой запрос или сбросьте фильтры</string>
+    <string name="empty_clear_filters">Сбросить фильтры</string>
+    <string name="empty_downloads_tip">Вставьте ссылку на загрузку, чтобы начать</string>
+    <string name="empty_paste_link">Вставить ссылку</string>
+    <string name="empty_active_tip">Активные и приостановленные загрузки появятся здесь</string>
+    <string name="empty_scheduled_tip">Настройте расписание для автоматической загрузки</string>
+    <string name="empty_schedule_settings">Настройки расписания</string>
+    <string name="empty_completed_tip">Завершённые файлы появятся здесь</string>
+    <string name="empty_failed_tip">Незавершённые загрузки появятся здесь</string>
+    <string name="empty_view_all">Показать все</string>
+    <string name="error_reason_no_space">Недостаточно свободного места</string>
+    <string name="error_reason_folder_access">Нет доступа для записи в выбранную папку</string>
+    <string name="error_reason_timeout">Время ожидания подключения истекло</string>
+    <string name="error_reason_connection">Не удалось подключиться к серверу</string>
+    <string name="error_reason_not_found">Файл не найден на сервере</string>
+    <string name="error_reason_expired_link">Доступ запрещён или ссылка устарела</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="one">Удалена %1$d загрузка</item>
+        <item quantity="few">Удалены %1$d загрузки</item>
+        <item quantity="many">Удалено %1$d загрузок</item>
+        <item quantity="other">Удалено %1$d загрузок</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="one">Очищена %1$d завершённая загрузка</item>
+        <item quantity="few">Очищены %1$d завершённые загрузки</item>
+        <item quantity="many">Очищено %1$d завершённых загрузок</item>
+        <item quantity="other">Очищено %1$d завершённых загрузок</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="one">Выбрано: %1$d</item>
+        <item quantity="few">Выбрано: %1$d</item>
+        <item quantity="many">Выбрано: %1$d</item>
+        <item quantity="other">Выбрано: %1$d</item>
     </plurals>
 </resources>

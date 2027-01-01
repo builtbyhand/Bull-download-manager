@@ -1,6 +1,7 @@
 package com.mizan.bulldm.ui.screens.downloads
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -21,6 +22,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,12 +33,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +73,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mizan.bulldm.R
@@ -110,6 +120,12 @@ fun DownloadListItem(
     onCopyLink: (String) -> Unit,
     onRedownload: (DownloadTask) -> Unit,
     modifier: Modifier = Modifier,
+    isSelectionMode: Boolean = false,
+    showPrimaryActionLabel: Boolean = false,
+    searchQuery: String = "",
+    onToggleSelect: (String) -> Unit = {},
+    onChangeFolder: () -> Unit = {},
+    onCheckConnection: () -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -273,7 +289,7 @@ fun DownloadListItem(
             .clip(MaterialTheme.shapes.medium),
         enableDismissFromStartToEnd = canSwipeToggle,
         enableDismissFromEndToStart = true,
-        gesturesEnabled = !isSelected,
+        gesturesEnabled = !isSelectionMode && !isSelected,
         backgroundContent = {
             val direction = dismissState.dismissDirection
             val isStartToEnd = direction == SwipeToDismissBoxValue.StartToEnd
@@ -365,11 +381,15 @@ fun DownloadListItem(
                     indication = LocalIndication.current,
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
-                        onClick(task.id)
+                        if (isSelectionMode) {
+                            onToggleSelect(task.id)
+                        } else {
+                            onClick(task.id)
+                        }
                     },
                     onLongClick = {
                         haptics.perform(BullHapticEvent.Tap)
-                        itemMenuExpanded = true
+                        onToggleSelect(task.id)
                     },
                 )
                 .semantics(mergeDescendants = true) {},
@@ -383,22 +403,53 @@ fun DownloadListItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ActivityRing(
-                    isActive = isDownloading,
-                    color = statusColor,
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = statusColor.copy(alpha = 0.14f),
-                        modifier = iconSharedModifier.size(40.dp),
+                Box(contentAlignment = Alignment.BottomEnd) {
+                    ActivityRing(
+                        isActive = isDownloading,
+                        color = statusColor,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = categoryIconVector(task.category),
-                                contentDescription = null,
-                                tint = statusColor,
-                                modifier = Modifier.size(20.dp),
-                            )
+                        Surface(
+                            shape = CircleShape,
+                            color = statusColor.copy(alpha = 0.14f),
+                            modifier = iconSharedModifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = categoryIconVector(task.category),
+                                    contentDescription = null,
+                                    tint = statusColor,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = isSelected,
+                        enter = if (reduceMotion) {
+                            fadeIn(BullMotion.feedbackTween())
+                        } else {
+                            fadeIn(BullMotion.feedbackTween()) + scaleIn(initialScale = 0.6f)
+                        },
+                        exit = if (reduceMotion) {
+                            fadeOut(BullMotion.feedbackTween())
+                        } else {
+                            fadeOut(BullMotion.feedbackTween()) + scaleOut(targetScale = 0.6f)
+                        },
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -409,8 +460,14 @@ fun DownloadListItem(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
                 ) {
-                    Text(
+                    val highlightedFileName = highlightSearchMatch(
                         text = task.fileName,
+                        query = searchQuery,
+                        highlightBg = MaterialTheme.colorScheme.primaryContainer,
+                        highlightFg = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Text(
+                        text = highlightedFileName,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -442,188 +499,223 @@ fun DownloadListItem(
                     }
                 }
 
-                AnimatedContent(
-                    targetState = task.status,
-                    transitionSpec = {
-                        if (reduceMotion) {
-                            fadeIn(BullMotion.feedbackTween()) togetherWith
-                                fadeOut(BullMotion.feedbackTween())
-                        } else {
-                            (fadeIn(BullMotion.feedbackTween()) + scaleIn(initialScale = 0.85f)) togetherWith
-                                (fadeOut(BullMotion.feedbackTween()) + scaleOut(targetScale = 0.85f))
-                        }
-                    },
-                    label = "trailing_action_${task.id}",
-                ) { status ->
-                    val actionInteractionSource = remember(status) { MutableInteractionSource() }
-                    when (status) {
-                        DownloadStatus.QUEUED,
-                        DownloadStatus.CONNECTING,
-                        DownloadStatus.DOWNLOADING,
-                        DownloadStatus.WAITING_NETWORK,
-                        DownloadStatus.WAITING_WIFI,
-                        -> {
-                            IconButton(
-                                onClick = {
-                                    haptics.perform(BullHapticEvent.Tap)
-                                    onPause(task.id)
-                                },
-                                interactionSource = actionInteractionSource,
-                                modifier = Modifier.pressScale(actionInteractionSource),
-                            ) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.ic_pause),
-                                    contentDescription = stringResource(R.string.cd_pause),
-                                )
-                            }
-                        }
-                        DownloadStatus.PAUSED -> {
-                            IconButton(
-                                onClick = {
-                                    haptics.perform(BullHapticEvent.Tap)
-                                    onResume(task.id)
-                                },
-                                interactionSource = actionInteractionSource,
-                                modifier = Modifier.pressScale(actionInteractionSource),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = stringResource(R.string.cd_resume),
-                                )
-                            }
-                        }
-                        DownloadStatus.SCHEDULED -> {
-                            IconButton(
-                                onClick = {
-                                    haptics.perform(BullHapticEvent.Tap)
-                                    onStartNow(task.id)
-                                },
-                                interactionSource = actionInteractionSource,
-                                modifier = Modifier.pressScale(actionInteractionSource),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = stringResource(R.string.action_start_now),
-                                )
-                            }
-                        }
-                        DownloadStatus.FAILED -> {
-                            IconButton(
-                                onClick = {
-                                    haptics.perform(BullHapticEvent.Tap)
-                                    onRetry(task.id)
-                                },
-                                interactionSource = actionInteractionSource,
-                                modifier = Modifier.pressScale(actionInteractionSource),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = stringResource(R.string.cd_retry),
-                                )
-                            }
-                        }
-                        DownloadStatus.COMPLETED -> {
-                            IconButton(
-                                onClick = {
-                                    haptics.perform(BullHapticEvent.Tap)
-                                    onOpen(task)
-                                },
-                                interactionSource = actionInteractionSource,
-                                modifier = Modifier.pressScale(actionInteractionSource),
-                            ) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.ic_open_in_new),
-                                    contentDescription = stringResource(R.string.cd_open_file),
-                                )
-                            }
-                        }
-                        DownloadStatus.PROCESSING -> {
-                            Spacer(modifier = Modifier.size(Dimens.MinTouchTarget))
-                        }
+                if (!isSelectionMode) {
+                    val failureStep = if (task.status == DownloadStatus.FAILED) {
+                        resolveFailureNextStep(task.errorMessage)
+                    } else {
+                        FailureNextStep.RETRY
                     }
-                }
 
-                Box {
-                    val moreInteractionSource = remember { MutableInteractionSource() }
-                    IconButton(
-                        onClick = {
-                            haptics.perform(BullHapticEvent.Tap)
-                            itemMenuExpanded = true
+                    AnimatedContent(
+                        targetState = task.status,
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                fadeIn(BullMotion.feedbackTween()) togetherWith
+                                    fadeOut(BullMotion.feedbackTween())
+                            } else {
+                                (fadeIn(BullMotion.feedbackTween()) + scaleIn(initialScale = 0.85f)) togetherWith
+                                    (fadeOut(BullMotion.feedbackTween()) + scaleOut(targetScale = 0.85f))
+                            }
                         },
-                        interactionSource = moreInteractionSource,
-                        modifier = Modifier.pressScale(moreInteractionSource),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreVert,
-                            contentDescription = stringResource(R.string.cd_more_options),
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = itemMenuExpanded,
-                        onDismissRequest = { itemMenuExpanded = false },
-                    ) {
-                        when (task.status) {
+                        label = "trailing_action_${task.id}",
+                    ) { status ->
+                        val actionInteractionSource = remember(status) { MutableInteractionSource() }
+                        val primaryAction: PrimaryActionSpec? = when (status) {
                             DownloadStatus.QUEUED,
                             DownloadStatus.CONNECTING,
                             DownloadStatus.DOWNLOADING,
                             DownloadStatus.WAITING_NETWORK,
                             DownloadStatus.WAITING_WIFI,
-                            -> {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_pause)) },
-                                    onClick = {
-                                        itemMenuExpanded = false
-                                        onPause(task.id)
-                                    },
+                            -> PrimaryActionSpec(
+                                icon = ImageVector.vectorResource(R.drawable.ic_pause),
+                                label = stringResource(R.string.action_pause),
+                                contentDescription = stringResource(R.string.cd_pause),
+                                onClick = { onPause(task.id) },
+                            )
+                            DownloadStatus.PAUSED -> PrimaryActionSpec(
+                                icon = Icons.Rounded.PlayArrow,
+                                label = stringResource(R.string.action_resume),
+                                contentDescription = stringResource(R.string.cd_resume),
+                                onClick = { onResume(task.id) },
+                            )
+                            DownloadStatus.SCHEDULED -> PrimaryActionSpec(
+                                icon = Icons.Rounded.PlayArrow,
+                                label = stringResource(R.string.action_start_now),
+                                contentDescription = stringResource(R.string.action_start_now),
+                                onClick = { onStartNow(task.id) },
+                            )
+                            DownloadStatus.FAILED -> when (failureStep) {
+                                FailureNextStep.CHANGE_FOLDER -> PrimaryActionSpec(
+                                    icon = ImageVector.vectorResource(R.drawable.ic_folder),
+                                    label = stringResource(R.string.action_change_folder),
+                                    contentDescription = stringResource(R.string.action_change_folder),
+                                    onClick = onChangeFolder,
+                                )
+                                FailureNextStep.CHECK_CONNECTION -> PrimaryActionSpec(
+                                    icon = Icons.Rounded.Settings,
+                                    label = stringResource(R.string.action_check_connection),
+                                    contentDescription = stringResource(R.string.action_check_connection),
+                                    onClick = onCheckConnection,
+                                )
+                                FailureNextStep.RETRY -> PrimaryActionSpec(
+                                    icon = Icons.Rounded.Refresh,
+                                    label = stringResource(R.string.action_retry),
+                                    contentDescription = stringResource(R.string.cd_retry),
+                                    onClick = { onRetry(task.id) },
                                 )
                             }
-                            DownloadStatus.PAUSED -> {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_resume)) },
-                                    onClick = {
-                                        itemMenuExpanded = false
-                                        onResume(task.id)
-                                    },
-                                )
-                            }
-                            DownloadStatus.SCHEDULED -> {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_start_now)) },
-                                    onClick = {
-                                        itemMenuExpanded = false
-                                        onStartNow(task.id)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_pause)) },
-                                    onClick = {
-                                        itemMenuExpanded = false
-                                        onPause(task.id)
-                                    },
-                                )
-                            }
-                            DownloadStatus.FAILED -> {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_retry)) },
-                                    onClick = {
-                                        itemMenuExpanded = false
-                                        onRetry(task.id)
-                                    },
-                                )
-                            }
-                            else -> Unit
+                            DownloadStatus.COMPLETED -> PrimaryActionSpec(
+                                icon = ImageVector.vectorResource(R.drawable.ic_open_in_new),
+                                label = stringResource(R.string.action_open),
+                                contentDescription = stringResource(R.string.cd_open_file),
+                                onClick = { onOpen(task) },
+                            )
+                            DownloadStatus.PROCESSING -> null
                         }
 
-                        if (task.status == DownloadStatus.COMPLETED) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_open)) },
+                        if (primaryAction == null) {
+                            Spacer(modifier = Modifier.size(Dimens.MinTouchTarget))
+                        } else if (showPrimaryActionLabel) {
+                            FilledTonalButton(
                                 onClick = {
-                                    itemMenuExpanded = false
-                                    onOpen(task)
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    primaryAction.onClick()
                                 },
+                                interactionSource = actionInteractionSource,
+                                contentPadding = PaddingValues(horizontal = Dimens.Space12, vertical = Dimens.Space4),
+                                modifier = Modifier
+                                    .padding(end = Dimens.Space4)
+                                    .pressScale(actionInteractionSource),
+                            ) {
+                                Icon(
+                                    imageVector = primaryAction.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(Dimens.Space4))
+                                Text(
+                                    text = primaryAction.label,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        } else {
+                            IconButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    primaryAction.onClick()
+                                },
+                                interactionSource = actionInteractionSource,
+                                modifier = Modifier.pressScale(actionInteractionSource),
+                            ) {
+                                Icon(
+                                    imageVector = primaryAction.icon,
+                                    contentDescription = primaryAction.contentDescription,
+                                )
+                            }
+                        }
+                    }
+
+                    Box {
+                        val moreInteractionSource = remember { MutableInteractionSource() }
+                        IconButton(
+                            onClick = {
+                                haptics.perform(BullHapticEvent.Tap)
+                                itemMenuExpanded = true
+                            },
+                            interactionSource = moreInteractionSource,
+                            modifier = Modifier.pressScale(moreInteractionSource),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(R.string.cd_more_options),
                             )
-                            if (item.fileExists) {
+                        }
+
+                        DropdownMenu(
+                            expanded = itemMenuExpanded,
+                            onDismissRequest = { itemMenuExpanded = false },
+                        ) {
+                            val hasPrimaryGroup = when (task.status) {
+                                DownloadStatus.QUEUED,
+                                DownloadStatus.CONNECTING,
+                                DownloadStatus.DOWNLOADING,
+                                DownloadStatus.WAITING_NETWORK,
+                                DownloadStatus.WAITING_WIFI,
+                                DownloadStatus.PAUSED,
+                                DownloadStatus.SCHEDULED,
+                                DownloadStatus.FAILED,
+                                DownloadStatus.COMPLETED,
+                                -> true
+                                DownloadStatus.PROCESSING -> false
+                            }
+
+                            when (task.status) {
+                                DownloadStatus.QUEUED,
+                                DownloadStatus.CONNECTING,
+                                DownloadStatus.DOWNLOADING,
+                                DownloadStatus.WAITING_NETWORK,
+                                DownloadStatus.WAITING_WIFI,
+                                -> {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_pause)) },
+                                        onClick = {
+                                            itemMenuExpanded = false
+                                            onPause(task.id)
+                                        },
+                                    )
+                                }
+                                DownloadStatus.PAUSED -> {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_resume)) },
+                                        onClick = {
+                                            itemMenuExpanded = false
+                                            onResume(task.id)
+                                        },
+                                    )
+                                }
+                                DownloadStatus.SCHEDULED -> {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_start_now)) },
+                                        onClick = {
+                                            itemMenuExpanded = false
+                                            onStartNow(task.id)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_pause)) },
+                                        onClick = {
+                                            itemMenuExpanded = false
+                                            onPause(task.id)
+                                        },
+                                    )
+                                }
+                                DownloadStatus.FAILED -> {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_retry)) },
+                                        onClick = {
+                                            itemMenuExpanded = false
+                                            onRetry(task.id)
+                                        },
+                                    )
+                                }
+                                DownloadStatus.COMPLETED -> {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_open)) },
+                                        onClick = {
+                                            itemMenuExpanded = false
+                                            onOpen(task)
+                                        },
+                                    )
+                                }
+                                DownloadStatus.PROCESSING -> Unit
+                            }
+
+                            if (hasPrimaryGroup) {
+                                HorizontalDivider()
+                            }
+
+                            if (task.status == DownloadStatus.COMPLETED && item.fileExists) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.action_show_in_folder)) },
                                     leadingIcon = {
@@ -638,51 +730,58 @@ fun DownloadListItem(
                                     },
                                 )
                             }
+                            if (task.status == DownloadStatus.COMPLETED) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_share)) },
+                                    onClick = {
+                                        itemMenuExpanded = false
+                                        onShare(task)
+                                    },
+                                )
+                            }
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_share)) },
+                                text = { Text(stringResource(R.string.action_copy_link)) },
                                 onClick = {
                                     itemMenuExpanded = false
-                                    onShare(task)
+                                    onCopyLink(task.url)
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_delete)) },
+                                text = { Text(stringResource(R.string.action_redownload)) },
                                 onClick = {
                                     itemMenuExpanded = false
-                                    onRequestDelete(task)
+                                    onRedownload(task)
                                 },
                             )
-                        } else if (task.status != DownloadStatus.PROCESSING) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_cancel)) },
+                                text = { Text(stringResource(R.string.action_details)) },
                                 onClick = {
                                     itemMenuExpanded = false
-                                    onRequestCancel(task)
+                                    onClick(task.id)
                                 },
                             )
-                        }
 
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_copy_link)) },
-                            onClick = {
-                                itemMenuExpanded = false
-                                onCopyLink(task.url)
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_redownload)) },
-                            onClick = {
-                                itemMenuExpanded = false
-                                onRedownload(task)
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_details)) },
-                            onClick = {
-                                itemMenuExpanded = false
-                                onClick(task.id)
-                            },
-                        )
+                            if (task.status == DownloadStatus.COMPLETED || task.status != DownloadStatus.PROCESSING) {
+                                HorizontalDivider()
+                            }
+                            if (task.status == DownloadStatus.COMPLETED) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_delete)) },
+                                    onClick = {
+                                        itemMenuExpanded = false
+                                        onRequestDelete(task)
+                                    },
+                                )
+                            } else if (task.status != DownloadStatus.PROCESSING) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_cancel)) },
+                                    onClick = {
+                                        itemMenuExpanded = false
+                                        onRequestCancel(task)
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -816,7 +915,101 @@ private fun buildStatusLine(
             }
         }
         DownloadStatus.FAILED -> {
-            task.errorMessage ?: context.getString(R.string.status_failed_fallback)
+            plainFailureReason(context, task.errorMessage)
+        }
+    }
+}
+
+private enum class FailureNextStep {
+    RETRY,
+    CHANGE_FOLDER,
+    CHECK_CONNECTION,
+}
+
+private data class PrimaryActionSpec(
+    val icon: ImageVector,
+    val label: String,
+    val contentDescription: String,
+    val onClick: () -> Unit,
+)
+
+private fun resolveFailureNextStep(errorMessage: String?): FailureNextStep {
+    val msg = errorMessage?.lowercase().orEmpty()
+    return when {
+        msg.contains("space") ||
+            msg.contains("storage") ||
+            msg.contains("enospc") ||
+            msg.contains("permission") ||
+            msg.contains("eacces") ||
+            msg.contains("folder") ||
+            msg.contains("directory") ||
+            msg.contains("read-only") ||
+            msg.contains("create file") ||
+            msg.contains("write") -> FailureNextStep.CHANGE_FOLDER
+        msg.contains("network") ||
+            msg.contains("connection") ||
+            msg.contains("connect") ||
+            msg.contains("timeout") ||
+            msg.contains("timed out") ||
+            msg.contains("unknownhost") ||
+            msg.contains("unreachable") ||
+            msg.contains("offline") ||
+            msg.contains("socket") ||
+            msg.contains("dns") ||
+            msg.contains("reset") -> FailureNextStep.CHECK_CONNECTION
+        else -> FailureNextStep.RETRY
+    }
+}
+
+private fun plainFailureReason(
+    context: android.content.Context,
+    errorMessage: String?,
+): String {
+    val raw = errorMessage?.trim().orEmpty()
+    if (raw.isEmpty()) return context.getString(R.string.status_failed_fallback)
+    val lower = raw.lowercase()
+    return when {
+        lower.contains("enospc") || lower.contains("no space") || lower.contains("disk full") ->
+            context.getString(R.string.error_reason_no_space)
+        lower.contains("permission") || lower.contains("eacces") || lower.contains("read-only") || lower.contains("folder") ->
+            context.getString(R.string.error_reason_folder_access)
+        lower.contains("timeout") || lower.contains("timed out") ->
+            context.getString(R.string.error_reason_timeout)
+        lower.contains("unknownhost") || lower.contains("dns") || lower.contains("unreachable") ||
+            lower.contains("offline") || lower.contains("network") || lower.contains("connect") ->
+            context.getString(R.string.error_reason_connection)
+        lower.contains("404") || lower.contains("not found") ->
+            context.getString(R.string.error_reason_not_found)
+        lower.contains("403") || lower.contains("401") || lower.contains("forbidden") || lower.contains("unauthorized") ->
+            context.getString(R.string.error_reason_expired_link)
+        else -> raw
+    }
+}
+
+private fun highlightSearchMatch(
+    text: String,
+    query: String,
+    highlightBg: androidx.compose.ui.graphics.Color,
+    highlightFg: androidx.compose.ui.graphics.Color,
+): AnnotatedString {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return AnnotatedString(text)
+    return buildAnnotatedString {
+        append(text)
+        var startIndex = 0
+        while (startIndex < text.length) {
+            val matchIndex = text.indexOf(trimmed, startIndex = startIndex, ignoreCase = true)
+            if (matchIndex < 0) break
+            addStyle(
+                style = SpanStyle(
+                    background = highlightBg,
+                    color = highlightFg,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                start = matchIndex,
+                end = matchIndex + trimmed.length,
+            )
+            startIndex = matchIndex + trimmed.length
         }
     }
 }

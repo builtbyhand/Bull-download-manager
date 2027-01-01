@@ -80,7 +80,6 @@
     <string name="menu_pause_all">全部暂停</string>
     <string name="menu_resume_all">全部继续</string>
     <string name="menu_clear_completed">清除已完成</string>
-    <string name="menu_sort_by">排序方式</string>
 
     <string name="search_hint">按文件名搜索</string>
 
@@ -361,5 +360,45 @@
     <string name="settings_haptics_title">触觉反馈</string>
     <plurals name="summary_active_downloads">
         <item quantity="other">正在下载 %1$d 项</item>
+    </plurals>
+
+    <string name="action_share_links">分享链接</string>
+    <string name="action_undo">撤销</string>
+    <string name="action_select_all">全选</string>
+    <string name="action_clear">清除</string>
+    <string name="action_change_folder">更改文件夹</string>
+    <string name="action_check_connection">检查连接</string>
+    <string name="cd_close_selection">退出选择</string>
+    <string name="undo_deleted_item">已删除 %1$s</string>
+    <string name="undo_cancelled_item">已取消 %1$s</string>
+    <string name="undo_cancelled_generic">已取消下载</string>
+    <string name="search_recent_title">最近搜索</string>
+    <string name="sort_filter_title">排序和筛选</string>
+    <string name="sort_by_label">排序方式</string>
+    <string name="filter_category_label">分类</string>
+    <string name="empty_search_tip">请尝试其他关键词或清除筛选条件</string>
+    <string name="empty_clear_filters">清除筛选</string>
+    <string name="empty_downloads_tip">粘贴下载链接即可开始</string>
+    <string name="empty_paste_link">粘贴链接</string>
+    <string name="empty_active_tip">正在进行和已暂停的下载会显示在这里</string>
+    <string name="empty_scheduled_tip">设置定时下载窗口以自动下载</string>
+    <string name="empty_schedule_settings">定时设置</string>
+    <string name="empty_completed_tip">已完成的文件将显示在这里</string>
+    <string name="empty_failed_tip">未能完成的下载会显示在这里</string>
+    <string name="empty_view_all">查看全部</string>
+    <string name="error_reason_no_space">可用存储空间不足</string>
+    <string name="error_reason_folder_access">无法写入所选文件夹</string>
+    <string name="error_reason_timeout">连接超时</string>
+    <string name="error_reason_connection">无法连接到服务器</string>
+    <string name="error_reason_not_found">服务器上未找到文件</string>
+    <string name="error_reason_expired_link">访问被拒绝或链接已过期</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="other">已删除 %1$d 个下载</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="other">已清除 %1$d 个已完成下载</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="other">已选择 %1$d 项</item>
     </plurals>
 </resources>

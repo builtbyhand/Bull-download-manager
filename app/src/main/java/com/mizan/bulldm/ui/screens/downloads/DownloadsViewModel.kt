@@ -15,6 +15,7 @@ import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.core.model.DownloadTask
+import com.mizan.bulldm.core.model.PendingDeletion
 import com.mizan.bulldm.core.model.SortOrder
 import com.mizan.bulldm.core.storage.StorageManager
 import com.mizan.bulldm.data.DownloadController
@@ -48,6 +49,7 @@ sealed interface DownloadsEvent {
     data object RequestNotificationPermission : DownloadsEvent
     data object RequestStoragePermission : DownloadsEvent
     data class ShowSnackbar(val message: String) : DownloadsEvent
+    data class ShowUndoSnackbar(val message: String) : DownloadsEvent
     data class LaunchIntent(val intent: Intent) : DownloadsEvent
     data class LaunchIntents(val intents: List<Intent>, val notFoundMessage: String) : DownloadsEvent
 }
@@ -58,6 +60,7 @@ private data class FilterState(
     val searchQuery: String = "",
     val isSearchActive: Boolean = false,
     val showAddSheet: Boolean = false,
+    val selectedIds: Set<String> = emptySet(),
 )
 
 @HiltViewModel
@@ -110,7 +113,13 @@ class DownloadsViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<DownloadsUiState> = combine(
-        downloadController.allDownloads,
+        combine(
+            downloadController.allDownloads,
+            settingsRepository.pendingDeletionsFlow,
+        ) { allTasks, pending ->
+            val hiddenIds = pending.mapTo(HashSet()) { it.id }
+            if (hiddenIds.isEmpty()) allTasks else allTasks.filterNot { it.id in hiddenIds }
+        },
         downloadController.liveProgress,
         settingsRepository.settingsFlow,
         filterState,
@@ -195,6 +204,8 @@ class DownloadsViewModel @Inject constructor(
             isSearchActive = filter.isSearchActive,
             sortOrder = settings.sortOrder,
             showAddSheet = filter.showAddSheet,
+            selectedIds = filter.selectedIds.intersect(tasks.mapTo(HashSet()) { it.id }),
+            recentSearches = settings.recentSearches,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -220,10 +231,104 @@ class DownloadsViewModel @Inject constructor(
         filterState.update { it.copy(searchQuery = query) }
     }
 
+    fun onSearchSubmitted(query: String) {
+        viewModelScope.launch {
+            settingsRepository.addRecentSearch(query)
+        }
+    }
+
+    fun onClearRecentSearches() {
+        viewModelScope.launch {
+            settingsRepository.clearRecentSearches()
+        }
+    }
+
     fun onSortOrderSelected(sortOrder: SortOrder) {
         viewModelScope.launch {
             settingsRepository.setSortOrder(sortOrder)
         }
+    }
+
+    fun onResetSortAndFilter() {
+        filterState.update { it.copy(selectedCategory = null) }
+        viewModelScope.launch {
+            settingsRepository.setSortOrder(SortOrder.NEWEST_FIRST)
+        }
+    }
+
+    fun onClearAllFilters() {
+        filterState.update {
+            it.copy(
+                selectedCategory = null,
+                searchQuery = "",
+                isSearchActive = false,
+            )
+        }
+        viewModelScope.launch {
+            settingsRepository.setSortOrder(SortOrder.NEWEST_FIRST)
+        }
+    }
+
+    fun onToggleSelection(downloadId: String) {
+        filterState.update { state ->
+            val next = if (downloadId in state.selectedIds) {
+                state.selectedIds - downloadId
+            } else {
+                state.selectedIds + downloadId
+            }
+            state.copy(selectedIds = next)
+        }
+    }
+
+    fun onClearSelection() {
+        filterState.update { it.copy(selectedIds = emptySet()) }
+    }
+
+    fun onSelectAllVisible() {
+        val visibleIds = uiState.value.items.mapTo(HashSet()) { it.task.id }
+        filterState.update { state ->
+            val allSelected = visibleIds.isNotEmpty() && visibleIds.all { it in state.selectedIds }
+            state.copy(selectedIds = if (allSelected) emptySet() else visibleIds)
+        }
+    }
+
+    fun onPauseSelected() {
+        val ids = uiState.value.selectedIds.toList()
+        ids.forEach { downloadController.pause(it) }
+        onClearSelection()
+    }
+
+    fun onResumeSelected() {
+        val ids = uiState.value.selectedIds.toList()
+        ids.forEach { downloadController.resume(it) }
+        onClearSelection()
+    }
+
+    fun onShareSelectedLinks() {
+        val selected = uiState.value.selectedIds
+        val urls = uiState.value.items
+            .filter { it.task.id in selected }
+            .joinToString("\n") { it.task.url }
+        if (urls.isBlank()) return
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, urls)
+        }
+        val chooser = Intent.createChooser(shareIntent, context.getString(R.string.action_share_links))
+        viewModelScope.launch {
+            _events.send(DownloadsEvent.LaunchIntent(chooser))
+        }
+        onClearSelection()
+    }
+
+    fun onDeleteSelected(deleteFile: Boolean) {
+        val ids = uiState.value.selectedIds.toList()
+        if (ids.isEmpty()) return
+        onClearSelection()
+        schedulePendingDeletion(
+            items = ids.map { PendingDeletion(id = it, deleteFile = deleteFile, isCancel = false) },
+            message = context.resources.getQuantityString(R.plurals.undo_deleted_count, ids.size, ids.size),
+        )
     }
 
     fun onAddClick() {
@@ -281,11 +386,92 @@ class DownloadsViewModel @Inject constructor(
     fun onResume(downloadId: String) = downloadController.resume(downloadId)
     fun onStartNow(downloadId: String) = downloadController.startNow(downloadId)
     fun onRetry(downloadId: String) = downloadController.retry(downloadId)
-    fun onCancel(downloadId: String) = downloadController.cancel(downloadId)
-    fun onDelete(downloadId: String, deleteFile: Boolean) = downloadController.delete(downloadId, deleteFile)
+    fun onCancel(downloadId: String) {
+        val name = uiState.value.items.firstOrNull { it.task.id == downloadId }?.task?.fileName
+        val message = if (name != null) {
+            context.getString(R.string.undo_cancelled_item, name)
+        } else {
+            context.getString(R.string.undo_cancelled_generic)
+        }
+        schedulePendingDeletion(
+            items = listOf(PendingDeletion(id = downloadId, deleteFile = false, isCancel = true)),
+            message = message,
+        )
+    }
+
+    fun onDelete(downloadId: String, deleteFile: Boolean) {
+        val name = uiState.value.items.firstOrNull { it.task.id == downloadId }?.task?.fileName
+        val message = if (name != null) {
+            context.getString(R.string.undo_deleted_item, name)
+        } else {
+            context.resources.getQuantityString(R.plurals.undo_deleted_count, 1, 1)
+        }
+        schedulePendingDeletion(
+            items = listOf(PendingDeletion(id = downloadId, deleteFile = deleteFile, isCancel = false)),
+            message = message,
+        )
+    }
+
     fun onPauseAll() = downloadController.pauseAll()
     fun onResumeAll() = downloadController.resumeAll()
-    fun onClearCompleted() = downloadController.clearCompleted()
+
+    fun onClearCompleted() {
+        val completedIds = uiState.value.items
+            .filter { it.task.status == DownloadStatus.COMPLETED }
+            .map { it.task.id }
+            .ifEmpty {
+                // Fall back to all completed downloads when currently viewing another tab
+                emptyList()
+            }
+        viewModelScope.launch {
+            downloadController.flushPendingDeletions()
+            val allCompleted = downloadController.allDownloads.first()
+                .filter { it.status == DownloadStatus.COMPLETED }
+            val targets = if (completedIds.isNotEmpty()) {
+                allCompleted.filter { it.id in completedIds }
+            } else {
+                allCompleted
+            }
+            if (targets.isEmpty()) return@launch
+            val pending = targets.map { PendingDeletion(id = it.id, deleteFile = false, isCancel = false) }
+            settingsRepository.setPendingDeletions(pending)
+            _events.send(
+                DownloadsEvent.ShowUndoSnackbar(
+                    context.resources.getQuantityString(
+                        R.plurals.undo_cleared_completed,
+                        pending.size,
+                        pending.size,
+                    ),
+                ),
+            )
+        }
+    }
+
+    fun onUndoPendingDeletion() {
+        viewModelScope.launch {
+            settingsRepository.setPendingDeletions(emptyList())
+        }
+    }
+
+    fun onCommitPendingDeletion() {
+        viewModelScope.launch {
+            downloadController.flushPendingDeletions()
+        }
+    }
+
+    private fun schedulePendingDeletion(
+        items: List<PendingDeletion>,
+        message: String,
+    ) {
+        viewModelScope.launch {
+            downloadController.flushPendingDeletions()
+            items.forEach { item ->
+                downloadController.pause(item.id)
+            }
+            settingsRepository.setPendingDeletions(items)
+            _events.send(DownloadsEvent.ShowUndoSnackbar(message))
+        }
+    }
     fun onRedownload(task: DownloadTask) = downloadController.redownload(task)
 
     fun onOpenFile(task: DownloadTask) {

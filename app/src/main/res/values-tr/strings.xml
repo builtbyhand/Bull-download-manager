@@ -80,7 +80,6 @@
     <string name="menu_pause_all">Tümünü duraklat</string>
     <string name="menu_resume_all">Tümünü devam ettir</string>
     <string name="menu_clear_completed">Tamamlananları temizle</string>
-    <string name="menu_sort_by">Sırala</string>
 
     <string name="search_hint">Dosya adına göre ara</string>
 
@@ -371,5 +370,48 @@
     <plurals name="summary_active_downloads">
         <item quantity="one">%1$d indiriliyor</item>
         <item quantity="other">%1$d indiriliyor</item>
+    </plurals>
+
+    <string name="action_share_links">Bağlantıları paylaş</string>
+    <string name="action_undo">Geri al</string>
+    <string name="action_select_all">Tümünü seç</string>
+    <string name="action_clear">Temizle</string>
+    <string name="action_change_folder">Klasörü değiştir</string>
+    <string name="action_check_connection">Bağlantıyı kontrol et</string>
+    <string name="cd_close_selection">Seçimden çık</string>
+    <string name="undo_deleted_item">%1$s silindi</string>
+    <string name="undo_cancelled_item">%1$s iptal edildi</string>
+    <string name="undo_cancelled_generic">İndirme iptal edildi</string>
+    <string name="search_recent_title">Son aramalar</string>
+    <string name="sort_filter_title">Sırala ve filtrele</string>
+    <string name="sort_by_label">Sırala</string>
+    <string name="filter_category_label">Kategori</string>
+    <string name="empty_search_tip">Farklı bir kelime deneyin veya filtreleri temizleyin</string>
+    <string name="empty_clear_filters">Filtreleri temizle</string>
+    <string name="empty_downloads_tip">Başlamak için bir indirme bağlantısı yapıştırın</string>
+    <string name="empty_paste_link">Bağlantı yapıştır</string>
+    <string name="empty_active_tip">Etkin ve duraklatılmış indirmeler burada görünür</string>
+    <string name="empty_scheduled_tip">Otomatik indirme için bir zaman aralığı ayarlayın</string>
+    <string name="empty_schedule_settings">Zamanlama ayarları</string>
+    <string name="empty_completed_tip">Tamamlanan dosyalar burada görünür</string>
+    <string name="empty_failed_tip">Tamamlanamayan indirmeler burada görünür</string>
+    <string name="empty_view_all">Tümünü gör</string>
+    <string name="error_reason_no_space">Yeterli boş depolama alanı yok</string>
+    <string name="error_reason_folder_access">Seçilen klasöre yazılamıyor</string>
+    <string name="error_reason_timeout">Bağlantı zaman aşımına uğradı</string>
+    <string name="error_reason_connection">Sunucuya ulaşılamadı</string>
+    <string name="error_reason_not_found">Dosya sunucuda bulunamadı</string>
+    <string name="error_reason_expired_link">Erişim reddedildi veya bağlantının süresi doldu</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="one">%1$d indirme silindi</item>
+        <item quantity="other">%1$d indirme silindi</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="one">%1$d tamamlanan indirme temizlendi</item>
+        <item quantity="other">%1$d tamamlanan indirme temizlendi</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d seçildi</item>
+        <item quantity="other">%1$d seçildi</item>
     </plurals>
 </resources>

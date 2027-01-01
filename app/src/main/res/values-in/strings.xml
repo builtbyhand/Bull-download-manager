@@ -80,7 +80,6 @@
     <string name="menu_pause_all">Jeda semua</string>
     <string name="menu_resume_all">Lanjutkan semua</string>
     <string name="menu_clear_completed">Hapus yang selesai</string>
-    <string name="menu_sort_by">Urutkan</string>
 
     <string name="search_hint">Cari berdasarkan nama file</string>
 
@@ -361,5 +360,45 @@
     <string name="settings_haptics_title">Umpan balik haptik</string>
     <plurals name="summary_active_downloads">
         <item quantity="other">%1$d mengunduh</item>
+    </plurals>
+
+    <string name="action_share_links">Bagikan tautan</string>
+    <string name="action_undo">Urungkan</string>
+    <string name="action_select_all">Pilih semua</string>
+    <string name="action_clear">Hapus</string>
+    <string name="action_change_folder">Ubah folder</string>
+    <string name="action_check_connection">Periksa koneksi</string>
+    <string name="cd_close_selection">Keluar dari pilihan</string>
+    <string name="undo_deleted_item">%1$s dihapus</string>
+    <string name="undo_cancelled_item">%1$s dibatalkan</string>
+    <string name="undo_cancelled_generic">Unduhan dibatalkan</string>
+    <string name="search_recent_title">Terbaru</string>
+    <string name="sort_filter_title">Urutkan &amp; filter</string>
+    <string name="sort_by_label">Urutkan berdasarkan</string>
+    <string name="filter_category_label">Kategori</string>
+    <string name="empty_search_tip">Coba kata kunci lain atau hapus filter</string>
+    <string name="empty_clear_filters">Hapus filter</string>
+    <string name="empty_downloads_tip">Tempel tautan unduhan untuk memulai</string>
+    <string name="empty_paste_link">Tempel tautan</string>
+    <string name="empty_active_tip">Unduhan aktif dan dijeda muncul di sini</string>
+    <string name="empty_scheduled_tip">Atur jadwal untuk mengunduh otomatis</string>
+    <string name="empty_schedule_settings">Pengaturan jadwal</string>
+    <string name="empty_completed_tip">File yang selesai akan muncul di sini</string>
+    <string name="empty_failed_tip">Unduhan yang gagal muncul di sini</string>
+    <string name="empty_view_all">Lihat semua</string>
+    <string name="error_reason_no_space">Ruang penyimpanan tidak cukup</string>
+    <string name="error_reason_folder_access">Tidak dapat menulis ke folder yang dipilih</string>
+    <string name="error_reason_timeout">Waktu koneksi habis</string>
+    <string name="error_reason_connection">Tidak dapat menjangkau server</string>
+    <string name="error_reason_not_found">File tidak ditemukan di server</string>
+    <string name="error_reason_expired_link">Akses ditolak atau tautan kedaluwarsa</string>
+    <plurals name="undo_deleted_count">
+        <item quantity="other">%1$d unduhan dihapus</item>
+    </plurals>
+    <plurals name="undo_cleared_completed">
+        <item quantity="other">%1$d unduhan selesai dibersihkan</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="other">%1$d dipilih</item>
     </plurals>
 </resources>

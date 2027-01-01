@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
+            downloadController.flushPendingDeletions()
             downloadController.startScheduledIfInWindow()
         }
 

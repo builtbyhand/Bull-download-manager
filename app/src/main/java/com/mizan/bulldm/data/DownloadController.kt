@@ -524,28 +524,49 @@ class DownloadController @Inject constructor(
         }
     }
 
+    suspend fun executeDeleteNow(downloadId: String, deleteFile: Boolean) {
+        val task = repository.getById(downloadId)
+        if (task != null && (
+                task.status == DownloadStatus.DOWNLOADING ||
+                    task.status == DownloadStatus.CONNECTING ||
+                    task.status == DownloadStatus.QUEUED ||
+                    task.status == DownloadStatus.PROCESSING
+                )
+        ) {
+            scheduler.pause(downloadId)
+        }
+        if (deleteFile && task != null) {
+            storageManager.deleteOutput(task.destinationType, task.destinationUri)
+        }
+        if (task?.type == DownloadType.TORRENT) {
+            storageManager.deleteTorrentStagingDir(task.infoHash)
+            storageManager.deletePrivateTorrentFile(task.infoHash)
+        } else if (task?.type == DownloadType.HLS || task?.type == DownloadType.DASH) {
+            storageManager.deleteHlsCacheDir(downloadId)
+        }
+        repository.deleteById(downloadId)
+    }
+
+    suspend fun executeCancelNow(downloadId: String) {
+        scheduler.cancel(downloadId)
+    }
+
+    suspend fun flushPendingDeletions() {
+        val pending = settingsRepository.getPendingDeletions()
+        if (pending.isEmpty()) return
+        for (item in pending) {
+            if (item.isCancel) {
+                executeCancelNow(item.id)
+            } else {
+                executeDeleteNow(item.id, item.deleteFile)
+            }
+        }
+        settingsRepository.setPendingDeletions(emptyList())
+    }
+
     fun delete(downloadId: String, deleteFile: Boolean) {
         scope.launch {
-            val task = repository.getById(downloadId)
-            if (task != null && (
-                    task.status == DownloadStatus.DOWNLOADING ||
-                        task.status == DownloadStatus.CONNECTING ||
-                        task.status == DownloadStatus.QUEUED ||
-                        task.status == DownloadStatus.PROCESSING
-                    )
-            ) {
-                scheduler.pause(downloadId)
-            }
-            if (deleteFile && task != null) {
-                storageManager.deleteOutput(task.destinationType, task.destinationUri)
-            }
-            if (task?.type == DownloadType.TORRENT) {
-                storageManager.deleteTorrentStagingDir(task.infoHash)
-                storageManager.deletePrivateTorrentFile(task.infoHash)
-            } else if (task?.type == DownloadType.HLS || task?.type == DownloadType.DASH) {
-                storageManager.deleteHlsCacheDir(downloadId)
-            }
-            repository.deleteById(downloadId)
+            executeDeleteNow(downloadId, deleteFile)
         }
     }
 
@@ -573,6 +594,7 @@ class DownloadController @Inject constructor(
     fun recoverOnAppLaunch() {
         if (DownloadService.isRunning) return
         scope.launch {
+            flushPendingDeletions()
             repository.updateStatusesBulk(
                 oldStatuses = listOf(
                     DownloadStatus.CONNECTING,

@@ -12,12 +12,15 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.mizan.bulldm.core.model.AccentColor
 import com.mizan.bulldm.core.model.AnimationMode
 import com.mizan.bulldm.core.model.AppSettings
+import com.mizan.bulldm.core.model.PendingDeletion
 import com.mizan.bulldm.core.model.SortOrder
 import com.mizan.bulldm.core.model.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.time.DayOfWeek
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -55,6 +58,8 @@ class SettingsRepository @Inject constructor(
         val SCHEDULE_SPEED_LIMIT = longPreferencesKey("schedule_speed_limit")
         val SCHEDULE_WIFI_ONLY = booleanPreferencesKey("schedule_wifi_only")
         val SCHEDULE_WINDOW_ACTIVE = booleanPreferencesKey("schedule_window_active")
+        val PENDING_DELETIONS = stringPreferencesKey("pending_deletions")
+        val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -93,7 +98,47 @@ class SettingsRepository @Inject constructor(
             scheduleSpeedLimitBytesPerSec = (prefs[Keys.SCHEDULE_SPEED_LIMIT] ?: 0L).coerceAtLeast(0L),
             scheduleWifiOnly = prefs[Keys.SCHEDULE_WIFI_ONLY] ?: false,
             scheduleWindowActive = prefs[Keys.SCHEDULE_WINDOW_ACTIVE] ?: false,
+            recentSearches = prefs[Keys.RECENT_SEARCHES]?.let { raw ->
+                runCatching { Json.decodeFromString<List<String>>(raw) }.getOrNull()
+            } ?: emptyList(),
         )
+    }
+
+    val pendingDeletionsFlow: Flow<List<PendingDeletion>> = context.settingsDataStore.data.map { prefs ->
+        prefs[Keys.PENDING_DELETIONS]?.let { raw ->
+            runCatching { Json.decodeFromString<List<PendingDeletion>>(raw) }.getOrNull()
+        } ?: emptyList()
+    }
+
+    suspend fun getPendingDeletions(): List<PendingDeletion> = pendingDeletionsFlow.first()
+
+    suspend fun setPendingDeletions(items: List<PendingDeletion>) {
+        context.settingsDataStore.edit { prefs ->
+            if (items.isEmpty()) {
+                prefs.remove(Keys.PENDING_DELETIONS)
+            } else {
+                prefs[Keys.PENDING_DELETIONS] = Json.encodeToString(items)
+            }
+        }
+    }
+
+    suspend fun addRecentSearch(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val current = prefs[Keys.RECENT_SEARCHES]?.let { raw ->
+                runCatching { Json.decodeFromString<List<String>>(raw) }.getOrNull()
+            } ?: emptyList()
+            val updated = (listOf(trimmed) + current.filterNot { it.equals(trimmed, ignoreCase = true) })
+                .take(5)
+            prefs[Keys.RECENT_SEARCHES] = Json.encodeToString(updated)
+        }
+    }
+
+    suspend fun clearRecentSearches() {
+        context.settingsDataStore.edit { prefs ->
+            prefs.remove(Keys.RECENT_SEARCHES)
+        }
     }
 
     suspend fun getSettings(): AppSettings = settingsFlow.first()

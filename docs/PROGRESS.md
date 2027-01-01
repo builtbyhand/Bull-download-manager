@@ -1403,3 +1403,34 @@ Brought the downloads list to life with a collapsible summary header, animated l
 - Replaced `AnimatedContent` around the downloads list in `DownloadsScreen.kt` with a single `Box` + single `LazyColumn`/`EmptyState`, animating tab switches with `Animatable` fade + vertical slide via `graphicsLayer`, keeping first-load stagger per tab, and resetting scroll to the top on tab change.
 - Read `SummaryHeader`'s infinite sweep state strictly inside the `Canvas` draw lambda so the header never recomposes every frame.
 - Animated `DownloadListItem`'s failure tint directly on the `Surface` `color` via `lerp` toward `errorContainer` and back instead of `drawBehind` under the surface.
+
+## Update 1.2 — Phase 3 — Easier list management
+
+### Summary
+- **6-second Undo for delete, cancel, and clear completed**: Persisted pending deletions in `SettingsRepository` (`PendingDeletion` list in DataStore), filtered them out immediately in `DownloadsViewModel`, showed a 6-second Undo snackbar in `DownloadsScreen`, and committed/flushed any un-undone deletions in `DownloadController.flushPendingDeletions()` on app startup (`MainActivity.onCreate` and `recoverOnAppLaunch`) without modifying `engine/`.
+- **Multi-select mode**: Long-press enters selection mode; tapping toggles selection with an animated check badge; contextual top bar displays an animated `RollingText` count (`N selected`) with Pause, Resume, Delete, Share links, and Select all actions plus `BackHandler` / close exit; swipe-to-dismiss is disabled during selection mode.
+- **One-tap primary actions & grouped overflow menu**: `DownloadListItem` renders a labeled `FilledTonalButton` on expanded layouts and `IconButton` on compact layouts for the state's primary action, and groups overflow menu items by frequency with dividers.
+- **Animated search & recent searches**: Search top bar expands/focuses cleanly, submits `ImeAction.Search` to `recentSearches` (capped at 5, clearable), displays recent chips when empty, and highlights matching substrings in file names.
+- **Compact Sort & Filter bottom sheet**: Replaced the separate sort dialog and static category chip row with a single `ModalBottomSheet` (`SortFilterBottomSheet`) and a compact active filter/sort chip row with a `Clear` chip under the tabs.
+- **Better empty and error states**: Added per-tab `subtitle` tips and clear action buttons (`Paste a link`, `Add download`, `Schedule settings`, `View all`, `Clear filters`) via `EmptyState`, and mapped failed download reasons to plain-language explanations with contextual next-step buttons (`Retry`, `Change folder`, `Check connection`).
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md` & `.agents/skills/antislop-ui/SKILL.md`: Replaced cluttered permanent filter strips with an on-demand `ModalBottomSheet` + active chip row and clean contextual selection bar.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Wrote concise plain-language failure reasons, empty-state tips, and action labels across English and all 12 localized `strings.xml` files.
+- `.agents/skills/antislop-human/SKILL.md`: Preserved 48dp touch targets, `BackHandler` exits, and accessible content descriptions across selection, search, and bottom sheet controls.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented durable pending-deletion persistence in DataStore + `DownloadController` without touching `engine/`.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Kept `pressScale` wired to explicit `MutableInteractionSource`s, respected `LocalReduceMotion`, and used `rememberBullHaptics()`.
+
+### Files changed
+- `app/src/main/java/com/mizan/bulldm/MainActivity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/AppSettings.kt`
+- `app/src/main/java/com/mizan/bulldm/data/DownloadController.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/EmptyState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsViewModel.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`
