@@ -55,13 +55,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -339,12 +339,18 @@ fun DownloadListItem(
             }
         },
     ) {
+        val baseColor = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        }
+        val cardColor = if (failureTintAlpha.value > 0f) {
+            lerp(baseColor, failureTintColor, failureTintAlpha.value)
+        } else {
+            baseColor
+        }
         Surface(
-            color = if (isSelected) {
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
+            color = cardColor,
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier
                 .fillMaxWidth()
@@ -353,12 +359,6 @@ fun DownloadListItem(
                     translationX = shakeOffset
                     scaleX = completionPulse.value
                     scaleY = completionPulse.value
-                }
-                .drawBehind {
-                    val alpha = failureTintAlpha.value
-                    if (alpha > 0f) {
-                        drawRect(color = failureTintColor.copy(alpha = alpha))
-                    }
                 }
                 .combinedClickable(
                     interactionSource = cardInteractionSource,

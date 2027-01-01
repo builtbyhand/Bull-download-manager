@@ -1398,3 +1398,8 @@ Brought the downloads list to life with a collapsible summary header, animated l
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
 - `docs/PROGRESS.md`
+
+### Phase 2 fixes
+- Replaced `AnimatedContent` around the downloads list in `DownloadsScreen.kt` with a single `Box` + single `LazyColumn`/`EmptyState`, animating tab switches with `Animatable` fade + vertical slide via `graphicsLayer`, keeping first-load stagger per tab, and resetting scroll to the top on tab change.
+- Read `SummaryHeader`'s infinite sweep state strictly inside the `Canvas` draw lambda so the header never recomposes every frame.
+- Animated `DownloadListItem`'s failure tint directly on the `Surface` `color` via `lerp` toward `errorContainer` and back instead of `drawBehind` under the surface.

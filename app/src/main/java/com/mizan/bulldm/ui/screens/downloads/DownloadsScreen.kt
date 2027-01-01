@@ -6,12 +6,12 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -24,9 +24,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
@@ -144,6 +141,7 @@ import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -902,11 +900,11 @@ private fun SummaryHeader(
                     )
                 }
 
-                val sweepFraction = if (reduceMotion) {
-                    0f
+                val sweepState = if (reduceMotion) {
+                    null
                 } else {
                     val transition = rememberInfiniteTransition(label = "summary_activity")
-                    val value by transition.animateFloat(
+                    transition.animateFloat(
                         initialValue = -0.35f,
                         targetValue = 1.35f,
                         animationSpec = infiniteRepeatable(
@@ -915,7 +913,6 @@ private fun SummaryHeader(
                         ),
                         label = "summary_sweep",
                     )
-                    value
                 }
                 val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                 val accentColor = MaterialTheme.colorScheme.primary
@@ -926,7 +923,8 @@ private fun SummaryHeader(
                 ) {
                     val corner = CornerRadius(size.height / 2f, size.height / 2f)
                     drawRoundRect(color = trackColor, cornerRadius = corner)
-                    if (reduceMotion) {
+                    val sweepFraction = sweepState?.value
+                    if (sweepFraction == null) {
                         drawRoundRect(color = accentColor, cornerRadius = corner)
                     } else {
                         val segWidth = size.width * 0.32f
@@ -975,34 +973,52 @@ private fun DownloadsListOrEmpty(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val animationMode = LocalAnimationMode.current
+    val tabAlpha = remember { Animatable(1f) }
+    val tabSlideY = remember { Animatable(0f) }
+    var lastTab by remember { mutableStateOf(selectedTab) }
 
-    AnimatedContent(
-        targetState = selectedTab,
-        transitionSpec = {
+    LaunchedEffect(selectedTab) {
+        if (lastTab != selectedTab) {
+            lastTab = selectedTab
+            listState.scrollToItem(0)
             if (reduceMotion) {
-                fadeIn(BullMotion.reducedFadeTween(animationMode)) togetherWith
-                    fadeOut(BullMotion.reducedFadeTween(animationMode))
+                tabSlideY.snapTo(0f)
+                if (animationMode == com.mizan.bulldm.core.model.AnimationMode.OFF) {
+                    tabAlpha.snapTo(1f)
+                } else {
+                    tabAlpha.snapTo(0f)
+                    tabAlpha.animateTo(1f, BullMotion.reducedFadeTween(animationMode))
+                }
             } else {
-                (fadeIn(BullMotion.containerTween(220)) +
-                    slideInVertically(BullMotion.containerTween(220)) { it / 24 }) togetherWith
-                    (fadeOut(BullMotion.feedbackTween(BullMotion.DurationShortMs)) +
-                        slideOutVertically(BullMotion.feedbackTween(BullMotion.DurationShortMs)) { -it / 24 })
+                tabAlpha.snapTo(0f)
+                tabSlideY.snapTo(24f)
+                launch {
+                    tabAlpha.animateTo(1f, BullMotion.containerTween(220))
+                }
+                tabSlideY.animateTo(0f, BullMotion.containerTween(220))
             }
-        },
-        label = "tab_content",
-        modifier = Modifier.fillMaxSize(),
-    ) { tab ->
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = tabAlpha.value
+                translationY = tabSlideY.value
+            },
+    ) {
         if (items.isEmpty()) {
             val emptyTitle = when {
                 isFiltering -> stringResource(R.string.empty_search_title)
-                tab == StatusTab.ALL -> stringResource(R.string.empty_downloads_title)
-                tab == StatusTab.ACTIVE -> stringResource(R.string.empty_active_title)
-                tab == StatusTab.SCHEDULED -> stringResource(R.string.empty_scheduled_title)
-                tab == StatusTab.COMPLETED -> stringResource(R.string.empty_completed_title)
-                tab == StatusTab.FAILED -> stringResource(R.string.empty_failed_title)
+                selectedTab == StatusTab.ALL -> stringResource(R.string.empty_downloads_title)
+                selectedTab == StatusTab.ACTIVE -> stringResource(R.string.empty_active_title)
+                selectedTab == StatusTab.SCHEDULED -> stringResource(R.string.empty_scheduled_title)
+                selectedTab == StatusTab.COMPLETED -> stringResource(R.string.empty_completed_title)
+                selectedTab == StatusTab.FAILED -> stringResource(R.string.empty_failed_title)
                 else -> stringResource(R.string.empty_downloads_title)
             }
-            val showAddButton = !isFiltering && tab == StatusTab.ALL
+            val showAddButton = !isFiltering && selectedTab == StatusTab.ALL
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
@@ -1014,96 +1030,95 @@ private fun DownloadsListOrEmpty(
                     onAction = if (showAddButton) onAddClick else null,
                 )
             }
-            return@AnimatedContent
-        }
-
-        var tabFirstLoadDone by remember(tab) { mutableStateOf(reduceMotion) }
-        LaunchedEffect(tab, items.isNotEmpty()) {
-            if (!reduceMotion && items.isNotEmpty() && !tabFirstLoadDone) {
-                delay((BullMotion.MaxStaggerItems * BullMotion.StaggerDelayMs).toLong() + 240L)
-                tabFirstLoadDone = true
+        } else {
+            var tabFirstLoadDone by remember(selectedTab) { mutableStateOf(reduceMotion) }
+            LaunchedEffect(selectedTab, items.isNotEmpty()) {
+                if (!reduceMotion && items.isNotEmpty() && !tabFirstLoadDone) {
+                    delay((BullMotion.MaxStaggerItems * BullMotion.StaggerDelayMs).toLong() + 240L)
+                    tabFirstLoadDone = true
+                }
             }
-        }
 
-        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = Dimens.Space16,
-                end = Dimens.Space16,
-                top = Dimens.Space4,
-                bottom = navBarBottom + 88.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
-        ) {
-            itemsIndexed(
-                items = items,
-                key = { _, item -> item.task.id },
-            ) { index, item ->
-                val itemModifier = Modifier.animateItem(
-                    fadeInSpec = if (reduceMotion) {
-                        BullMotion.reducedFadeTween(animationMode)
-                    } else {
-                        BullMotion.containerTween(220)
-                    },
-                    placementSpec = if (reduceMotion) null else BullMotion.gentleSpring(),
-                    fadeOutSpec = if (reduceMotion) {
-                        BullMotion.reducedFadeTween(animationMode)
-                    } else {
-                        BullMotion.feedbackTween(BullMotion.DurationShortMs)
-                    },
-                )
-
-                var visible by remember(tab, item.task.id) {
-                    mutableStateOf(reduceMotion || tabFirstLoadDone)
-                }
-                LaunchedEffect(tab, item.task.id, reduceMotion) {
-                    if (!reduceMotion && !visible) {
-                        val staggerMs = if (!tabFirstLoadDone) {
-                            (index.coerceAtMost(BullMotion.MaxStaggerItems - 1) * BullMotion.StaggerDelayMs).toLong()
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = Dimens.Space16,
+                    end = Dimens.Space16,
+                    top = Dimens.Space4,
+                    bottom = navBarBottom + 88.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+            ) {
+                itemsIndexed(
+                    items = items,
+                    key = { _, item -> item.task.id },
+                ) { index, item ->
+                    val itemModifier = Modifier.animateItem(
+                        fadeInSpec = if (reduceMotion) {
+                            BullMotion.reducedFadeTween(animationMode)
                         } else {
-                            0L
-                        }
-                        if (staggerMs > 0L) delay(staggerMs)
-                        visible = true
-                    }
-                }
-                val alpha by animateFloatAsState(
-                    targetValue = if (visible) 1f else 0f,
-                    animationSpec = BullMotion.containerTween(220),
-                    label = "item_entrance_${item.task.id}",
-                )
-                val slideY by animateFloatAsState(
-                    targetValue = if (visible || reduceMotion) 0f else 18f,
-                    animationSpec = BullMotion.containerTween(220),
-                    label = "item_slide_${item.task.id}",
-                )
+                            BullMotion.containerTween(220)
+                        },
+                        placementSpec = if (reduceMotion) null else BullMotion.gentleSpring(),
+                        fadeOutSpec = if (reduceMotion) {
+                            BullMotion.reducedFadeTween(animationMode)
+                        } else {
+                            BullMotion.feedbackTween(BullMotion.DurationShortMs)
+                        },
+                    )
 
-                DownloadListItem(
-                    item = item,
-                    isSelected = selectedDownloadId == item.task.id,
-                    scheduleStartLabel = scheduleStartLabel,
-                    onClick = onClick,
-                    onPause = onPause,
-                    onResume = onResume,
-                    onStartNow = onStartNow,
-                    onRetry = onRetry,
-                    onRequestCancel = onRequestCancel,
-                    onRequestDelete = onRequestDelete,
-                    onOpen = onOpenFile,
-                    onShowInFolder = onShowInFolder,
-                    onShare = onShare,
-                    onCopyLink = onCopyLink,
-                    onRedownload = onRedownload,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    modifier = itemModifier.graphicsLayer {
-                        this.alpha = alpha
-                        translationY = slideY
-                    },
-                )
+                    var visible by remember(selectedTab, item.task.id) {
+                        mutableStateOf(reduceMotion || tabFirstLoadDone)
+                    }
+                    LaunchedEffect(selectedTab, item.task.id, reduceMotion) {
+                        if (!reduceMotion && !visible) {
+                            val staggerMs = if (!tabFirstLoadDone) {
+                                (index.coerceAtMost(BullMotion.MaxStaggerItems - 1) * BullMotion.StaggerDelayMs).toLong()
+                            } else {
+                                0L
+                            }
+                            if (staggerMs > 0L) delay(staggerMs)
+                            visible = true
+                        }
+                    }
+                    val alpha by animateFloatAsState(
+                        targetValue = if (visible) 1f else 0f,
+                        animationSpec = BullMotion.containerTween(220),
+                        label = "item_entrance_${item.task.id}",
+                    )
+                    val slideY by animateFloatAsState(
+                        targetValue = if (visible || reduceMotion) 0f else 18f,
+                        animationSpec = BullMotion.containerTween(220),
+                        label = "item_slide_${item.task.id}",
+                    )
+
+                    DownloadListItem(
+                        item = item,
+                        isSelected = selectedDownloadId == item.task.id,
+                        scheduleStartLabel = scheduleStartLabel,
+                        onClick = onClick,
+                        onPause = onPause,
+                        onResume = onResume,
+                        onStartNow = onStartNow,
+                        onRetry = onRetry,
+                        onRequestCancel = onRequestCancel,
+                        onRequestDelete = onRequestDelete,
+                        onOpen = onOpenFile,
+                        onShowInFolder = onShowInFolder,
+                        onShare = onShare,
+                        onCopyLink = onCopyLink,
+                        onRedownload = onRedownload,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        modifier = itemModifier.graphicsLayer {
+                            this.alpha = alpha
+                            translationY = slideY
+                        },
+                    )
+                }
             }
         }
     }
