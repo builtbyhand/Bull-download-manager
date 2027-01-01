@@ -399,6 +399,7 @@
     <string name="error_dash_unsupported_codecs">يستخدم هذا البث تنسيقات لا يستطيع Bull DM حفظها بعد</string>
     <string name="error_dash_no_representation">لم يتم العثور على فيديو أو صوت صالح في هذا البث</string>
     <string name="settings_animations_title">الرسوم المتحركة</string>
+    <string name="settings_animations_system">اتباع النظام</string>
     <string name="settings_animations_full">كاملة</string>
     <string name="settings_animations_reduced">مخففة</string>
     <string name="settings_animations_off">إيقاف</string>

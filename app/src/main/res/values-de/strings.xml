@@ -363,6 +363,7 @@
     <string name="error_dash_unsupported_codecs">Dieser Stream verwendet Formate, die Bull DM noch nicht speichern kann</string>
     <string name="error_dash_no_representation">Kein verwendbares Video oder Audio in diesem Stream gefunden</string>
     <string name="settings_animations_title">Animationen</string>
+    <string name="settings_animations_system">Systemstandard</string>
     <string name="settings_animations_full">Vollständig</string>
     <string name="settings_animations_reduced">Reduziert</string>
     <string name="settings_animations_off">Aus</string>

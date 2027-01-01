@@ -1,6 +1,8 @@
 package com.mizan.bulldm.ui.screens.about
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,12 +92,14 @@ fun AboutScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.about_title)) },
                 navigationIcon = {
+                    val backSource = remember { MutableInteractionSource() }
                     IconButton(
                         onClick = {
                             haptics.perform(BullHapticEvent.Tap)
                             onBack()
                         },
-                        modifier = Modifier.pressScale(),
+                        interactionSource = backSource,
+                        modifier = Modifier.pressScale(backSource),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -170,11 +174,15 @@ fun AboutScreen(
                     Column(modifier = Modifier.fillMaxWidth()) {
                         AppLibraries.forEachIndexed { index, item ->
                             val rowModifier = if (item.assetFile != null) {
+                                val rowSource = remember { MutableInteractionSource() }
                                 Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = Dimens.MinTouchTarget)
-                                    .pressScale()
-                                    .clickable {
+                                    .pressScale(rowSource)
+                                    .clickable(
+                                        interactionSource = rowSource,
+                                        indication = LocalIndication.current,
+                                    ) {
                                         haptics.perform(BullHapticEvent.Tap)
                                         val text = runCatching {
                                             context.assets.open(item.assetFile)
@@ -238,12 +246,14 @@ fun AboutScreen(
                             )
                         },
                         confirmButton = {
+                            val okSource = remember { MutableInteractionSource() }
                             TextButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     selectedLicense = null
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = okSource,
+                                modifier = Modifier.pressScale(okSource),
                             ) {
                                 Text(stringResource(R.string.action_ok))
                             }

@@ -12,6 +12,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -397,12 +398,14 @@ fun DownloadsScreenContent(
                         )
                     },
                     navigationIcon = {
+                        val closeSearchSource = remember { MutableInteractionSource() }
                         IconButton(
                             onClick = {
                                 haptics.perform(BullHapticEvent.Tap)
                                 onSearchActiveChanged(false)
                             },
-                            modifier = Modifier.pressScale(),
+                            interactionSource = closeSearchSource,
+                            modifier = Modifier.pressScale(closeSearchSource),
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -412,12 +415,14 @@ fun DownloadsScreenContent(
                     },
                     actions = {
                         if (uiState.searchQuery.isNotEmpty()) {
+                            val clearSearchSource = remember { MutableInteractionSource() }
                             IconButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onSearchQueryChanged("")
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = clearSearchSource,
+                                modifier = Modifier.pressScale(clearSearchSource),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
@@ -430,12 +435,14 @@ fun DownloadsScreenContent(
                 )
             } else {
                 val actions: @Composable () -> Unit = {
+                    val searchSource = remember { MutableInteractionSource() }
                     IconButton(
                         onClick = {
                             haptics.perform(BullHapticEvent.Tap)
                             onSearchActiveChanged(true)
                         },
-                        modifier = Modifier.pressScale(),
+                        interactionSource = searchSource,
+                        modifier = Modifier.pressScale(searchSource),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
@@ -443,12 +450,14 @@ fun DownloadsScreenContent(
                         )
                     }
                     Box {
+                        val moreSource = remember { MutableInteractionSource() }
                         IconButton(
                             onClick = {
                                 haptics.perform(BullHapticEvent.Tap)
                                 menuExpanded = true
                             },
-                            modifier = Modifier.pressScale(),
+                            interactionSource = moreSource,
+                            modifier = Modifier.pressScale(moreSource),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
@@ -738,6 +747,7 @@ private fun CategoryFilterRow(
     ) {
         items(categories, key = { it.first?.name ?: "ALL" }) { (category, labelRes) ->
             val haptics = rememberBullHaptics()
+            val chipSource = remember { MutableInteractionSource() }
             val selected = selectedCategory == category
             FilterChip(
                 selected = selected,
@@ -755,8 +765,9 @@ private fun CategoryFilterRow(
                         )
                     }
                 },
+                interactionSource = chipSource,
                 modifier = Modifier
-                    .pressScale()
+                    .pressScale(chipSource)
                     .animateContentSize(),
             )
         }
@@ -893,12 +904,16 @@ private fun SortOrderDialog(
         text = {
             Column {
                 options.forEach { (order, labelRes) ->
+                    val rowSource = remember { MutableInteractionSource() }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .pressScale()
-                            .clickable {
+                            .pressScale(rowSource)
+                            .clickable(
+                                interactionSource = rowSource,
+                                indication = LocalIndication.current,
+                            ) {
                                 haptics.perform(BullHapticEvent.Tap)
                                 onSelect(order)
                             },
@@ -921,12 +936,14 @@ private fun SortOrderDialog(
             }
         },
         confirmButton = {
+            val cancelSource = remember { MutableInteractionSource() }
             TextButton(
                 onClick = {
                     haptics.perform(BullHapticEvent.Tap)
                     onDismiss()
                 },
-                modifier = Modifier.pressScale(),
+                interactionSource = cancelSource,
+                modifier = Modifier.pressScale(cancelSource),
             ) {
                 Text(stringResource(R.string.action_cancel))
             }

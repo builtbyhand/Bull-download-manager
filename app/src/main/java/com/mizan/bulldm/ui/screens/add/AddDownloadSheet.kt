@@ -10,7 +10,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -313,23 +315,27 @@ fun AddDownloadSheet(
                 Text(stringResource(R.string.torrent_ip_warning_message))
             },
             confirmButton = {
+                val okSource = remember { MutableInteractionSource() }
                 Button(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         viewModel.onConfirmIpWarning(dontShowAgain = false)
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = okSource,
+                    modifier = Modifier.pressScale(okSource),
                 ) {
                     Text(stringResource(R.string.action_ok))
                 }
             },
             dismissButton = {
+                val dontShowSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         viewModel.onConfirmIpWarning(dontShowAgain = true)
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = dontShowSource,
+                    modifier = Modifier.pressScale(dontShowSource),
                 ) {
                     Text(stringResource(R.string.torrent_ip_warning_dont_show))
                 }
@@ -493,12 +499,14 @@ private fun AddDownloadContent(
             singleLine = true,
             trailingIcon = {
                 val haptics = rememberBullHaptics()
+                val pasteSource = remember { MutableInteractionSource() }
                 IconButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         onPasteClick()
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = pasteSource,
+                    modifier = Modifier.pressScale(pasteSource),
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_content_paste),
@@ -518,15 +526,17 @@ private fun AddDownloadContent(
         }
 
         val torrentButtonHaptics = rememberBullHaptics()
+        val torrentButtonSource = remember { MutableInteractionSource() }
         OutlinedButton(
             onClick = {
                 torrentButtonHaptics.perform(BullHapticEvent.Tap)
                 onChooseTorrentFile()
             },
+            interactionSource = torrentButtonSource,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Dimens.MinTouchTarget)
-                .pressScale(),
+                .pressScale(torrentButtonSource),
         ) {
             Text(stringResource(R.string.add_choose_torrent_file))
         }
@@ -960,12 +970,16 @@ private fun AddDownloadContent(
         )
 
         val advHaptics = rememberBullHaptics()
+        val advSource = remember { MutableInteractionSource() }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Dimens.MinTouchTarget)
-                .pressScale()
-                .clickable {
+                .pressScale(advSource)
+                .clickable(
+                    interactionSource = advSource,
+                    indication = LocalIndication.current,
+                ) {
                     advHaptics.perform(BullHapticEvent.Tap)
                     onToggleAdvanced()
                 }
@@ -1128,12 +1142,15 @@ private fun AddDownloadContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val actionHaptics = rememberBullHaptics()
+            val cancelSource = remember { MutableInteractionSource() }
+            val downloadSource = remember { MutableInteractionSource() }
             TextButton(
                 onClick = {
                     actionHaptics.perform(BullHapticEvent.Tap)
                     onCancel()
                 },
-                modifier = Modifier.pressScale(),
+                interactionSource = cancelSource,
+                modifier = Modifier.pressScale(cancelSource),
             ) {
                 Text(stringResource(R.string.action_cancel))
             }
@@ -1144,7 +1161,8 @@ private fun AddDownloadContent(
                     onDownload()
                 },
                 enabled = uiState.canDownload,
-                modifier = Modifier.pressScale(enabled = uiState.canDownload),
+                interactionSource = downloadSource,
+                modifier = Modifier.pressScale(downloadSource, enabled = uiState.canDownload),
             ) {
                 if (uiState.addMode == AddMode.MULTIPLE || uiState.addMode == AddMode.WEB_PAGE) {
                     val count = if (uiState.addMode == AddMode.MULTIPLE) {
@@ -1329,12 +1347,17 @@ private fun MultipleModeContent(
 
         if (!uiState.startScheduled) {
             val startNowHaptics = rememberBullHaptics()
+            val startNowRowSource = remember { MutableInteractionSource() }
+            val startNowSwitchSource = remember { MutableInteractionSource() }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = Dimens.MinTouchTarget)
-                    .pressScale()
-                    .clickable {
+                    .pressScale(startNowRowSource)
+                    .clickable(
+                        interactionSource = startNowRowSource,
+                        indication = LocalIndication.current,
+                    ) {
                         val next = !uiState.batchStartNow
                         startNowHaptics.performToggle(next)
                         onBatchStartNowChanged(next)
@@ -1357,7 +1380,8 @@ private fun MultipleModeContent(
                         startNowHaptics.performToggle(it)
                         onBatchStartNowChanged(it)
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = startNowSwitchSource,
+                    modifier = Modifier.pressScale(startNowSwitchSource),
                 )
             }
         }
@@ -1381,6 +1405,8 @@ private fun StartWhenSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         val startHaptics = rememberBullHaptics()
+        val startNowSegSource = remember { MutableInteractionSource() }
+        val startSchedSegSource = remember { MutableInteractionSource() }
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             SegmentedButton(
                 selected = !startScheduled,
@@ -1389,9 +1415,10 @@ private fun StartWhenSection(
                     onStartScheduledChanged(false)
                 },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                interactionSource = startNowSegSource,
                 modifier = Modifier
                     .heightIn(min = Dimens.MinTouchTarget)
-                    .pressScale(),
+                    .pressScale(startNowSegSource),
             ) {
                 Text(stringResource(R.string.add_start_now))
             }
@@ -1403,9 +1430,10 @@ private fun StartWhenSection(
                     onStartScheduledChanged(true)
                 },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                interactionSource = startSchedSegSource,
                 modifier = Modifier
                     .heightIn(min = Dimens.MinTouchTarget)
-                    .pressScale(enabled = scheduleEnabled),
+                    .pressScale(startSchedSegSource, enabled = scheduleEnabled),
             ) {
                 Text(stringResource(R.string.add_start_scheduled))
             }
@@ -1588,16 +1616,18 @@ private fun WebPageModeContent(
         )
 
         val findHaptics = rememberBullHaptics()
+        val findSource = remember { MutableInteractionSource() }
         Button(
             onClick = {
                 findHaptics.perform(BullHapticEvent.Tap)
                 onFindWebPageLinks()
             },
             enabled = uiState.webPageUrl.isNotBlank() && !uiState.webPageLoading,
+            interactionSource = findSource,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Dimens.MinTouchTarget)
-                .pressScale(enabled = uiState.webPageUrl.isNotBlank() && !uiState.webPageLoading),
+                .pressScale(findSource, enabled = uiState.webPageUrl.isNotBlank() && !uiState.webPageLoading),
         ) {
             if (uiState.webPageLoading) {
                 CircularProgressIndicator(
@@ -1643,6 +1673,8 @@ private fun WebPageModeContent(
 
         if (uiState.webPageItems.isNotEmpty()) {
             val filterHaptics = rememberBullHaptics()
+            val filesChipSource = remember { MutableInteractionSource() }
+            val allChipSource = remember { MutableInteractionSource() }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
@@ -1655,7 +1687,8 @@ private fun WebPageModeContent(
                         onWebPageFilterChanged(WebPageFilter.FILES_ONLY)
                     },
                     label = { Text(stringResource(R.string.add_webpage_filter_files)) },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = filesChipSource,
+                    modifier = Modifier.pressScale(filesChipSource),
                 )
                 FilterChip(
                     selected = uiState.webPageFilter == WebPageFilter.ALL_LINKS,
@@ -1664,7 +1697,8 @@ private fun WebPageModeContent(
                         onWebPageFilterChanged(WebPageFilter.ALL_LINKS)
                     },
                     label = { Text(stringResource(R.string.add_webpage_filter_all)) },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = allChipSource,
+                    modifier = Modifier.pressScale(allChipSource),
                 )
             }
 
@@ -1676,6 +1710,7 @@ private fun WebPageModeContent(
             ) {
                 Category.entries.forEach { category ->
                     val count = counts[category] ?: 0
+                    val catSource = remember(category) { MutableInteractionSource() }
                     FilterChip(
                         selected = uiState.webPageCategoryFilter == category,
                         onClick = {
@@ -1688,7 +1723,8 @@ private fun WebPageModeContent(
                                 style = MaterialTheme.typography.labelLarge.withTabularNumerals(),
                             )
                         },
-                        modifier = Modifier.pressScale(),
+                        interactionSource = catSource,
+                        modifier = Modifier.pressScale(catSource),
                     )
                 }
             }
@@ -1785,12 +1821,16 @@ private fun WebPageModeContent(
 
             if (!uiState.startScheduled) {
                 val webPageHaptics = rememberBullHaptics()
+                val webPageRowSource = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(webPageRowSource)
+                        .clickable(
+                            interactionSource = webPageRowSource,
+                            indication = LocalIndication.current,
+                        ) {
                             val next = !uiState.webPageStartNow
                             webPageHaptics.performToggle(next)
                             onWebPageStartNowChanged(next)

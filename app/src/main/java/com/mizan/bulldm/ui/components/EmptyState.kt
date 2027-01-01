@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,13 +143,15 @@ fun EmptyState(
 
         if (actionLabel != null && onAction != null) {
             val haptics = rememberBullHaptics()
+            val interactionSource = androidx.compose.runtime.remember { MutableInteractionSource() }
             Spacer(modifier = Modifier.height(Dimens.Space16))
             Button(
                 onClick = {
                     haptics.perform(BullHapticEvent.Tap)
                     onAction()
                 },
-                modifier = Modifier.pressScale(),
+                interactionSource = interactionSource,
+                modifier = Modifier.pressScale(interactionSource = interactionSource),
             ) {
                 Text(text = actionLabel)
             }

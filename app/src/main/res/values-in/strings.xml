@@ -354,6 +354,7 @@
     <string name="error_dash_unsupported_codecs">Aliran ini menggunakan format yang belum dapat disimpan oleh Bull DM</string>
     <string name="error_dash_no_representation">Tidak ada video atau audio yang dapat digunakan dalam aliran ini</string>
     <string name="settings_animations_title">Animasi</string>
+    <string name="settings_animations_system">Ikuti sistem</string>
     <string name="settings_animations_full">Penuh</string>
     <string name="settings_animations_reduced">Dikurangi</string>
     <string name="settings_animations_off">Nonaktif</string>

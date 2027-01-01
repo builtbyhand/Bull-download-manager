@@ -8,9 +8,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,7 +86,6 @@ import com.mizan.bulldm.ui.components.BullAlertDialog
 import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
-import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.accentSwatchColor
 import com.mizan.bulldm.ui.theme.pressScale
@@ -207,7 +208,6 @@ fun SettingsScreenContent(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberBullHaptics()
-    val effectiveAnimationMode = LocalAnimationMode.current
     var showSimultaneousDialog by rememberSaveable { mutableStateOf(false) }
     var showConnectionsDialog by rememberSaveable { mutableStateOf(false) }
     var showSpeedLimitDialog by rememberSaveable { mutableStateOf(false) }
@@ -229,12 +229,14 @@ fun SettingsScreenContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
+                    val backSource = remember { MutableInteractionSource() }
                     IconButton(
                         onClick = {
                             haptics.perform(BullHapticEvent.Tap)
                             onBack()
                         },
-                        modifier = Modifier.pressScale(),
+                        interactionSource = backSource,
+                        modifier = Modifier.pressScale(backSource),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -260,12 +262,16 @@ fun SettingsScreenContent(
             ) {
                 SectionHeader(title = stringResource(R.string.settings_section_downloads))
 
+                val simSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(simSource)
+                        .clickable(
+                            interactionSource = simSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             showSimultaneousDialog = true
                         },
@@ -284,12 +290,16 @@ fun SettingsScreenContent(
                     },
                 )
 
+                val connSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(connSource)
+                        .clickable(
+                            interactionSource = connSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             showConnectionsDialog = true
                         },
@@ -308,12 +318,16 @@ fun SettingsScreenContent(
                     },
                 )
 
+                val speedSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(speedSource)
+                        .clickable(
+                            interactionSource = speedSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             showSpeedLimitDialog = true
                         },
@@ -337,12 +351,17 @@ fun SettingsScreenContent(
                     },
                 )
 
+                val wifiRowSource = remember { MutableInteractionSource() }
+                val wifiSwitchSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(wifiRowSource)
+                        .clickable(
+                            interactionSource = wifiRowSource,
+                            indication = LocalIndication.current,
+                        ) {
                             val next = !uiState.wifiOnly
                             haptics.performToggle(next)
                             onWifiOnlyChanged(next)
@@ -360,17 +379,23 @@ fun SettingsScreenContent(
                                 haptics.performToggle(it)
                                 onWifiOnlyChanged(it)
                             },
-                            modifier = Modifier.pressScale(),
+                            interactionSource = wifiSwitchSource,
+                            modifier = Modifier.pressScale(wifiSwitchSource),
                         )
                     },
                 )
 
+                val resumeRowSource = remember { MutableInteractionSource() }
+                val resumeSwitchSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(resumeRowSource)
+                        .clickable(
+                            interactionSource = resumeRowSource,
+                            indication = LocalIndication.current,
+                        ) {
                             val next = !uiState.resumeOnAppOpen
                             haptics.performToggle(next)
                             onResumeOnAppOpenChanged(next)
@@ -388,17 +413,22 @@ fun SettingsScreenContent(
                                 haptics.performToggle(it)
                                 onResumeOnAppOpenChanged(it)
                             },
-                            modifier = Modifier.pressScale(),
+                            interactionSource = resumeSwitchSource,
+                            modifier = Modifier.pressScale(resumeSwitchSource),
                         )
                     },
                 )
 
+                val saveLocSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(saveLocSource)
+                        .clickable(
+                            interactionSource = saveLocSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             showSaveLocationDialog = true
                         },
@@ -418,12 +448,16 @@ fun SettingsScreenContent(
                     },
                 )
 
+                val scheduleSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(scheduleSource)
+                        .clickable(
+                            interactionSource = scheduleSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             onOpenSchedule()
                         },
@@ -448,12 +482,16 @@ fun SettingsScreenContent(
                     },
                 )
 
+                val resetHostSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(resetHostSource)
+                        .clickable(
+                            interactionSource = resetHostSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             showResetHostLimitsDialog = true
                         },
@@ -487,12 +525,17 @@ fun SettingsScreenContent(
 
                 SectionHeader(title = stringResource(R.string.settings_section_links))
 
+                val detectRowSource = remember { MutableInteractionSource() }
+                val detectSwitchSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(detectRowSource)
+                        .clickable(
+                            interactionSource = detectRowSource,
+                            indication = LocalIndication.current,
+                        ) {
                             val next = !uiState.detectCopiedLinks
                             haptics.performToggle(next)
                             onDetectCopiedLinksChanged(next)
@@ -510,7 +553,8 @@ fun SettingsScreenContent(
                                 haptics.performToggle(it)
                                 onDetectCopiedLinksChanged(it)
                             },
-                            modifier = Modifier.pressScale(),
+                            interactionSource = detectSwitchSource,
+                            modifier = Modifier.pressScale(detectSwitchSource),
                         )
                     },
                 )
@@ -528,12 +572,16 @@ fun SettingsScreenContent(
                     Formatters.formatSpeed(uiState.torrentUploadLimitBytesPerSec)
                 }
 
+                val uploadLimitSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(uploadLimitSource)
+                        .clickable(
+                            interactionSource = uploadLimitSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             showUploadLimitDialog = true
                         },
@@ -552,12 +600,16 @@ fun SettingsScreenContent(
                     },
                 )
 
+                val ipWarningSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(ipWarningSource)
+                        .clickable(
+                            interactionSource = ipWarningSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             onShowIpWarningAgain()
                             coroutineScope.launch {
@@ -579,12 +631,16 @@ fun SettingsScreenContent(
 
                 SectionHeader(title = stringResource(R.string.settings_section_notifications))
 
+                val notifSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(notifSource)
+                        .clickable(
+                            interactionSource = notifSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             onOpenNotifications()
                         },
@@ -608,12 +664,16 @@ fun SettingsScreenContent(
                     },
                 )
 
+                val batterySource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(batterySource)
+                        .clickable(
+                            interactionSource = batterySource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             onOpenBatteryOptimization()
                         },
@@ -651,12 +711,16 @@ fun SettingsScreenContent(
                     ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
                 }
 
+                val themeSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(themeSource)
+                        .clickable(
+                            interactionSource = themeSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             showThemeDialog = true
                         },
@@ -682,12 +746,17 @@ fun SettingsScreenContent(
                 )
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val dynRowSource = remember { MutableInteractionSource() }
+                    val dynSwitchSource = remember { MutableInteractionSource() }
                     ListItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .pressScale()
-                            .clickable {
+                            .pressScale(dynRowSource)
+                            .clickable(
+                                interactionSource = dynRowSource,
+                                indication = LocalIndication.current,
+                            ) {
                                 val next = !uiState.dynamicColor
                                 haptics.performToggle(next)
                                 onDynamicColorChanged(next)
@@ -705,7 +774,8 @@ fun SettingsScreenContent(
                                     haptics.performToggle(it)
                                     onDynamicColorChanged(it)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = dynSwitchSource,
+                                modifier = Modifier.pressScale(dynSwitchSource),
                             )
                         },
                     )
@@ -722,12 +792,16 @@ fun SettingsScreenContent(
                 )
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val langSource = remember { MutableInteractionSource() }
                     ListItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .pressScale()
-                            .clickable {
+                            .pressScale(langSource)
+                            .clickable(
+                                interactionSource = langSource,
+                                indication = LocalIndication.current,
+                            ) {
                                 haptics.perform(BullHapticEvent.Tap)
                                 onOpenLanguage()
                             },
@@ -753,18 +827,23 @@ fun SettingsScreenContent(
                     )
                 }
 
-                val animationsLabel = when (effectiveAnimationMode) {
-                    AnimationMode.SYSTEM, AnimationMode.FULL -> stringResource(R.string.settings_animations_full)
+                val animationsLabel = when (uiState.animationMode) {
+                    AnimationMode.SYSTEM -> stringResource(R.string.settings_animations_system)
+                    AnimationMode.FULL -> stringResource(R.string.settings_animations_full)
                     AnimationMode.REDUCED -> stringResource(R.string.settings_animations_reduced)
                     AnimationMode.OFF -> stringResource(R.string.settings_animations_off)
                 }
 
+                val animRowSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(animRowSource)
+                        .clickable(
+                            interactionSource = animRowSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             showAnimationsDialog = true
                         },
@@ -783,12 +862,17 @@ fun SettingsScreenContent(
                     },
                 )
 
+                val hapticsRowSource = remember { MutableInteractionSource() }
+                val hapticsSwitchSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(hapticsRowSource)
+                        .clickable(
+                            interactionSource = hapticsRowSource,
+                            indication = LocalIndication.current,
+                        ) {
                             val next = !uiState.hapticsEnabled
                             if (next) haptics.performToggle(true)
                             onHapticsEnabledChanged(next)
@@ -806,7 +890,8 @@ fun SettingsScreenContent(
                                 if (it) haptics.performToggle(true)
                                 onHapticsEnabledChanged(it)
                             },
-                            modifier = Modifier.pressScale(),
+                            interactionSource = hapticsSwitchSource,
+                            modifier = Modifier.pressScale(hapticsSwitchSource),
                         )
                     },
                 )
@@ -818,12 +903,16 @@ fun SettingsScreenContent(
 
                 SectionHeader(title = stringResource(R.string.settings_section_about))
 
+                val aboutSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(aboutSource)
+                        .clickable(
+                            interactionSource = aboutSource,
+                            indication = LocalIndication.current,
+                        ) {
                             haptics.perform(BullHapticEvent.Tap)
                             onOpenAbout()
                         },
@@ -857,12 +946,16 @@ fun SettingsScreenContent(
             text = {
                 Column {
                     (1..5).forEach { count ->
+                        val rowSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
-                                .pressScale()
-                                .clickable {
+                                .pressScale(rowSource)
+                                .clickable(
+                                    interactionSource = rowSource,
+                                    indication = LocalIndication.current,
+                                ) {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onSimultaneousDownloadsChanged(count)
                                     showSimultaneousDialog = false
@@ -887,12 +980,14 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
+                val cancelSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         showSimultaneousDialog = false
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = cancelSource,
+                    modifier = Modifier.pressScale(cancelSource),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
@@ -906,6 +1001,7 @@ fun SettingsScreenContent(
             title = { Text(stringResource(R.string.settings_reset_host_limits_confirm_title)) },
             text = { Text(stringResource(R.string.settings_reset_host_limits_confirm_body)) },
             confirmButton = {
+                val resetSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
@@ -915,18 +1011,21 @@ fun SettingsScreenContent(
                             snackbarHostState.showSnackbar(hostLimitsResetMessage)
                         }
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = resetSource,
+                    modifier = Modifier.pressScale(resetSource),
                 ) {
                     Text(stringResource(R.string.action_reset))
                 }
             },
             dismissButton = {
+                val cancelSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         showResetHostLimitsDialog = false
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = cancelSource,
+                    modifier = Modifier.pressScale(cancelSource),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
@@ -956,24 +1055,28 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
+                val okSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         onConnectionsPerDownloadChanged(sliderValue)
                         showConnectionsDialog = false
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = okSource,
+                    modifier = Modifier.pressScale(okSource),
                 ) {
                     Text(stringResource(R.string.action_ok))
                 }
             },
             dismissButton = {
+                val cancelSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         showConnectionsDialog = false
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = cancelSource,
+                    modifier = Modifier.pressScale(cancelSource),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
@@ -993,12 +1096,16 @@ fun SettingsScreenContent(
                         } else {
                             Formatters.formatSpeed(limit)
                         }
+                        val rowSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
-                                .pressScale()
-                                .clickable {
+                                .pressScale(rowSource)
+                                .clickable(
+                                    interactionSource = rowSource,
+                                    indication = LocalIndication.current,
+                                ) {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onSpeedLimitChanged(limit)
                                     showSpeedLimitDialog = false
@@ -1023,12 +1130,14 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
+                val cancelSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         showSpeedLimitDialog = false
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = cancelSource,
+                    modifier = Modifier.pressScale(cancelSource),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
@@ -1048,12 +1157,16 @@ fun SettingsScreenContent(
                         } else {
                             Formatters.formatSpeed(limit)
                         }
+                        val rowSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
-                                .pressScale()
-                                .clickable {
+                                .pressScale(rowSource)
+                                .clickable(
+                                    interactionSource = rowSource,
+                                    indication = LocalIndication.current,
+                                ) {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onTorrentUploadLimitChanged(limit)
                                     showUploadLimitDialog = false
@@ -1078,12 +1191,14 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
+                val cancelSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         showUploadLimitDialog = false
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = cancelSource,
+                    modifier = Modifier.pressScale(cancelSource),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
@@ -1097,12 +1212,16 @@ fun SettingsScreenContent(
             title = { Text(stringResource(R.string.settings_save_location_title)) },
             text = {
                 Column {
+                    val defaultSource = remember { MutableInteractionSource() }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .pressScale()
-                            .clickable {
+                            .pressScale(defaultSource)
+                            .clickable(
+                                interactionSource = defaultSource,
+                                indication = LocalIndication.current,
+                            ) {
                                 haptics.perform(BullHapticEvent.Tap)
                                 onResetSaveLocation()
                                 showSaveLocationDialog = false
@@ -1123,12 +1242,16 @@ fun SettingsScreenContent(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
+                    val chooseSource = remember { MutableInteractionSource() }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .pressScale()
-                            .clickable {
+                            .pressScale(chooseSource)
+                            .clickable(
+                                interactionSource = chooseSource,
+                                indication = LocalIndication.current,
+                            ) {
                                 haptics.perform(BullHapticEvent.Tap)
                                 showSaveLocationDialog = false
                                 onChooseSaveLocation()
@@ -1152,12 +1275,14 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
+                val cancelSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         showSaveLocationDialog = false
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = cancelSource,
+                    modifier = Modifier.pressScale(cancelSource),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
@@ -1177,12 +1302,16 @@ fun SettingsScreenContent(
                             ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
                             ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
                         }
+                        val rowSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
-                                .pressScale()
-                                .clickable {
+                                .pressScale(rowSource)
+                                .clickable(
+                                    interactionSource = rowSource,
+                                    indication = LocalIndication.current,
+                                ) {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onThemeModeSelected(mode)
                                     showThemeDialog = false
@@ -1207,12 +1336,14 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
+                val cancelSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         showThemeDialog = false
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = cancelSource,
+                    modifier = Modifier.pressScale(cancelSource),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
@@ -1222,6 +1353,7 @@ fun SettingsScreenContent(
 
     if (showAnimationsDialog) {
         val choices = listOf(
+            AnimationMode.SYSTEM to stringResource(R.string.settings_animations_system),
             AnimationMode.FULL to stringResource(R.string.settings_animations_full),
             AnimationMode.REDUCED to stringResource(R.string.settings_animations_reduced),
             AnimationMode.OFF to stringResource(R.string.settings_animations_off),
@@ -1232,12 +1364,16 @@ fun SettingsScreenContent(
             text = {
                 Column {
                     choices.forEach { (mode, label) ->
+                        val rowSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
-                                .pressScale()
-                                .clickable {
+                                .pressScale(rowSource)
+                                .clickable(
+                                    interactionSource = rowSource,
+                                    indication = LocalIndication.current,
+                                ) {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onAnimationModeSelected(mode)
                                     showAnimationsDialog = false
@@ -1245,7 +1381,7 @@ fun SettingsScreenContent(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             RadioButton(
-                                selected = effectiveAnimationMode == mode,
+                                selected = uiState.animationMode == mode,
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onAnimationModeSelected(mode)
@@ -1262,12 +1398,14 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
+                val cancelSource = remember { MutableInteractionSource() }
                 TextButton(
                     onClick = {
                         haptics.perform(BullHapticEvent.Tap)
                         showAnimationsDialog = false
                     },
-                    modifier = Modifier.pressScale(),
+                    interactionSource = cancelSource,
+                    modifier = Modifier.pressScale(cancelSource),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
@@ -1343,12 +1481,17 @@ private fun AccentColorRow(
                     label = "accent_ring_width_${accent.name}",
                 )
 
+                val swatchSource = remember(accent) { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .size(Dimens.MinTouchTarget)
-                        .pressScale()
+                        .pressScale(swatchSource)
                         .clip(CircleShape)
-                        .clickable(role = Role.RadioButton) { onAccentSelected(accent) }
+                        .clickable(
+                            interactionSource = swatchSource,
+                            indication = LocalIndication.current,
+                            role = Role.RadioButton,
+                        ) { onAccentSelected(accent) }
                         .semantics {
                             contentDescription = label
                             selected = isSelected

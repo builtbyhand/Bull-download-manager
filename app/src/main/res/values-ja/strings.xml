@@ -354,6 +354,7 @@
     <string name="error_dash_unsupported_codecs">このストリームは Bull DM がまだ保存できない形式を使用しています</string>
     <string name="error_dash_no_representation">このストリームに利用可能な映像または音声が見つかりません</string>
     <string name="settings_animations_title">アニメーション</string>
+    <string name="settings_animations_system">システムに従う</string>
     <string name="settings_animations_full">フル</string>
     <string name="settings_animations_reduced">削減</string>
     <string name="settings_animations_off">オフ</string>

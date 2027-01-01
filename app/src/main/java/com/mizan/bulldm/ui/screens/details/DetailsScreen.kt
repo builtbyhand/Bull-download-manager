@@ -15,6 +15,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -208,12 +209,14 @@ fun DetailsScreenContent(
                 title = { Text(stringResource(R.string.details_title)) },
                 navigationIcon = {
                     if (showBackButton) {
+                        val backSource = remember { MutableInteractionSource() }
                         IconButton(
                             onClick = {
                                 haptics.perform(BullHapticEvent.Tap)
                                 onBack()
                             },
-                            modifier = Modifier.pressScale(),
+                            interactionSource = backSource,
+                            modifier = Modifier.pressScale(backSource),
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -319,12 +322,14 @@ fun DetailsScreenContent(
                         DownloadStatus.WAITING_NETWORK,
                         DownloadStatus.WAITING_WIFI,
                         -> {
+                            val pauseSource = remember { MutableInteractionSource() }
                             Button(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onPause(task.id)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = pauseSource,
+                                modifier = Modifier.pressScale(pauseSource),
                             ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_pause),
@@ -334,23 +339,27 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_pause))
                             }
+                            val cancelSource = remember { MutableInteractionSource() }
                             OutlinedButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     showCancelDialog = true
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = cancelSource,
+                                modifier = Modifier.pressScale(cancelSource),
                             ) {
                                 Text(stringResource(R.string.action_cancel))
                             }
                         }
                         DownloadStatus.PAUSED -> {
+                            val resumeSource = remember { MutableInteractionSource() }
                             Button(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onResume(task.id)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = resumeSource,
+                                modifier = Modifier.pressScale(resumeSource),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
@@ -360,23 +369,27 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_resume))
                             }
+                            val cancelSource = remember { MutableInteractionSource() }
                             OutlinedButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     showCancelDialog = true
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = cancelSource,
+                                modifier = Modifier.pressScale(cancelSource),
                             ) {
                                 Text(stringResource(R.string.action_cancel))
                             }
                         }
                         DownloadStatus.SCHEDULED -> {
+                            val startSource = remember { MutableInteractionSource() }
                             Button(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onStartNow(task.id)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = startSource,
+                                modifier = Modifier.pressScale(startSource),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
@@ -386,32 +399,38 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_start_now))
                             }
+                            val pauseSource = remember { MutableInteractionSource() }
                             OutlinedButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onPause(task.id)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = pauseSource,
+                                modifier = Modifier.pressScale(pauseSource),
                             ) {
                                 Text(stringResource(R.string.action_pause))
                             }
+                            val cancelSource = remember { MutableInteractionSource() }
                             OutlinedButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     showCancelDialog = true
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = cancelSource,
+                                modifier = Modifier.pressScale(cancelSource),
                             ) {
                                 Text(stringResource(R.string.action_cancel))
                             }
                         }
                         DownloadStatus.FAILED -> {
+                            val retrySource = remember { MutableInteractionSource() }
                             Button(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onRetry(task.id)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = retrySource,
+                                modifier = Modifier.pressScale(retrySource),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
@@ -421,23 +440,27 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_retry))
                             }
+                            val cancelSource = remember { MutableInteractionSource() }
                             OutlinedButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     showCancelDialog = true
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = cancelSource,
+                                modifier = Modifier.pressScale(cancelSource),
                             ) {
                                 Text(stringResource(R.string.action_cancel))
                             }
                         }
                         DownloadStatus.COMPLETED -> {
+                            val openSource = remember { MutableInteractionSource() }
                             Button(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onOpen(task)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = openSource,
+                                modifier = Modifier.pressScale(openSource),
                             ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_open_in_new),
@@ -448,12 +471,14 @@ fun DetailsScreenContent(
                                 Text(stringResource(R.string.action_open))
                             }
                             if (uiState.fileExists) {
+                                val folderSource = remember { MutableInteractionSource() }
                                 OutlinedButton(
                                     onClick = {
                                         haptics.perform(BullHapticEvent.Tap)
                                         onShowInFolder(task)
                                     },
-                                    modifier = Modifier.pressScale(),
+                                    interactionSource = folderSource,
+                                    modifier = Modifier.pressScale(folderSource),
                                 ) {
                                     Icon(
                                         imageVector = ImageVector.vectorResource(R.drawable.ic_folder),
@@ -464,12 +489,14 @@ fun DetailsScreenContent(
                                     Text(stringResource(R.string.action_show_in_folder))
                                 }
                             }
+                            val shareSource = remember { MutableInteractionSource() }
                             OutlinedButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     onShare(task)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = shareSource,
+                                modifier = Modifier.pressScale(shareSource),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Share,
@@ -479,12 +506,14 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_share))
                             }
+                            val deleteSource = remember { MutableInteractionSource() }
                             OutlinedButton(
                                 onClick = {
                                     haptics.perform(BullHapticEvent.Tap)
                                     showDeleteDialog = true
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = deleteSource,
+                                modifier = Modifier.pressScale(deleteSource),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Delete,
@@ -498,12 +527,14 @@ fun DetailsScreenContent(
                         DownloadStatus.PROCESSING -> Unit
                     }
 
+                    val copySource = remember { MutableInteractionSource() }
                     OutlinedButton(
                         onClick = {
                             haptics.perform(BullHapticEvent.Tap)
                             onCopyUrl(task.url)
                         },
-                        modifier = Modifier.pressScale(),
+                        interactionSource = copySource,
+                        modifier = Modifier.pressScale(copySource),
                     ) {
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.ic_content_copy),
@@ -1074,12 +1105,14 @@ private fun DetailUrlRow(
             )
         }
         val haptics = rememberBullHaptics()
+        val copyIconSource = remember { MutableInteractionSource() }
         IconButton(
             onClick = {
                 haptics.perform(BullHapticEvent.Tap)
                 onCopy()
             },
-            modifier = Modifier.pressScale(),
+            interactionSource = copyIconSource,
+            modifier = Modifier.pressScale(copyIconSource),
         ) {
             Icon(
                 imageVector = ImageVector.vectorResource(R.drawable.ic_content_copy),

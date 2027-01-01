@@ -10,7 +10,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -148,6 +151,7 @@ fun DownloadListItem(
         Modifier
     }
 
+    val cardInteractionSource = remember { MutableInteractionSource() }
     Surface(
         color = if (isSelected) {
             MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
@@ -157,9 +161,11 @@ fun DownloadListItem(
         shape = MaterialTheme.shapes.medium,
         modifier = modifier
             .fillMaxWidth()
-            .pressScale()
+            .pressScale(cardInteractionSource)
             .graphicsLayer { translationX = shakeOffset }
             .combinedClickable(
+                interactionSource = cardInteractionSource,
+                indication = LocalIndication.current,
                 onClick = {
                     haptics.perform(BullHapticEvent.Tap)
                     onClick(task.id)
@@ -252,6 +258,7 @@ fun DownloadListItem(
                     },
                     label = "trailing_action_${task.id}",
                 ) { status ->
+                    val actionInteractionSource = remember(status) { MutableInteractionSource() }
                     when (status) {
                         DownloadStatus.QUEUED,
                         DownloadStatus.CONNECTING,
@@ -264,7 +271,8 @@ fun DownloadListItem(
                                     haptics.perform(BullHapticEvent.Tap)
                                     onPause(task.id)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = actionInteractionSource,
+                                modifier = Modifier.pressScale(actionInteractionSource),
                             ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_pause),
@@ -278,7 +286,8 @@ fun DownloadListItem(
                                     haptics.perform(BullHapticEvent.Tap)
                                     onResume(task.id)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = actionInteractionSource,
+                                modifier = Modifier.pressScale(actionInteractionSource),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
@@ -292,7 +301,8 @@ fun DownloadListItem(
                                     haptics.perform(BullHapticEvent.Tap)
                                     onStartNow(task.id)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = actionInteractionSource,
+                                modifier = Modifier.pressScale(actionInteractionSource),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
@@ -306,7 +316,8 @@ fun DownloadListItem(
                                     haptics.perform(BullHapticEvent.Tap)
                                     onRetry(task.id)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = actionInteractionSource,
+                                modifier = Modifier.pressScale(actionInteractionSource),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
@@ -320,7 +331,8 @@ fun DownloadListItem(
                                     haptics.perform(BullHapticEvent.Tap)
                                     onOpen(task)
                                 },
-                                modifier = Modifier.pressScale(),
+                                interactionSource = actionInteractionSource,
+                                modifier = Modifier.pressScale(actionInteractionSource),
                             ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_open_in_new),
@@ -335,12 +347,14 @@ fun DownloadListItem(
                 }
 
                 Box {
+                    val moreInteractionSource = remember { MutableInteractionSource() }
                     IconButton(
                         onClick = {
                             haptics.perform(BullHapticEvent.Tap)
                             itemMenuExpanded = true
                         },
-                        modifier = Modifier.pressScale(),
+                        interactionSource = moreInteractionSource,
+                        modifier = Modifier.pressScale(moreInteractionSource),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,

@@ -363,6 +363,7 @@
     <string name="error_dash_unsupported_codecs">यह स्ट्रीम ऐसे फ़ॉर्मेट का उपयोग करती है जिन्हें Bull DM अभी सहेज नहीं सकता</string>
     <string name="error_dash_no_representation">इस स्ट्रीम में कोई उपयोगी वीडियो या ऑडियो नहीं मिला</string>
     <string name="settings_animations_title">एनीमेशन</string>
+    <string name="settings_animations_system">सिस्टम के अनुसार</string>
     <string name="settings_animations_full">पूर्ण</string>
     <string name="settings_animations_reduced">कम</string>
     <string name="settings_animations_off">बंद</string>

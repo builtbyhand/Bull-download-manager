@@ -1361,3 +1361,7 @@ Implemented the Phase 1 motion and haptic foundation across the theme, shared co
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
 - `docs/PROGRESS.md`
+
+### Phase 1 fixes
+- Removed the `pointerInput`-based `pressScale()` variant in `Motion.kt` and required an explicit `InteractionSource` shared with each `clickable`, `combinedClickable`, button, switch, or chip so scrolling never shrinks items and child presses never shrink parent cards.
+- Updated the Animations setting in `SettingsScreen.kt` to show four choices (`Follow system`, `Full`, `Reduced`, `Off`) with the saved `AnimationMode` selected and displayed in the row subtitle, adding `settings_animations_system` to all 13 `strings.xml` files.

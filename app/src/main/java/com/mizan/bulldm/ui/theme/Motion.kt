@@ -36,8 +36,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -161,39 +159,13 @@ fun resolveAnimationMode(
 
 @Composable
 fun Modifier.pressScale(
+    interactionSource: InteractionSource,
     enabled: Boolean = true,
-    interactionSource: InteractionSource? = null,
 ): Modifier {
     val reduceMotion = LocalReduceMotion.current
     if (reduceMotion || !enabled) return this
 
-    val isPressed = if (interactionSource != null) {
-        val collected by interactionSource.collectIsPressedAsState()
-        collected
-    } else {
-        var pressed by remember { mutableStateOf(false) }
-        val pointerModifier = this.pointerInput(enabled) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val anyPressed = event.changes.any { it.pressed }
-                    if (anyPressed != pressed) {
-                        pressed = anyPressed
-                    }
-                }
-            }
-        }
-        val scale by animateFloatAsState(
-            targetValue = if (pressed) BullMotion.PressScaleDown else 1f,
-            animationSpec = BullMotion.snappySpring(),
-            label = "press_scale",
-        )
-        return pointerModifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        }
-    }
-
+    val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) BullMotion.PressScaleDown else 1f,
         animationSpec = BullMotion.snappySpring(),

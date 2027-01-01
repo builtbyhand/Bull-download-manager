@@ -1,6 +1,8 @@
 package com.mizan.bulldm.ui.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +56,7 @@ fun CancelDownloadDialog(
             }
         },
         confirmButton = {
+            val confirmSource = remember { MutableInteractionSource() }
             Button(
                 onClick = {
                     haptics.perform(BullHapticEvent.Tap)
@@ -62,18 +66,21 @@ fun CancelDownloadDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                 ),
-                modifier = Modifier.pressScale(),
+                interactionSource = confirmSource,
+                modifier = Modifier.pressScale(confirmSource),
             ) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
         dismissButton = {
+            val dismissSource = remember { MutableInteractionSource() }
             TextButton(
                 onClick = {
                     haptics.perform(BullHapticEvent.Tap)
                     onDismiss()
                 },
-                modifier = Modifier.pressScale(),
+                interactionSource = dismissSource,
+                modifier = Modifier.pressScale(dismissSource),
             ) {
                 Text(stringResource(R.string.action_resume))
             }
@@ -101,12 +108,16 @@ fun DeleteDownloadDialog(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(modifier = Modifier.height(Dimens.Space12))
+                val rowSource = remember { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale()
-                        .clickable {
+                        .pressScale(rowSource)
+                        .clickable(
+                            interactionSource = rowSource,
+                            indication = LocalIndication.current,
+                        ) {
                             val next = !deleteFile
                             deleteFile = next
                             haptics.performToggle(next)
@@ -129,6 +140,7 @@ fun DeleteDownloadDialog(
             }
         },
         confirmButton = {
+            val confirmSource = remember { MutableInteractionSource() }
             Button(
                 onClick = {
                     haptics.perform(BullHapticEvent.Tap)
@@ -138,18 +150,21 @@ fun DeleteDownloadDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                 ),
-                modifier = Modifier.pressScale(),
+                interactionSource = confirmSource,
+                modifier = Modifier.pressScale(confirmSource),
             ) {
                 Text(stringResource(R.string.action_delete))
             }
         },
         dismissButton = {
+            val dismissSource = remember { MutableInteractionSource() }
             TextButton(
                 onClick = {
                     haptics.perform(BullHapticEvent.Tap)
                     onDismiss()
                 },
-                modifier = Modifier.pressScale(),
+                interactionSource = dismissSource,
+                modifier = Modifier.pressScale(dismissSource),
             ) {
                 Text(stringResource(R.string.action_cancel))
             }
@@ -173,23 +188,27 @@ fun ClearCompletedDialog(
             )
         },
         confirmButton = {
+            val confirmSource = remember { MutableInteractionSource() }
             Button(
                 onClick = {
                     haptics.perform(BullHapticEvent.Tap)
                     onConfirm()
                 },
-                modifier = Modifier.pressScale(),
+                interactionSource = confirmSource,
+                modifier = Modifier.pressScale(confirmSource),
             ) {
                 Text(stringResource(R.string.dialog_confirm_clear))
             }
         },
         dismissButton = {
+            val dismissSource = remember { MutableInteractionSource() }
             TextButton(
                 onClick = {
                     haptics.perform(BullHapticEvent.Tap)
                     onDismiss()
                 },
-                modifier = Modifier.pressScale(),
+                interactionSource = dismissSource,
+                modifier = Modifier.pressScale(dismissSource),
             ) {
                 Text(stringResource(R.string.action_cancel))
             }
