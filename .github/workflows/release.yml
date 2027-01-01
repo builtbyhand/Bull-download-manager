@@ -42,6 +42,5 @@ jobs:
         with:
           name: Bull DM ${{ github.ref_name }}
           body_path: ${{ github.ref_name == 'v1.2.0' && '.github/release-notes/v1.2.0.md' || '' }}
-          append_body: true
           files: BullDM-${{ github.ref_name }}.apk
           generate_release_notes: true
