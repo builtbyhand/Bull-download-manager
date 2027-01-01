@@ -359,4 +359,7 @@
     <string name="settings_animations_reduced">Dikurangi</string>
     <string name="settings_animations_off">Nonaktif</string>
     <string name="settings_haptics_title">Umpan balik haptik</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="other">%1$d mengunduh</item>
+    </plurals>
 </resources>

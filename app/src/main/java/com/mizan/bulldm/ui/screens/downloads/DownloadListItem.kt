@@ -4,13 +4,18 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -34,8 +41,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +54,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -65,10 +83,13 @@ import com.mizan.bulldm.ui.components.rememberFailureShakeOffset
 import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.pressScale
 import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import com.mizan.bulldm.ui.theme.withTabularNumerals
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -95,6 +116,7 @@ fun DownloadListItem(
     val context = LocalContext.current
     val haptics = rememberBullHaptics()
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
     val task = item.task
 
     var itemMenuExpanded by rememberSaveable(task.id) { mutableStateOf(false) }
@@ -109,11 +131,66 @@ fun DownloadListItem(
         task.status == DownloadStatus.WAITING_WIFI ||
         task.status == DownloadStatus.PROCESSING
 
-    val statusColor = when (task.status) {
+    val targetStatusColor = when (task.status) {
         DownloadStatus.DOWNLOADING, DownloadStatus.CONNECTING -> MaterialTheme.colorScheme.primary
         DownloadStatus.COMPLETED -> MaterialTheme.colorScheme.tertiary
         DownloadStatus.FAILED -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val statusColor by animateColorAsState(
+        targetValue = targetStatusColor,
+        animationSpec = if (reduceMotion) {
+            BullMotion.reducedFadeTween(animationMode)
+        } else {
+            BullMotion.containerTween(220)
+        },
+        label = "status_color_${task.id}",
+    )
+
+    var previousStatus by remember { mutableStateOf(task.status) }
+    var hasPlayedCompletion by rememberSaveable(task.id) { mutableStateOf(false) }
+    var showCompletionMoment by remember { mutableStateOf(false) }
+    var hasPlayedFailure by rememberSaveable(task.id) { mutableStateOf(false) }
+    val completionPulse = remember { Animatable(1f) }
+    val checkDrawProgress = remember { Animatable(0f) }
+    val failureTintAlpha = remember { Animatable(0f) }
+
+    LaunchedEffect(task.status) {
+        if (previousStatus != DownloadStatus.COMPLETED &&
+            task.status == DownloadStatus.COMPLETED &&
+            !hasPlayedCompletion
+        ) {
+            hasPlayedCompletion = true
+            showCompletionMoment = true
+            haptics.perform(BullHapticEvent.Success)
+            if (reduceMotion) {
+                checkDrawProgress.snapTo(1f)
+                delay(600L)
+            } else {
+                launch {
+                    checkDrawProgress.snapTo(0f)
+                    checkDrawProgress.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(260, easing = BullMotion.EmphasizedEaseOut),
+                    )
+                }
+                completionPulse.animateTo(1.025f, BullMotion.gentleSpring())
+                completionPulse.animateTo(1f, BullMotion.gentleSpring())
+                delay(800L)
+            }
+            showCompletionMoment = false
+        } else if (previousStatus != DownloadStatus.FAILED &&
+            task.status == DownloadStatus.FAILED &&
+            !hasPlayedFailure
+        ) {
+            hasPlayedFailure = true
+            haptics.perform(BullHapticEvent.Warning)
+            if (!reduceMotion) {
+                failureTintAlpha.snapTo(0.35f)
+                failureTintAlpha.animateTo(0f, tween(BullMotion.DurationLongMs))
+            }
+        }
+        previousStatus = task.status
     }
 
     val shakeOffset = rememberFailureShakeOffset(task.status == DownloadStatus.FAILED)
@@ -151,32 +228,152 @@ fun DownloadListItem(
         Modifier
     }
 
+    val canSwipeToggle = task.status != DownloadStatus.COMPLETED &&
+        task.status != DownloadStatus.PROCESSING
+    val dismissState = rememberSwipeToDismissBoxState()
+
+    LaunchedEffect(dismissState.currentValue) {
+        when (dismissState.currentValue) {
+            SwipeToDismissBoxValue.StartToEnd -> {
+                when (task.status) {
+                    DownloadStatus.QUEUED,
+                    DownloadStatus.CONNECTING,
+                    DownloadStatus.DOWNLOADING,
+                    DownloadStatus.WAITING_NETWORK,
+                    DownloadStatus.WAITING_WIFI,
+                    -> onPause(task.id)
+                    DownloadStatus.PAUSED -> onResume(task.id)
+                    DownloadStatus.SCHEDULED -> onStartNow(task.id)
+                    DownloadStatus.FAILED -> onRetry(task.id)
+                    else -> Unit
+                }
+                dismissState.reset()
+            }
+            SwipeToDismissBoxValue.EndToStart -> {
+                onRequestDelete(task)
+                dismissState.reset()
+            }
+            SwipeToDismissBoxValue.Settled -> Unit
+        }
+    }
+
+    LaunchedEffect(dismissState.targetValue) {
+        if (dismissState.targetValue != SwipeToDismissBoxValue.Settled) {
+            haptics.perform(BullHapticEvent.SwipeThreshold)
+        }
+    }
+
     val cardInteractionSource = remember { MutableInteractionSource() }
-    Surface(
-        color = if (isSelected) {
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        shape = MaterialTheme.shapes.medium,
+    val failureTintColor = MaterialTheme.colorScheme.errorContainer
+
+    SwipeToDismissBox(
+        state = dismissState,
         modifier = modifier
             .fillMaxWidth()
-            .pressScale(cardInteractionSource)
-            .graphicsLayer { translationX = shakeOffset }
-            .combinedClickable(
-                interactionSource = cardInteractionSource,
-                indication = LocalIndication.current,
-                onClick = {
-                    haptics.perform(BullHapticEvent.Tap)
-                    onClick(task.id)
-                },
-                onLongClick = {
-                    haptics.perform(BullHapticEvent.Tap)
-                    itemMenuExpanded = true
-                },
-            )
-            .semantics(mergeDescendants = true) {},
+            .clip(MaterialTheme.shapes.medium),
+        enableDismissFromStartToEnd = canSwipeToggle,
+        enableDismissFromEndToStart = true,
+        gesturesEnabled = !isSelected,
+        backgroundContent = {
+            val direction = dismissState.dismissDirection
+            val isStartToEnd = direction == SwipeToDismissBoxValue.StartToEnd
+            val bgColor = if (isStartToEnd) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.errorContainer
+            }
+            val fgColor = if (isStartToEnd) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onErrorContainer
+            }
+            val swipeScale = if (reduceMotion) {
+                1f
+            } else {
+                0.75f + 0.25f * dismissState.progress.coerceIn(0f, 1f)
+            }
+            val (swipeIcon, swipeLabelRes) = when {
+                !isStartToEnd -> Icons.Rounded.Delete to R.string.action_delete
+                task.status == DownloadStatus.PAUSED -> Icons.Rounded.PlayArrow to R.string.action_resume
+                task.status == DownloadStatus.SCHEDULED -> Icons.Rounded.PlayArrow to R.string.action_start_now
+                task.status == DownloadStatus.FAILED -> Icons.Rounded.Refresh to R.string.action_retry
+                else -> ImageVector.vectorResource(R.drawable.ic_pause) to R.string.action_pause
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(bgColor)
+                    .padding(horizontal = Dimens.Space24),
+                contentAlignment = if (isStartToEnd) Alignment.CenterStart else Alignment.CenterEnd,
+            ) {
+                Row(
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = swipeScale
+                        scaleY = swipeScale
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                ) {
+                    if (!isStartToEnd) {
+                        Text(
+                            text = stringResource(swipeLabelRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = fgColor,
+                        )
+                    }
+                    Icon(
+                        imageVector = swipeIcon,
+                        contentDescription = null,
+                        tint = fgColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    if (isStartToEnd) {
+                        Text(
+                            text = stringResource(swipeLabelRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = fgColor,
+                        )
+                    }
+                }
+            }
+        },
     ) {
+        Surface(
+            color = if (isSelected) {
+                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier
+                .fillMaxWidth()
+                .pressScale(cardInteractionSource)
+                .graphicsLayer {
+                    translationX = shakeOffset
+                    scaleX = completionPulse.value
+                    scaleY = completionPulse.value
+                }
+                .drawBehind {
+                    val alpha = failureTintAlpha.value
+                    if (alpha > 0f) {
+                        drawRect(color = failureTintColor.copy(alpha = alpha))
+                    }
+                }
+                .combinedClickable(
+                    interactionSource = cardInteractionSource,
+                    indication = LocalIndication.current,
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        onClick(task.id)
+                    },
+                    onLongClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        itemMenuExpanded = true
+                    },
+                )
+                .semantics(mergeDescendants = true) {},
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -490,7 +687,27 @@ fun DownloadListItem(
                 }
             }
 
-            if (isActiveProgress) {
+            if (showCompletionMoment) {
+                Spacer(modifier = Modifier.height(Dimens.Space8))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = Dimens.Space12),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                ) {
+                    AnimatedDownloadProgressBar(
+                        progress = 1f,
+                        accentColor = statusColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        modifier = progressSharedModifier.weight(1f),
+                    )
+                    CompletionCheckMark(
+                        progress = checkDrawProgress.value,
+                        color = statusColor,
+                    )
+                }
+            } else if (isActiveProgress) {
                 Spacer(modifier = Modifier.height(Dimens.Space8))
                 val hlsTotal = item.liveProgress?.hlsTotalSegments?.takeIf { it > 0 }
                     ?: task.hlsTotalSegments
@@ -510,6 +727,34 @@ fun DownloadListItem(
                 )
             }
         }
+    }
+    }
+}
+
+@Composable
+private fun CompletionCheckMark(
+    progress: Float,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier.size(16.dp)) {
+        val fullPath = Path().apply {
+            moveTo(size.width * 0.18f, size.height * 0.52f)
+            lineTo(size.width * 0.42f, size.height * 0.76f)
+            lineTo(size.width * 0.84f, size.height * 0.26f)
+        }
+        val measure = PathMeasure().apply { setPath(fullPath, false) }
+        val drawnPath = Path()
+        measure.getSegment(0f, measure.length * progress.coerceIn(0f, 1f), drawnPath, true)
+        drawPath(
+            path = drawnPath,
+            color = color,
+            style = Stroke(
+                width = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
+        )
     }
 }
 

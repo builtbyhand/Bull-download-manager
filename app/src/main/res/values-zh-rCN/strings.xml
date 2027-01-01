@@ -359,4 +359,7 @@
     <string name="settings_animations_reduced">减弱</string>
     <string name="settings_animations_off">关闭</string>
     <string name="settings_haptics_title">触觉反馈</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="other">正在下载 %1$d 项</item>
+    </plurals>
 </resources>

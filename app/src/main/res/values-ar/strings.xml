@@ -404,4 +404,12 @@
     <string name="settings_animations_reduced">مخففة</string>
     <string name="settings_animations_off">إيقاف</string>
     <string name="settings_haptics_title">الاهتزاز اللمسي</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="zero">%1$d قيد التنزيل</item>
+        <item quantity="one">تنزيل واحد (%1$d)</item>
+        <item quantity="two">تنزيلان (%1$d)</item>
+        <item quantity="few">%1$d قيد التنزيل</item>
+        <item quantity="many">%1$d قيد التنزيل</item>
+        <item quantity="other">%1$d قيد التنزيل</item>
+    </plurals>
 </resources>

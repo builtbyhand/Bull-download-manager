@@ -368,4 +368,8 @@
     <string name="settings_animations_reduced">কমানো</string>
     <string name="settings_animations_off">বন্ধ</string>
     <string name="settings_haptics_title">হ্যাপটিক ফিডব্যাক</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="one">%1$dটি ডাউনলোড হচ্ছে</item>
+        <item quantity="other">%1$dটি ডাউনলোড হচ্ছে</item>
+    </plurals>
 </resources>

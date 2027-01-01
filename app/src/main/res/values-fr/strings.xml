@@ -377,4 +377,9 @@
     <string name="settings_animations_reduced">Réduites</string>
     <string name="settings_animations_off">Désactivées</string>
     <string name="settings_haptics_title">Retour haptique</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="one">%1$d en cours</item>
+        <item quantity="many">%1$d en cours</item>
+        <item quantity="other">%1$d en cours</item>
+    </plurals>
 </resources>

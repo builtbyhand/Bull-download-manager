@@ -166,6 +166,11 @@ class DownloadsViewModel @Inject constructor(
             LocalTime.of(settings.scheduleStartHour, settings.scheduleStartMinute).format(timeFmt)
         }
 
+        val downloadingTasks = tasks.filter {
+            it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.CONNECTING
+        }
+        val totalSpeed = downloadingTasks.sumOf { liveMap[it.id]?.speedBytesPerSec ?: 0L }
+
         DownloadsUiState(
             items = sorted.map { task ->
                 val exists = task.status == DownloadStatus.COMPLETED &&
@@ -179,6 +184,8 @@ class DownloadsViewModel @Inject constructor(
             selectedTab = filter.selectedTab,
             allCount = tasks.size,
             activeCount = activeTasks.size,
+            downloadingCount = downloadingTasks.size,
+            totalSpeedBytesPerSec = totalSpeed,
             scheduledCount = scheduledTasks.size,
             completedCount = completedTasks.size,
             failedCount = failedTasks.size,

@@ -36,6 +36,8 @@ data class DownloadsUiState(
     val selectedTab: StatusTab = StatusTab.ALL,
     val allCount: Int = 0,
     val activeCount: Int = 0,
+    val downloadingCount: Int = 0,
+    val totalSpeedBytesPerSec: Long = 0L,
     val scheduledCount: Int = 0,
     val completedCount: Int = 0,
     val failedCount: Int = 0,

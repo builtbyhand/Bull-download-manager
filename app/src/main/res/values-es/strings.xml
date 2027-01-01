@@ -377,4 +377,9 @@
     <string name="settings_animations_reduced">Reducidas</string>
     <string name="settings_animations_off">Desactivadas</string>
     <string name="settings_haptics_title">Vibración táctil</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="one">%1$d descargando</item>
+        <item quantity="many">%1$d descargando</item>
+        <item quantity="other">%1$d descargando</item>
+    </plurals>
 </resources>

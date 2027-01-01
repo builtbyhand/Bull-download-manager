@@ -386,4 +386,10 @@
     <string name="settings_animations_reduced">Уменьшенные</string>
     <string name="settings_animations_off">Выкл</string>
     <string name="settings_haptics_title">Тактильный отклик</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="one">%1$d загружается</item>
+        <item quantity="few">%1$d загружаются</item>
+        <item quantity="many">%1$d загружаются</item>
+        <item quantity="other">%1$d загружается</item>
+    </plurals>
 </resources>

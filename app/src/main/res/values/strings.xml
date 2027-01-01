@@ -373,4 +373,8 @@
     <string name="settings_animations_reduced">Reduced</string>
     <string name="settings_animations_off">Off</string>
     <string name="settings_haptics_title">Haptic feedback</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="one">%1$d downloading</item>
+        <item quantity="other">%1$d downloading</item>
+    </plurals>
 </resources>

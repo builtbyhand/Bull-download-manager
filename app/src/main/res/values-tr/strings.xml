@@ -368,4 +368,8 @@
     <string name="settings_animations_reduced">Azaltılmış</string>
     <string name="settings_animations_off">Kapalı</string>
     <string name="settings_haptics_title">Dokunsal geri bildirim</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="one">%1$d indiriliyor</item>
+        <item quantity="other">%1$d indiriliyor</item>
+    </plurals>
 </resources>

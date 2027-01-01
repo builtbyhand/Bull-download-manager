@@ -368,4 +368,8 @@
     <string name="settings_animations_reduced">कम</string>
     <string name="settings_animations_off">बंद</string>
     <string name="settings_haptics_title">हैप्टिक फ़ीडबैक</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="one">%1$d डाउनलोड हो रहा है</item>
+        <item quantity="other">%1$d डाउनलोड हो रहे हैं</item>
+    </plurals>
 </resources>

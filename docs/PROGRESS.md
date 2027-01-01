@@ -1365,3 +1365,36 @@ Implemented the Phase 1 motion and haptic foundation across the theme, shared co
 ### Phase 1 fixes
 - Removed the `pointerInput`-based `pressScale()` variant in `Motion.kt` and required an explicit `InteractionSource` shared with each `clickable`, `combinedClickable`, button, switch, or chip so scrolling never shrinks items and child presses never shrink parent cards.
 - Updated the Animations setting in `SettingsScreen.kt` to show four choices (`Follow system`, `Full`, `Reduced`, `Off`) with the saved `AnimationMode` selected and displayed in the row subtitle, adding `settings_animations_system` to all 13 `strings.xml` files.
+
+## Update 1.2 — Phase 2 — The downloads list comes alive
+
+### Summary
+Brought the downloads list to life with a collapsible summary header, animated list and tab transitions, eased status/progress colors, completion and failure moments, scroll-responsive FAB behavior, and swipe actions. Added `downloadingCount` and `totalSpeedBytesPerSec` to `DownloadsUiState` and `DownloadsViewModel`. Added `SummaryHeader` above the list with rolling active count and combined live speed plus a thin animated activity bar that collapses smoothly when nothing is downloading and stays hidden on an empty list. Added `AnimatedContent` tab cross-fades with a subtle vertical offset, a spring-animated tab indicator in `StatusTabRow`, `animateItem` placement/enter/exit animations with stable keys, and first-load-of-tab-only `25 ms` staggered entrances (capped at 8 items). Upgraded `DownloadListItem` with eased `statusColor`, a one-time self-drawing check mark + subtle pulse + `Success` haptic when a visible download completes, a `Warning` haptic + fading `errorContainer` tint on failure, and `SwipeToDismissBox` swipe actions (swipe right to pause/resume/start/retry, swipe left to delete) with threshold-scaled icon/label backgrounds, `SwipeThreshold` haptics, disabled gestures when selected, and reduce-motion fallbacks. Fixed `DownloadsScreen` FAB scroll tracking via `snapshotFlow` so it shrinks on scroll down and returns on scroll up or at the top. Added `summary_active_downloads` plurals across `values/strings.xml` and all 12 localized `strings.xml` files.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Kept motion purposeful (springs for touch/swipe/tab indicator, tweens for state/color transitions) with one focal moment per event.
+- `.agents/skills/antislop-code/SKILL.md`: Kept code clean without narration comments or unused helpers.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Added natural `<plurals>` for `summary_active_downloads` across all 13 locales.
+- `.agents/skills/antislop-human/SKILL.md`: Respected `LocalReduceMotion` and `LocalHapticsEnabled` on every new animation, swipe scale, completion check, and failure tint.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Kept `SummaryHeader`, `StatusTabRow`, and `SwipeToDismissBox` responsive across compact, medium, and expanded widths.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Reused `surfaceContainerLow`, `primaryContainer`, and `errorContainer` tokens without decorative clutter.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved Bull DM's calm visual language and semantic status colors.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Reused `BullMotion`, `BullHapticEvent`, `Dimens`, and `RollingText` tokens.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented Phase 2 only without starting Phase 3 multi-select or undo.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained light/dark contrast on swipe action backgrounds and summary header.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Kept `SummaryHeader` outside `LazyColumn` and used `graphicsLayer`/`drawBehind` + stable keys so progress ticks never recompose the whole list.
+- `.agents/skills/unslop/SKILL.md`: Kept completion and failure moments brief and non-repeating.
+
+### Files changed
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsViewModel.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`

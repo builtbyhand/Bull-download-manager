@@ -6,12 +6,28 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,6 +41,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -60,7 +77,9 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -75,20 +94,23 @@ import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,16 +125,19 @@ import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.model.SortOrder
+import com.mizan.bulldm.core.util.Formatters
 import com.mizan.bulldm.ui.components.BullAlertDialog
 import com.mizan.bulldm.ui.components.CancelDownloadDialog
 import com.mizan.bulldm.ui.components.ClearCompletedDialog
 import com.mizan.bulldm.ui.components.DeleteDownloadDialog
 import com.mizan.bulldm.ui.components.EmptyState
+import com.mizan.bulldm.ui.components.RollingText
 import com.mizan.bulldm.ui.screens.add.AddDownloadSheet
 import com.mizan.bulldm.ui.screens.details.DetailsScreen
 import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.pressScale
 import com.mizan.bulldm.ui.theme.rememberBullHaptics
@@ -330,25 +355,22 @@ fun DownloadsScreenContent(
     }
 
     val listState = rememberLazyListState()
-    var previousIndex by remember { mutableIntStateOf(0) }
-    var previousOffset by remember { mutableIntStateOf(0) }
-    val isFabExpanded by remember {
-        derivedStateOf {
-            val idx = listState.firstVisibleItemIndex
-            val off = listState.firstVisibleItemScrollOffset
-            val scrollingDown = idx > previousIndex || (idx == previousIndex && off > previousOffset + 12)
-            val scrollingUp = idx < previousIndex || (idx == previousIndex && off < previousOffset - 12)
-            previousIndex = idx
-            previousOffset = off
+    var isFabExpanded by remember { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        var prevIndex = 0
+        var prevOffset = 0
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.collect { (idx, off) ->
             if (idx == 0 && off == 0) {
-                true
-            } else if (scrollingDown) {
-                false
-            } else if (scrollingUp) {
-                true
-            } else {
-                true
+                isFabExpanded = true
+            } else if (idx > prevIndex || (idx == prevIndex && off > prevOffset + 12)) {
+                isFabExpanded = false
+            } else if (idx < prevIndex || (idx == prevIndex && off < prevOffset - 12)) {
+                isFabExpanded = true
             }
+            prevIndex = idx
+            prevOffset = off
         }
     }
 
@@ -548,6 +570,12 @@ fun DownloadsScreenContent(
                     onCategorySelected = onCategorySelected,
                 )
 
+                SummaryHeader(
+                    visible = uiState.items.isNotEmpty() && uiState.downloadingCount > 0,
+                    downloadingCount = uiState.downloadingCount,
+                    totalSpeedBytesPerSec = uiState.totalSpeedBytesPerSec,
+                )
+
                 DownloadsListOrEmpty(
                     items = uiState.items,
                     selectedTab = uiState.selectedTab,
@@ -703,14 +731,59 @@ private fun StatusTabRow(
         StatusTab.FAILED to stringResource(R.string.tab_failed, failedCount),
     )
 
+    val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
+    val haptics = rememberBullHaptics()
+
     PrimaryScrollableTabRow(
         selectedTabIndex = selectedTab.ordinal,
         edgePadding = Dimens.Space16,
+        indicator = {
+            var targetLeft by remember { mutableStateOf(0.dp) }
+            var targetWidth by remember { mutableStateOf(0.dp) }
+            val springSpec = if (reduceMotion) {
+                BullMotion.reducedFadeTween<androidx.compose.ui.unit.Dp>(animationMode)
+            } else {
+                BullMotion.snappySpring()
+            }
+            val animatedLeft by animateDpAsState(
+                targetValue = targetLeft,
+                animationSpec = springSpec,
+                label = "tab_indicator_left",
+            )
+            val animatedWidth by animateDpAsState(
+                targetValue = targetWidth,
+                animationSpec = springSpec,
+                label = "tab_indicator_width",
+            )
+            val selectedIdx = selectedTab.ordinal
+            TabRowDefaults.PrimaryIndicator(
+                modifier = Modifier.tabIndicatorLayout { measurable, constraints, tabPositions ->
+                    val target = tabPositions.getOrNull(selectedIdx)
+                    if (target == null) {
+                        layout(0, 0) {}
+                    } else {
+                        targetWidth = target.contentWidth
+                        targetLeft = target.left + (target.width - target.contentWidth) / 2
+                        val widthPx = animatedWidth.roundToPx().coerceAtLeast(0)
+                        val placeable = measurable.measure(
+                            constraints.copy(minWidth = widthPx, maxWidth = widthPx),
+                        )
+                        layout(constraints.maxWidth, placeable.height) {
+                            placeable.placeRelative(animatedLeft.roundToPx(), 0)
+                        }
+                    }
+                },
+            )
+        },
     ) {
         tabs.forEach { (tab, label) ->
             Tab(
                 selected = selectedTab == tab,
-                onClick = { onTabSelected(tab) },
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onTabSelected(tab)
+                },
                 text = {
                     Text(
                         text = label,
@@ -774,6 +847,107 @@ private fun CategoryFilterRow(
     }
 }
 
+@Composable
+private fun SummaryHeader(
+    visible: Boolean,
+    downloadingCount: Int,
+    totalSpeedBytesPerSec: Long,
+) {
+    val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (reduceMotion) {
+            fadeIn(BullMotion.reducedFadeTween(animationMode))
+        } else {
+            expandVertically(BullMotion.containerTween(220)) +
+                fadeIn(BullMotion.containerTween(220))
+        },
+        exit = if (reduceMotion) {
+            fadeOut(BullMotion.reducedFadeTween(animationMode))
+        } else {
+            shrinkVertically(BullMotion.feedbackTween()) +
+                fadeOut(BullMotion.feedbackTween())
+        },
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.Space16, vertical = Dimens.Space4),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Dimens.Space16, vertical = Dimens.Space12),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RollingText(
+                        text = pluralStringResource(
+                            R.plurals.summary_active_downloads,
+                            downloadingCount,
+                            downloadingCount,
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    RollingText(
+                        text = Formatters.formatSpeed(totalSpeedBytesPerSec),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+                val sweepFraction = if (reduceMotion) {
+                    0f
+                } else {
+                    val transition = rememberInfiniteTransition(label = "summary_activity")
+                    val value by transition.animateFloat(
+                        initialValue = -0.35f,
+                        targetValue = 1.35f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 1600, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart,
+                        ),
+                        label = "summary_sweep",
+                    )
+                    value
+                }
+                val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                val accentColor = MaterialTheme.colorScheme.primary
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp),
+                ) {
+                    val corner = CornerRadius(size.height / 2f, size.height / 2f)
+                    drawRoundRect(color = trackColor, cornerRadius = corner)
+                    if (reduceMotion) {
+                        drawRoundRect(color = accentColor, cornerRadius = corner)
+                    } else {
+                        val segWidth = size.width * 0.32f
+                        val left = (sweepFraction * size.width).coerceIn(-segWidth, size.width)
+                        val right = (left + segWidth).coerceIn(0f, size.width)
+                        val clampedLeft = left.coerceAtLeast(0f)
+                        if (right > clampedLeft) {
+                            drawRoundRect(
+                                color = accentColor,
+                                topLeft = Offset(clampedLeft, 0f),
+                                size = Size(right - clampedLeft, size.height),
+                                cornerRadius = corner,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun DownloadsListOrEmpty(
@@ -799,87 +973,138 @@ private fun DownloadsListOrEmpty(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
 ) {
-    if (items.isEmpty()) {
-        val emptyTitle = when {
-            isFiltering -> stringResource(R.string.empty_search_title)
-            selectedTab == StatusTab.ALL -> stringResource(R.string.empty_downloads_title)
-            selectedTab == StatusTab.ACTIVE -> stringResource(R.string.empty_active_title)
-            selectedTab == StatusTab.SCHEDULED -> stringResource(R.string.empty_scheduled_title)
-            selectedTab == StatusTab.COMPLETED -> stringResource(R.string.empty_completed_title)
-            selectedTab == StatusTab.FAILED -> stringResource(R.string.empty_failed_title)
-            else -> stringResource(R.string.empty_downloads_title)
-        }
-        val showAddButton = !isFiltering && selectedTab == StatusTab.ALL
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            EmptyState(
-                icon = ImageVector.vectorResource(R.drawable.ic_download),
-                title = emptyTitle,
-                actionLabel = if (showAddButton) stringResource(R.string.empty_add_button) else null,
-                onAction = if (showAddButton) onAddClick else null,
-            )
-        }
-        return
-    }
-
     val reduceMotion = LocalReduceMotion.current
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val animationMode = LocalAnimationMode.current
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = Dimens.Space16,
-            end = Dimens.Space16,
-            top = Dimens.Space4,
-            bottom = navBarBottom + 88.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
-    ) {
-        itemsIndexed(
-            items = items,
-            key = { _, item -> item.task.id },
-        ) { index, item ->
-            var visible by remember(item.task.id) { mutableStateOf(reduceMotion) }
-            LaunchedEffect(item.task.id, reduceMotion) {
-                if (!reduceMotion && !visible) {
-                    val staggerMs = (index.coerceAtMost(7) * 30L)
-                    if (staggerMs > 0L) delay(staggerMs)
-                    visible = true
-                }
+    AnimatedContent(
+        targetState = selectedTab,
+        transitionSpec = {
+            if (reduceMotion) {
+                fadeIn(BullMotion.reducedFadeTween(animationMode)) togetherWith
+                    fadeOut(BullMotion.reducedFadeTween(animationMode))
+            } else {
+                (fadeIn(BullMotion.containerTween(220)) +
+                    slideInVertically(BullMotion.containerTween(220)) { it / 24 }) togetherWith
+                    (fadeOut(BullMotion.feedbackTween(BullMotion.DurationShortMs)) +
+                        slideOutVertically(BullMotion.feedbackTween(BullMotion.DurationShortMs)) { -it / 24 })
             }
-            val alpha by animateFloatAsState(
-                targetValue = if (visible) 1f else 0f,
-                animationSpec = BullMotion.containerTween(220),
-                label = "item_entrance_${item.task.id}",
-            )
+        },
+        label = "tab_content",
+        modifier = Modifier.fillMaxSize(),
+    ) { tab ->
+        if (items.isEmpty()) {
+            val emptyTitle = when {
+                isFiltering -> stringResource(R.string.empty_search_title)
+                tab == StatusTab.ALL -> stringResource(R.string.empty_downloads_title)
+                tab == StatusTab.ACTIVE -> stringResource(R.string.empty_active_title)
+                tab == StatusTab.SCHEDULED -> stringResource(R.string.empty_scheduled_title)
+                tab == StatusTab.COMPLETED -> stringResource(R.string.empty_completed_title)
+                tab == StatusTab.FAILED -> stringResource(R.string.empty_failed_title)
+                else -> stringResource(R.string.empty_downloads_title)
+            }
+            val showAddButton = !isFiltering && tab == StatusTab.ALL
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                EmptyState(
+                    icon = ImageVector.vectorResource(R.drawable.ic_download),
+                    title = emptyTitle,
+                    actionLabel = if (showAddButton) stringResource(R.string.empty_add_button) else null,
+                    onAction = if (showAddButton) onAddClick else null,
+                )
+            }
+            return@AnimatedContent
+        }
 
-            DownloadListItem(
-                item = item,
-                isSelected = selectedDownloadId == item.task.id,
-                scheduleStartLabel = scheduleStartLabel,
-                onClick = onClick,
-                onPause = onPause,
-                onResume = onResume,
-                onStartNow = onStartNow,
-                onRetry = onRetry,
-                onRequestCancel = onRequestCancel,
-                onRequestDelete = onRequestDelete,
-                onOpen = onOpenFile,
-                onShowInFolder = onShowInFolder,
-                onShare = onShare,
-                onCopyLink = onCopyLink,
-                onRedownload = onRedownload,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-                modifier = Modifier
-                    .animateItem(
-                        placementSpec = BullMotion.defaultSpring(),
-                    )
-                    .graphicsLayer { this.alpha = alpha },
-            )
+        var tabFirstLoadDone by remember(tab) { mutableStateOf(reduceMotion) }
+        LaunchedEffect(tab, items.isNotEmpty()) {
+            if (!reduceMotion && items.isNotEmpty() && !tabFirstLoadDone) {
+                delay((BullMotion.MaxStaggerItems * BullMotion.StaggerDelayMs).toLong() + 240L)
+                tabFirstLoadDone = true
+            }
+        }
+
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = Dimens.Space16,
+                end = Dimens.Space16,
+                top = Dimens.Space4,
+                bottom = navBarBottom + 88.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+        ) {
+            itemsIndexed(
+                items = items,
+                key = { _, item -> item.task.id },
+            ) { index, item ->
+                val itemModifier = Modifier.animateItem(
+                    fadeInSpec = if (reduceMotion) {
+                        BullMotion.reducedFadeTween(animationMode)
+                    } else {
+                        BullMotion.containerTween(220)
+                    },
+                    placementSpec = if (reduceMotion) null else BullMotion.gentleSpring(),
+                    fadeOutSpec = if (reduceMotion) {
+                        BullMotion.reducedFadeTween(animationMode)
+                    } else {
+                        BullMotion.feedbackTween(BullMotion.DurationShortMs)
+                    },
+                )
+
+                var visible by remember(tab, item.task.id) {
+                    mutableStateOf(reduceMotion || tabFirstLoadDone)
+                }
+                LaunchedEffect(tab, item.task.id, reduceMotion) {
+                    if (!reduceMotion && !visible) {
+                        val staggerMs = if (!tabFirstLoadDone) {
+                            (index.coerceAtMost(BullMotion.MaxStaggerItems - 1) * BullMotion.StaggerDelayMs).toLong()
+                        } else {
+                            0L
+                        }
+                        if (staggerMs > 0L) delay(staggerMs)
+                        visible = true
+                    }
+                }
+                val alpha by animateFloatAsState(
+                    targetValue = if (visible) 1f else 0f,
+                    animationSpec = BullMotion.containerTween(220),
+                    label = "item_entrance_${item.task.id}",
+                )
+                val slideY by animateFloatAsState(
+                    targetValue = if (visible || reduceMotion) 0f else 18f,
+                    animationSpec = BullMotion.containerTween(220),
+                    label = "item_slide_${item.task.id}",
+                )
+
+                DownloadListItem(
+                    item = item,
+                    isSelected = selectedDownloadId == item.task.id,
+                    scheduleStartLabel = scheduleStartLabel,
+                    onClick = onClick,
+                    onPause = onPause,
+                    onResume = onResume,
+                    onStartNow = onStartNow,
+                    onRetry = onRetry,
+                    onRequestCancel = onRequestCancel,
+                    onRequestDelete = onRequestDelete,
+                    onOpen = onOpenFile,
+                    onShowInFolder = onShowInFolder,
+                    onShare = onShare,
+                    onCopyLink = onCopyLink,
+                    onRedownload = onRedownload,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    modifier = itemModifier.graphicsLayer {
+                        this.alpha = alpha
+                        translationY = slideY
+                    },
+                )
+            }
         }
     }
 }

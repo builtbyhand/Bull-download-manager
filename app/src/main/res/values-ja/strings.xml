@@ -359,4 +359,7 @@
     <string name="settings_animations_reduced">削減</string>
     <string name="settings_animations_off">オフ</string>
     <string name="settings_haptics_title">触覚フィードバック</string>
+    <plurals name="summary_active_downloads">
+        <item quantity="other">%1$d 件ダウンロード中</item>
+    </plurals>
 </resources>
