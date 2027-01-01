@@ -39,4 +39,7 @@ data class AppSettings(
     val scheduleWifiOnly: Boolean = false,
     val scheduleWindowActive: Boolean = false,
     val recentSearches: List<String> = emptyList(),
+    val addMoreOptionsExpanded: Boolean = false,
+    val lastAddFolderUri: String? = null,
+    val lastAddConnections: Int = 8,
 )

@@ -121,6 +121,7 @@ fun DownloadListItem(
     onRedownload: (DownloadTask) -> Unit,
     modifier: Modifier = Modifier,
     isSelectionMode: Boolean = false,
+    isHighlighted: Boolean = false,
     showPrimaryActionLabel: Boolean = false,
     searchQuery: String = "",
     onToggleSelect: (String) -> Unit = {},
@@ -355,11 +356,20 @@ fun DownloadListItem(
             }
         },
     ) {
-        val baseColor = if (isSelected) {
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
+        val targetBaseColor = when {
+            isSelected -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+            isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            else -> MaterialTheme.colorScheme.surfaceContainerLow
         }
+        val baseColor by animateColorAsState(
+            targetValue = targetBaseColor,
+            animationSpec = if (reduceMotion) {
+                BullMotion.reducedFadeTween(animationMode)
+            } else {
+                BullMotion.containerTween(240)
+            },
+            label = "card_base_color_${task.id}",
+        )
         val cardColor = if (failureTintAlpha.value > 0f) {
             lerp(baseColor, failureTintColor, failureTintAlpha.value)
         } else {

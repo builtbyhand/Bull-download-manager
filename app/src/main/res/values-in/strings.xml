@@ -32,7 +32,6 @@
     <string name="add_url_label">URL Unduhan</string>
     <string name="add_url_placeholder">https://example.com/file.zip</string>
     <string name="add_file_name_label">Nama file</string>
-    <string name="add_probing">Memeriksa tautan…</string>
     <string name="add_unknown_size">Ukuran tidak diketahui</string>
     <string name="add_can_resume">Dapat dilanjutkan</string>
     <string name="add_cant_resume">Tidak dapat dilanjutkan</string>
@@ -167,8 +166,6 @@
     <string name="settings_theme_dark">Gelap</string>
     <string name="settings_dynamic_color_title">Warna dinamis</string>
     <string name="settings_section_about">Tentang</string>
-
-    <string name="add_advanced">Lanjutan</string>
     <string name="add_connections_label">Koneksi: %1$d</string>
     <string name="add_header_referer">Referer</string>
     <string name="add_header_cookie">Cookie</string>
@@ -250,7 +247,6 @@
     <string name="add_batch_links_placeholder">Tempel tautan http, https, atau magnet</string>
     <string name="add_batch_import_file">Impor dari file teks</string>
     <string name="add_batch_select_all">Pilih semua</string>
-    <string name="add_batch_select_none">Jangan pilih</string>
     <string name="add_batch_start_now">Mulai unduhan sekarang</string>
     <string name="add_batch_status_checking">Memeriksa…</string>
     <string name="add_batch_status_ready">Siap</string>
@@ -267,9 +263,6 @@
     </plurals>
     <plurals name="batch_summary_duplicate">
         <item quantity="other">%1$d sudah ada di unduhan Anda</item>
-    </plurals>
-    <plurals name="add_batch_download_count">
-        <item quantity="other">Unduh %1$d file</item>
     </plurals>
     <plurals name="add_batch_checking_links">
         <item quantity="other">Memeriksa tautan… (%1$d tersisa)</item>
@@ -399,6 +392,16 @@
         <item quantity="other">%1$d unduhan selesai dibersihkan</item>
     </plurals>
     <plurals name="selection_count">
+        <item quantity="other">%1$d dipilih</item>
+    </plurals>
+
+    <string name="add_clipboard_card_title">Tautan dari papan klip</string>
+    <string name="add_use_this_link">Gunakan tautan ini</string>
+    <string name="add_more_options">Opsi lainnya</string>
+    <string name="add_selected_with_size">%1$s, sekitar %2$s</string>
+    <string name="snackbar_added_to_downloads">Ditambahkan ke unduhan</string>
+    <string name="action_view">Lihat</string>
+    <plurals name="add_selected_count">
         <item quantity="other">%1$d dipilih</item>
     </plurals>
 </resources>

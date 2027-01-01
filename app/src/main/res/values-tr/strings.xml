@@ -32,7 +32,6 @@
     <string name="add_url_label">İndirme URL\'si</string>
     <string name="add_url_placeholder">https://example.com/file.zip</string>
     <string name="add_file_name_label">Dosya adı</string>
-    <string name="add_probing">Bağlantı kontrol ediliyor…</string>
     <string name="add_unknown_size">Bilinmeyen boyut</string>
     <string name="add_can_resume">Devam ettirilebilir</string>
     <string name="add_cant_resume">Devam ettirilemez</string>
@@ -167,8 +166,6 @@
     <string name="settings_theme_dark">Koyu</string>
     <string name="settings_dynamic_color_title">Dinamik renk</string>
     <string name="settings_section_about">Hakkında</string>
-
-    <string name="add_advanced">Gelişmiş</string>
     <string name="add_connections_label">Bağlantılar: %1$d</string>
     <string name="add_header_referer">Referer</string>
     <string name="add_header_cookie">Cookie</string>
@@ -252,7 +249,6 @@
     <string name="add_batch_links_placeholder">http, https veya magnet bağlantıları yapıştırın</string>
     <string name="add_batch_import_file">Metin dosyasından içe aktar</string>
     <string name="add_batch_select_all">Tümünü seç</string>
-    <string name="add_batch_select_none">Hiçbirini seçme</string>
     <string name="add_batch_start_now">İndirmeleri hemen başlat</string>
     <string name="add_batch_status_checking">Kontrol ediliyor…</string>
     <string name="add_batch_status_ready">Hazır</string>
@@ -272,10 +268,6 @@
     <plurals name="batch_summary_duplicate">
         <item quantity="one">%1$d zaten indirmelerinizde</item>
         <item quantity="other">%1$d zaten indirmelerinizde</item>
-    </plurals>
-    <plurals name="add_batch_download_count">
-        <item quantity="one">%1$d dosyayı indir</item>
-        <item quantity="other">%1$d dosyayı indir</item>
     </plurals>
     <plurals name="add_batch_checking_links">
         <item quantity="one">Bağlantılar kontrol ediliyor… (%1$d kaldı)</item>
@@ -411,6 +403,17 @@
         <item quantity="other">%1$d tamamlanan indirme temizlendi</item>
     </plurals>
     <plurals name="selection_count">
+        <item quantity="one">%1$d seçildi</item>
+        <item quantity="other">%1$d seçildi</item>
+    </plurals>
+
+    <string name="add_clipboard_card_title">Panodaki bağlantı</string>
+    <string name="add_use_this_link">Bu bağlantıyı kullan</string>
+    <string name="add_more_options">Diğer seçenekler</string>
+    <string name="add_selected_with_size">%1$s, yaklaşık %2$s</string>
+    <string name="snackbar_added_to_downloads">İndirmelere eklendi</string>
+    <string name="action_view">Görüntüle</string>
+    <plurals name="add_selected_count">
         <item quantity="one">%1$d seçildi</item>
         <item quantity="other">%1$d seçildi</item>
     </plurals>

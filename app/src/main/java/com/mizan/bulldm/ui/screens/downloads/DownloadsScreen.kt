@@ -104,6 +104,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -175,9 +176,13 @@ fun DownloadsScreen(
     val context = LocalContext.current
     val noAppError = stringResource(R.string.error_no_app_to_open)
     val undoActionLabel = stringResource(R.string.action_undo)
+    val addedToDownloadsMsg = stringResource(R.string.snackbar_added_to_downloads)
+    val viewActionLabel = stringResource(R.string.action_view)
     val copiedLinkPrompt = stringResource(R.string.snackbar_copied_link_prompt)
     val copiedLinkAction = stringResource(R.string.snackbar_copied_link_action)
     var pendingAddUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingViewDownloadId by rememberSaveable { mutableStateOf<String?>(null) }
+    val coroutineScope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -337,6 +342,8 @@ fun DownloadsScreen(
         onShare = viewModel::onShare,
         onCopyLink = viewModel::onCopyLink,
         onRedownload = viewModel::onRedownload,
+        scrollToDownloadId = pendingViewDownloadId,
+        onScrolledToDownload = { pendingViewDownloadId = null },
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
         modifier = modifier,
@@ -349,6 +356,23 @@ fun DownloadsScreen(
             onDismiss = {
                 pendingAddUrl = null
                 viewModel.onDismissAddSheet()
+            },
+            onAdded = { addedId ->
+                pendingAddUrl = null
+                viewModel.onDismissAddSheet()
+                if (addedId != null) {
+                    coroutineScope.launch {
+                        val result = snackbarHostState.showSnackbar(
+                            message = addedToDownloadsMsg,
+                            actionLabel = viewActionLabel,
+                            duration = SnackbarDuration.Short,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.onTabSelected(StatusTab.ALL)
+                            pendingViewDownloadId = addedId
+                        }
+                    }
+                }
             },
         )
     }
@@ -401,6 +425,8 @@ fun DownloadsScreenContent(
     onShareSelectedLinks: () -> Unit = {},
     onDeleteSelected: (Boolean) -> Unit = {},
     onPasteLinkClick: () -> Unit = onAddClick,
+    scrollToDownloadId: String? = null,
+    onScrolledToDownload: () -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -441,6 +467,26 @@ fun DownloadsScreenContent(
     }
 
     val listState = rememberLazyListState()
+    var highlightedDownloadId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(scrollToDownloadId, uiState.items) {
+        val targetId = scrollToDownloadId ?: return@LaunchedEffect
+        val index = uiState.items.indexOfFirst { it.task.id == targetId }
+        if (index >= 0) {
+            if (reduceMotion) {
+                listState.scrollToItem(index)
+            } else {
+                listState.animateScrollToItem(index)
+            }
+            onScrolledToDownload()
+            highlightedDownloadId = targetId
+        }
+    }
+    LaunchedEffect(highlightedDownloadId) {
+        if (highlightedDownloadId != null) {
+            delay(1_600L)
+            highlightedDownloadId = null
+        }
+    }
     var isFabExpanded by remember { mutableStateOf(true) }
     LaunchedEffect(listState) {
         var prevIndex = 0
@@ -834,6 +880,7 @@ fun DownloadsScreenContent(
                     isFiltering = uiState.selectedCategory != null || uiState.searchQuery.isNotBlank(),
                     isSelectionMode = uiState.isSelectionMode,
                     selectedIds = uiState.selectedIds,
+                    highlightedDownloadId = highlightedDownloadId,
                     showPrimaryActionLabel = isExpandedWidth,
                     searchQuery = uiState.searchQuery,
                     selectedDownloadId = if (isExpandedWidth) selectedDownloadId else null,
@@ -1336,6 +1383,7 @@ private fun DownloadsListOrEmpty(
     isFiltering: Boolean,
     isSelectionMode: Boolean,
     selectedIds: Set<String>,
+    highlightedDownloadId: String?,
     showPrimaryActionLabel: Boolean,
     searchQuery: String,
     selectedDownloadId: String?,
@@ -1533,6 +1581,7 @@ private fun DownloadsListOrEmpty(
                         },
                         scheduleStartLabel = scheduleStartLabel,
                         isSelectionMode = isSelectionMode,
+                        isHighlighted = item.task.id == highlightedDownloadId,
                         showPrimaryActionLabel = showPrimaryActionLabel,
                         searchQuery = searchQuery,
                         onClick = onClick,

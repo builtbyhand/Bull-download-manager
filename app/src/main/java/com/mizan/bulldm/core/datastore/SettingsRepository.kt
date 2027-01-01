@@ -60,6 +60,9 @@ class SettingsRepository @Inject constructor(
         val SCHEDULE_WINDOW_ACTIVE = booleanPreferencesKey("schedule_window_active")
         val PENDING_DELETIONS = stringPreferencesKey("pending_deletions")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
+        val ADD_MORE_OPTIONS_EXPANDED = booleanPreferencesKey("add_more_options_expanded")
+        val LAST_ADD_FOLDER_URI = stringPreferencesKey("last_add_folder_uri")
+        val LAST_ADD_CONNECTIONS = intPreferencesKey("last_add_connections")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -101,6 +104,15 @@ class SettingsRepository @Inject constructor(
             recentSearches = prefs[Keys.RECENT_SEARCHES]?.let { raw ->
                 runCatching { Json.decodeFromString<List<String>>(raw) }.getOrNull()
             } ?: emptyList(),
+            addMoreOptionsExpanded = prefs[Keys.ADD_MORE_OPTIONS_EXPANDED] ?: false,
+            lastAddFolderUri = if (prefs.contains(Keys.LAST_ADD_FOLDER_URI)) {
+                prefs[Keys.LAST_ADD_FOLDER_URI]?.takeIf { it.isNotBlank() }
+            } else {
+                prefs[Keys.SAVE_TREE_URI]
+            },
+            lastAddConnections = (prefs[Keys.LAST_ADD_CONNECTIONS]
+                ?: prefs[Keys.CONNECTIONS_PER_DOWNLOAD]
+                ?: 8).coerceIn(1, 32),
         )
     }
 
@@ -153,6 +165,24 @@ class SettingsRepository @Inject constructor(
     suspend fun clearRecentSearches() {
         context.settingsDataStore.edit { prefs ->
             prefs.remove(Keys.RECENT_SEARCHES)
+        }
+    }
+
+    suspend fun setAddMoreOptionsExpanded(expanded: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.ADD_MORE_OPTIONS_EXPANDED] = expanded
+        }
+    }
+
+    suspend fun setLastAddFolderUri(treeUri: String?) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.LAST_ADD_FOLDER_URI] = treeUri?.takeIf { it.isNotBlank() } ?: ""
+        }
+    }
+
+    suspend fun setLastAddConnections(connections: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.LAST_ADD_CONNECTIONS] = connections.coerceIn(1, 32)
         }
     }
 

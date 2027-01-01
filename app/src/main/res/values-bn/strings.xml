@@ -32,7 +32,6 @@
     <string name="add_url_label">ডাউনলোড URL</string>
     <string name="add_url_placeholder">https://example.com/file.zip</string>
     <string name="add_file_name_label">ফাইলের নাম</string>
-    <string name="add_probing">লিঙ্ক যাচাই করা হচ্ছে…</string>
     <string name="add_unknown_size">অজানা আকার</string>
     <string name="add_can_resume">পুনরায় শুরু করা যাবে</string>
     <string name="add_cant_resume">পুনরায় শুরু করা যাবে না</string>
@@ -167,8 +166,6 @@
     <string name="settings_theme_dark">অন্ধকার</string>
     <string name="settings_dynamic_color_title">ডায়নামিক রঙ</string>
     <string name="settings_section_about">সম্পর্কে</string>
-
-    <string name="add_advanced">উন্নত</string>
     <string name="add_connections_label">সংযোগ: %1$d</string>
     <string name="add_header_referer">Referer</string>
     <string name="add_header_cookie">Cookie</string>
@@ -252,7 +249,6 @@
     <string name="add_batch_links_placeholder">http, https, বা magnet লিঙ্ক পেস্ট করুন</string>
     <string name="add_batch_import_file">টেক্সট ফাইল থেকে আমদানি করুন</string>
     <string name="add_batch_select_all">সব নির্বাচন করুন</string>
-    <string name="add_batch_select_none">কোনোটিই নয়</string>
     <string name="add_batch_start_now">এখনই ডাউনলোড শুরু করুন</string>
     <string name="add_batch_status_checking">যাচাই হচ্ছে…</string>
     <string name="add_batch_status_ready">প্রস্তুত</string>
@@ -272,10 +268,6 @@
     <plurals name="batch_summary_duplicate">
         <item quantity="one">%1$dটি ইতিমধ্যেই আপনার ডাউনলোডে আছে</item>
         <item quantity="other">%1$dটি ইতিমধ্যেই আপনার ডাউনলোডে আছে</item>
-    </plurals>
-    <plurals name="add_batch_download_count">
-        <item quantity="one">%1$dটি ফাইল ডাউনলোড করুন</item>
-        <item quantity="other">%1$dটি ফাইল ডাউনলোড করুন</item>
     </plurals>
     <plurals name="add_batch_checking_links">
         <item quantity="one">লিঙ্ক যাচাই হচ্ছে… (%1$dটি বাকি)</item>
@@ -411,6 +403,17 @@
         <item quantity="other">%1$dটি সম্পন্ন ডাউনলোড মুছা হয়েছে</item>
     </plurals>
     <plurals name="selection_count">
+        <item quantity="one">%1$dটি নির্বাচিত</item>
+        <item quantity="other">%1$dটি নির্বাচিত</item>
+    </plurals>
+
+    <string name="add_clipboard_card_title">ক্লিপবোর্ড থেকে লিঙ্ক</string>
+    <string name="add_use_this_link">এই লিঙ্কটি ব্যবহার করুন</string>
+    <string name="add_more_options">আরও বিকল্প</string>
+    <string name="add_selected_with_size">%1$s, প্রায় %2$s</string>
+    <string name="snackbar_added_to_downloads">ডাউনলোডে যোগ করা হয়েছে</string>
+    <string name="action_view">দেখুন</string>
+    <plurals name="add_selected_count">
         <item quantity="one">%1$dটি নির্বাচিত</item>
         <item quantity="other">%1$dটি নির্বাচিত</item>
     </plurals>

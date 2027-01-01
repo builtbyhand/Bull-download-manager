@@ -32,7 +32,6 @@
     <string name="add_url_label">URL загрузки</string>
     <string name="add_url_placeholder">https://example.com/file.zip</string>
     <string name="add_file_name_label">Имя файла</string>
-    <string name="add_probing">Проверка ссылки…</string>
     <string name="add_unknown_size">Неизвестный размер</string>
     <string name="add_can_resume">Поддерживает докачку</string>
     <string name="add_cant_resume">Без докачки</string>
@@ -167,8 +166,6 @@
     <string name="settings_theme_dark">Тёмная</string>
     <string name="settings_dynamic_color_title">Динамические цвета</string>
     <string name="settings_section_about">О приложении</string>
-
-    <string name="add_advanced">Дополнительно</string>
     <string name="add_connections_label">Соединения: %1$d</string>
     <string name="add_header_referer">Referer</string>
     <string name="add_header_cookie">Cookie</string>
@@ -256,7 +253,6 @@
     <string name="add_batch_links_placeholder">Вставьте ссылки http, https или magnet</string>
     <string name="add_batch_import_file">Импорт из текстового файла</string>
     <string name="add_batch_select_all">Выбрать все</string>
-    <string name="add_batch_select_none">Снять выбор</string>
     <string name="add_batch_start_now">Начать загрузки сразу</string>
     <string name="add_batch_status_checking">Проверка…</string>
     <string name="add_batch_status_ready">Готово</string>
@@ -282,12 +278,6 @@
         <item quantity="few">%1$d уже в ваших загрузках</item>
         <item quantity="many">%1$d уже в ваших загрузках</item>
         <item quantity="other">%1$d уже в ваших загрузках</item>
-    </plurals>
-    <plurals name="add_batch_download_count">
-        <item quantity="one">Скачать %1$d файл</item>
-        <item quantity="few">Скачать %1$d файла</item>
-        <item quantity="many">Скачать %1$d файлов</item>
-        <item quantity="other">Скачать %1$d файлов</item>
     </plurals>
     <plurals name="add_batch_checking_links">
         <item quantity="one">Проверка ссылок… (осталась %1$d)</item>
@@ -435,6 +425,19 @@
         <item quantity="other">Очищено %1$d завершённых загрузок</item>
     </plurals>
     <plurals name="selection_count">
+        <item quantity="one">Выбрано: %1$d</item>
+        <item quantity="few">Выбрано: %1$d</item>
+        <item quantity="many">Выбрано: %1$d</item>
+        <item quantity="other">Выбрано: %1$d</item>
+    </plurals>
+
+    <string name="add_clipboard_card_title">Ссылка из буфера обмена</string>
+    <string name="add_use_this_link">Использовать ссылку</string>
+    <string name="add_more_options">Дополнительные параметры</string>
+    <string name="add_selected_with_size">%1$s, около %2$s</string>
+    <string name="snackbar_added_to_downloads">Добавлено в загрузки</string>
+    <string name="action_view">Открыть</string>
+    <plurals name="add_selected_count">
         <item quantity="one">Выбрано: %1$d</item>
         <item quantity="few">Выбрано: %1$d</item>
         <item quantity="many">Выбрано: %1$d</item>

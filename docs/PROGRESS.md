@@ -1439,3 +1439,30 @@ Brought the downloads list to life with a collapsible summary header, animated l
 - Cancelled any previous undo snackbar job and dismissed `currentSnackbarData` before showing a new `ShowUndoSnackbar` in `DownloadsScreen.kt` so an old Undo button never applies to a newer deletion.
 - Serialized `DownloadController.flushPendingDeletions()` with a `Mutex` and added `SettingsRepository.removePendingDeletions(ids)` to remove only processed IDs via read-modify-write inside one DataStore `edit`.
 - Extended `PendingDeletion` with `wasActive: Boolean = false`, recorded active status (`DOWNLOADING`, `CONNECTING`, `QUEUED`, `WAITING_NETWORK`, `WAITING_WIFI`) before pausing in `DownloadsViewModel.schedulePendingDeletion`, and resumed those items on `onUndoPendingDeletion()`.
+
+## Update 1.2 — Phase 4 — One-tap add sheet
+
+### Summary
+- **Clipboard link card**: When `AddDownloadSheet` opens without an `initialUrl` and the clipboard holds a supported link, it shows a `"Link from clipboard"` card with a `"Use this link"` button and never auto-fills silently.
+- **Skeleton shimmer & unified result entrance**: Replaced the probe spinner with a `rememberShimmerBrush()` skeleton for file name, size, and type, and wrapped probe results in `AnimatedContent` so file name, size/type, and HLS/DASH quality pickers animate in together.
+- **Simple by default + remembered defaults**: Moved scheduling (`StartWhenSection`) behind `"More options"`, kept HLS/DASH quality pickers visible, and persisted `addMoreOptionsExpanded`, `lastAddFolderUri`, and `lastAddConnections` in DataStore (`SettingsRepository`).
+- **Batch & web-page sticky bar**: Added a sticky bottom bar showing a rolling `"N selected, about X GB"` summary and the Download button, made `Select all` and `Clear` one-tap actions, and applied Phase 1 item entrance stagger to batch and web-page link rows.
+- **Confirm animation & View snackbar**: Added a brief check confirm animation before dismissing `AddDownloadSheet`, followed by an `"Added to downloads"` snackbar with a `"View"` action that switches to the All tab, scrolls to the new item, and briefly highlights it.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md` & `.agents/skills/antislop-ui/SKILL.md`: Simplified the initial add view to link, file name, size, and Download, tucking secondary controls under `"More options"`.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Used clear, concise labels (`"Link from clipboard"`, `"Use this link"`, `"More options"`, `"Added to downloads"`, `"View"`) across English and all 12 localized `strings.xml` files.
+- `.agents/skills/antislop-human/SKILL.md`: Maintained 48dp touch targets, `LocalReduceMotion` fallbacks, and `rememberBullHaptics()` feedback.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Used `rememberShimmerBrush()`, `AnimatedContent`, `RollingText`, and `animateColorAsState` without list-wide recomposition.
+
+### Files changed
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/AppSettings.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsScreen.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`

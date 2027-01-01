@@ -32,7 +32,6 @@
     <string name="add_url_label">URL de téléchargement</string>
     <string name="add_url_placeholder">https://example.com/file.zip</string>
     <string name="add_file_name_label">Nom du fichier</string>
-    <string name="add_probing">Vérification du lien…</string>
     <string name="add_unknown_size">Taille inconnue</string>
     <string name="add_can_resume">Reprise possible</string>
     <string name="add_cant_resume">Reprise impossible</string>
@@ -167,8 +166,6 @@
     <string name="settings_theme_dark">Sombre</string>
     <string name="settings_dynamic_color_title">Couleur dynamique</string>
     <string name="settings_section_about">À propos</string>
-
-    <string name="add_advanced">Avancé</string>
     <string name="add_connections_label">Connexions : %1$d</string>
     <string name="add_header_referer">Referer</string>
     <string name="add_header_cookie">Cookie</string>
@@ -254,7 +251,6 @@
     <string name="add_batch_links_placeholder">Collez des liens http, https ou magnet</string>
     <string name="add_batch_import_file">Importer depuis un fichier texte</string>
     <string name="add_batch_select_all">Tout sélectionner</string>
-    <string name="add_batch_select_none">Ne rien sélectionner</string>
     <string name="add_batch_start_now">Démarrer immédiatement</string>
     <string name="add_batch_status_checking">Vérification…</string>
     <string name="add_batch_status_ready">Prêt</string>
@@ -277,11 +273,6 @@
         <item quantity="one">%1$d déjà dans vos téléchargements</item>
         <item quantity="many">%1$d déjà dans vos téléchargements</item>
         <item quantity="other">%1$d déjà dans vos téléchargements</item>
-    </plurals>
-    <plurals name="add_batch_download_count">
-        <item quantity="one">Télécharger %1$d fichier</item>
-        <item quantity="many">Télécharger %1$d fichiers</item>
-        <item quantity="other">Télécharger %1$d fichiers</item>
     </plurals>
     <plurals name="add_batch_checking_links">
         <item quantity="one">Vérification des liens… (%1$d restant)</item>
@@ -423,6 +414,18 @@
         <item quantity="other">%1$d téléchargements terminés effacés</item>
     </plurals>
     <plurals name="selection_count">
+        <item quantity="one">%1$d sélectionné</item>
+        <item quantity="many">%1$d sélectionnés</item>
+        <item quantity="other">%1$d sélectionnés</item>
+    </plurals>
+
+    <string name="add_clipboard_card_title">Lien du presse-papiers</string>
+    <string name="add_use_this_link">Utiliser ce lien</string>
+    <string name="add_more_options">Plus d\'options</string>
+    <string name="add_selected_with_size">%1$s, environ %2$s</string>
+    <string name="snackbar_added_to_downloads">Ajouté aux téléchargements</string>
+    <string name="action_view">Afficher</string>
+    <plurals name="add_selected_count">
         <item quantity="one">%1$d sélectionné</item>
         <item quantity="many">%1$d sélectionnés</item>
         <item quantity="other">%1$d sélectionnés</item>

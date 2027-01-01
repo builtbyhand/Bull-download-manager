@@ -57,6 +57,7 @@ sealed interface ProbeUiState {
 data class AddDownloadUiState(
     val addMode: AddMode = AddMode.SINGLE,
     val url: String = "",
+    val clipboardLink: String? = null,
     val fileName: String = "",
     val category: Category = Category.OTHER,
     val probeState: ProbeUiState = ProbeUiState.Idle,
@@ -131,6 +132,9 @@ data class AddDownloadUiState(
     val batchCheckedCount: Int
         get() = batchItems.count { it.isChecked }
 
+    val batchSelectedBytes: Long
+        get() = batchItems.filter { it.isChecked && it.totalBytes > 0L }.sumOf { it.totalBytes }
+
     val batchCheckingCheckedCount: Int
         get() = batchItems.count { it.isChecked && it.status == BatchLinkStatus.CHECKING }
 
@@ -152,6 +156,9 @@ data class AddDownloadUiState(
 
     val webPageCheckedCount: Int
         get() = webPageVisibleItems.count { it.isChecked }
+
+    val webPageSelectedBytes: Long
+        get() = webPageVisibleItems.filter { it.isChecked && it.totalBytes > 0L }.sumOf { it.totalBytes }
 
     val webPageCheckingCheckedCount: Int
         get() = webPageVisibleItems.count { it.isChecked && it.status == BatchLinkStatus.CHECKING }

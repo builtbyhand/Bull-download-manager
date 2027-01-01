@@ -32,7 +32,6 @@
     <string name="add_url_label">Download URL</string>
     <string name="add_url_placeholder">https://example.com/file.zip</string>
     <string name="add_file_name_label">File name</string>
-    <string name="add_probing">Checking link…</string>
     <string name="add_unknown_size">Unknown size</string>
     <string name="add_can_resume">Can resume</string>
     <string name="add_cant_resume">Can\'t resume</string>
@@ -167,8 +166,6 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_dynamic_color_title">Dynamic color</string>
     <string name="settings_section_about">About</string>
-
-    <string name="add_advanced">Advanced</string>
     <string name="add_connections_label">Connections: %1$d</string>
     <string name="add_header_referer">Referer</string>
     <string name="add_header_cookie">Cookie</string>
@@ -252,7 +249,6 @@
     <string name="add_batch_links_placeholder">Paste http, https, or magnet links</string>
     <string name="add_batch_import_file">Import from text file</string>
     <string name="add_batch_select_all">Select all</string>
-    <string name="add_batch_select_none">Select none</string>
     <string name="add_batch_start_now">Start downloads right away</string>
     <string name="add_batch_status_checking">Checking…</string>
     <string name="add_batch_status_ready">Ready</string>
@@ -272,10 +268,6 @@
     <plurals name="batch_summary_duplicate">
         <item quantity="one">%1$d already in your downloads</item>
         <item quantity="other">%1$d already in your downloads</item>
-    </plurals>
-    <plurals name="add_batch_download_count">
-        <item quantity="one">Download %1$d file</item>
-        <item quantity="other">Download %1$d files</item>
     </plurals>
     <plurals name="add_batch_checking_links">
         <item quantity="one">Checking links… (%1$d left)</item>
@@ -416,6 +408,17 @@
         <item quantity="other">Cleared %1$d completed downloads</item>
     </plurals>
     <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+
+    <string name="add_clipboard_card_title">Link from clipboard</string>
+    <string name="add_use_this_link">Use this link</string>
+    <string name="add_more_options">More options</string>
+    <string name="add_selected_with_size">%1$s, about %2$s</string>
+    <string name="snackbar_added_to_downloads">Added to downloads</string>
+    <string name="action_view">View</string>
+    <plurals name="add_selected_count">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>

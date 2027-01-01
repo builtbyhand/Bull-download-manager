@@ -32,7 +32,6 @@
     <string name="add_url_label">URL de descarga</string>
     <string name="add_url_placeholder">https://example.com/file.zip</string>
     <string name="add_file_name_label">Nombre del archivo</string>
-    <string name="add_probing">Comprobando enlace…</string>
     <string name="add_unknown_size">Tamaño desconocido</string>
     <string name="add_can_resume">Se puede reanudar</string>
     <string name="add_cant_resume">No se puede reanudar</string>
@@ -167,8 +166,6 @@
     <string name="settings_theme_dark">Oscuro</string>
     <string name="settings_dynamic_color_title">Color dinámico</string>
     <string name="settings_section_about">Acerca de</string>
-
-    <string name="add_advanced">Avanzado</string>
     <string name="add_connections_label">Conexiones: %1$d</string>
     <string name="add_header_referer">Referer</string>
     <string name="add_header_cookie">Cookie</string>
@@ -254,7 +251,6 @@
     <string name="add_batch_links_placeholder">Pega enlaces http, https o magnet</string>
     <string name="add_batch_import_file">Importar desde archivo de texto</string>
     <string name="add_batch_select_all">Seleccionar todo</string>
-    <string name="add_batch_select_none">No seleccionar ninguno</string>
     <string name="add_batch_start_now">Iniciar descargas enseguida</string>
     <string name="add_batch_status_checking">Comprobando…</string>
     <string name="add_batch_status_ready">Listo</string>
@@ -277,11 +273,6 @@
         <item quantity="one">%1$d ya está en tus descargas</item>
         <item quantity="many">%1$d ya están en tus descargas</item>
         <item quantity="other">%1$d ya están en tus descargas</item>
-    </plurals>
-    <plurals name="add_batch_download_count">
-        <item quantity="one">Descargar %1$d archivo</item>
-        <item quantity="many">Descargar %1$d archivos</item>
-        <item quantity="other">Descargar %1$d archivos</item>
     </plurals>
     <plurals name="add_batch_checking_links">
         <item quantity="one">Comprobando enlaces… (%1$d restante)</item>
@@ -423,6 +414,18 @@
         <item quantity="other">Se limpiaron %1$d descargas completadas</item>
     </plurals>
     <plurals name="selection_count">
+        <item quantity="one">%1$d seleccionado</item>
+        <item quantity="many">%1$d seleccionados</item>
+        <item quantity="other">%1$d seleccionados</item>
+    </plurals>
+
+    <string name="add_clipboard_card_title">Enlace del portapapeles</string>
+    <string name="add_use_this_link">Usar este enlace</string>
+    <string name="add_more_options">Más opciones</string>
+    <string name="add_selected_with_size">%1$s, aprox. %2$s</string>
+    <string name="snackbar_added_to_downloads">Añadido a descargas</string>
+    <string name="action_view">Ver</string>
+    <plurals name="add_selected_count">
         <item quantity="one">%1$d seleccionado</item>
         <item quantity="many">%1$d seleccionados</item>
         <item quantity="other">%1$d seleccionados</item>

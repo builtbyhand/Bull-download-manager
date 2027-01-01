@@ -52,7 +52,7 @@ import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
 sealed interface AddDownloadEvent {
-    data object Dismiss : AddDownloadEvent
+    data class Added(val firstAddedId: String? = null) : AddDownloadEvent
 }
 
 @OptIn(FlowPreview::class)
@@ -87,11 +87,12 @@ class AddDownloadViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val settings = settingsRepository.getSettings()
-            val treeUri = settings.saveTreeUri
+            val treeUri = settings.lastAddFolderUri
             val treeName = treeUri?.let { storageManager.getTreeDisplayName(it) }
             _uiState.update {
                 it.copy(
-                    connections = settings.connectionsPerDownload,
+                    showAdvanced = settings.addMoreOptionsExpanded,
+                    connections = settings.lastAddConnections,
                     treeUri = treeUri,
                     saveToName = treeName,
                     scheduleEnabled = settings.scheduleEnabled && settings.scheduleDays.isNotEmpty(),
@@ -398,6 +399,16 @@ class AddDownloadViewModel @Inject constructor(
         runProbe(rawUrl)
     }
 
+    fun setClipboardLink(link: String?) {
+        _uiState.update { it.copy(clipboardLink = link) }
+    }
+
+    fun onUseClipboardLink() {
+        val link = _uiState.value.clipboardLink ?: return
+        _uiState.update { it.copy(clipboardLink = null) }
+        setInitialUrl(link)
+    }
+
     fun onTreeUriChanged(treeUri: String?) {
         val displayName = treeUri?.let { storageManager.getTreeDisplayName(it) }
         _uiState.update {
@@ -405,6 +416,9 @@ class AddDownloadViewModel @Inject constructor(
                 treeUri = treeUri,
                 saveToName = displayName,
             )
+        }
+        viewModelScope.launch {
+            settingsRepository.setLastAddFolderUri(treeUri)
         }
     }
 
@@ -419,11 +433,19 @@ class AddDownloadViewModel @Inject constructor(
     }
 
     fun onToggleAdvanced() {
-        _uiState.update { it.copy(showAdvanced = !it.showAdvanced) }
+        val next = !_uiState.value.showAdvanced
+        _uiState.update { it.copy(showAdvanced = next) }
+        viewModelScope.launch {
+            settingsRepository.setAddMoreOptionsExpanded(next)
+        }
     }
 
     fun onConnectionsChanged(connections: Int) {
-        _uiState.update { it.copy(connections = connections.coerceIn(1, 32)) }
+        val clamped = connections.coerceIn(1, 32)
+        _uiState.update { it.copy(connections = clamped) }
+        viewModelScope.launch {
+            settingsRepository.setLastAddConnections(clamped)
+        }
     }
 
     fun onRefererChanged(referer: String) {
@@ -480,10 +502,11 @@ class AddDownloadViewModel @Inject constructor(
         pendingTorrentBytes = null
         viewModelScope.launch {
             val settings = settingsRepository.getSettings()
-            val treeUri = settings.saveTreeUri
+            val treeUri = settings.lastAddFolderUri
             val treeName = treeUri?.let { storageManager.getTreeDisplayName(it) }
             _uiState.value = AddDownloadUiState(
-                connections = settings.connectionsPerDownload,
+                showAdvanced = settings.addMoreOptionsExpanded,
+                connections = settings.lastAddConnections,
                 treeUri = treeUri,
                 saveToName = treeName,
                 scheduleEnabled = settings.scheduleEnabled && settings.scheduleDays.isNotEmpty(),
@@ -633,7 +656,7 @@ class AddDownloadViewModel @Inject constructor(
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
             val startScheduled = state.startScheduled && state.scheduleEnabled
-            if (state.isFtp) {
+            val addedId = if (state.isFtp) {
                 downloadController.addFtpDownload(
                     rawUrl = state.url,
                     desiredFileName = state.fileName.trim(),
@@ -718,7 +741,7 @@ class AddDownloadViewModel @Inject constructor(
                 )
             }
             onReset()
-            _events.send(AddDownloadEvent.Dismiss)
+            _events.send(AddDownloadEvent.Added(addedId))
         }
     }
 
@@ -745,7 +768,7 @@ class AddDownloadViewModel @Inject constructor(
             }
         }
         val total = if (state.torrentFiles.isNotEmpty()) state.selectedTorrentBytes else -1L
-        downloadController.addTorrentDownload(
+        val addedId = downloadController.addTorrentDownload(
             url = sourceUrl,
             desiredName = state.fileName.trim().ifBlank { "torrent" },
             totalBytes = total,
@@ -755,7 +778,7 @@ class AddDownloadViewModel @Inject constructor(
             startScheduled = state.startScheduled && state.scheduleEnabled,
         )
         onReset()
-        _events.send(AddDownloadEvent.Dismiss)
+        _events.send(AddDownloadEvent.Added(addedId))
     }
 
     private fun runProbe(rawUrl: String) {
@@ -990,8 +1013,9 @@ class AddDownloadViewModel @Inject constructor(
 
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
+            var firstAddedId: String? = null
             for (item in selected) {
-                if (item.isMagnet) {
+                val addedId: String? = if (item.isMagnet) {
                     val magnet = torrentEngine.parseMagnetBasic(item.url)
                     downloadController.addTorrentDownload(
                         url = item.url,
@@ -1022,6 +1046,8 @@ class AddDownloadViewModel @Inject constructor(
                             startPaused = startPaused,
                             startScheduled = startScheduled,
                         )
+                    } else {
+                        null
                     }
                 } else if (item.isFtp && item.status == BatchLinkStatus.READY) {
                     val name = item.fileName.ifBlank { "download" }
@@ -1173,9 +1199,12 @@ class AddDownloadViewModel @Inject constructor(
                         }
                     }
                 }
+                if (firstAddedId == null && addedId != null) {
+                    firstAddedId = addedId
+                }
             }
             onReset()
-            _events.send(AddDownloadEvent.Dismiss)
+            _events.send(AddDownloadEvent.Added(firstAddedId))
         }
     }
 
@@ -1452,14 +1481,14 @@ class AddDownloadViewModel @Inject constructor(
         treeUri: String?,
         startPaused: Boolean,
         startScheduled: Boolean,
-    ) {
-        val mpdText = withContext(ioDispatcher) { dashDownloader.fetchManifest(finalUrl, emptyMap()) } ?: return
-        val parsed = MpdParser.parse(finalUrl, mpdText) as? MpdParseOutcome.Success ?: return
+    ): String? {
+        val mpdText = withContext(ioDispatcher) { dashDownloader.fetchManifest(finalUrl, emptyMap()) } ?: return null
+        val parsed = MpdParser.parse(finalUrl, mpdText) as? MpdParseOutcome.Success ?: return null
         val manifest = parsed.manifest
         val bestVideo = manifest.videoRepresentations.firstOrNull()
         val bestAudio = manifest.audioRepresentations.firstOrNull()
         val baseName = suggestedFileName.substringBeforeLast('.').ifBlank { "video" }
-        downloadController.addDashDownload(
+        return downloadController.addDashDownload(
             url = url,
             finalUrl = finalUrl,
             desiredFileName = "$baseName.mp4",

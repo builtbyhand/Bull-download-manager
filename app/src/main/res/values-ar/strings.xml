@@ -32,7 +32,6 @@
     <string name="add_url_label">رابط التنزيل (URL)</string>
     <string name="add_url_placeholder">https://example.com/file.zip</string>
     <string name="add_file_name_label">اسم الملف</string>
-    <string name="add_probing">جارٍ فحص الرابط…</string>
     <string name="add_unknown_size">حجم غير معروف</string>
     <string name="add_can_resume">يدعم الاستئناف</string>
     <string name="add_cant_resume">لا يدعم الاستئناف</string>
@@ -167,8 +166,6 @@
     <string name="settings_theme_dark">داكن</string>
     <string name="settings_dynamic_color_title">الألوان الديناميكية</string>
     <string name="settings_section_about">حول</string>
-
-    <string name="add_advanced">متقدم</string>
     <string name="add_connections_label">الاتصالات: %1$d</string>
     <string name="add_header_referer">Referer</string>
     <string name="add_header_cookie">Cookie</string>
@@ -260,7 +257,6 @@
     <string name="add_batch_links_placeholder">الصق روابط http أو https أو magnet</string>
     <string name="add_batch_import_file">استيراد من ملف نصي</string>
     <string name="add_batch_select_all">تحديد الكل</string>
-    <string name="add_batch_select_none">إلغاء التحديد</string>
     <string name="add_batch_start_now">بدء التنزيلات فوراً</string>
     <string name="add_batch_status_checking">جارٍ الفحص…</string>
     <string name="add_batch_status_ready">جاهز</string>
@@ -292,14 +288,6 @@
         <item quantity="few">%1$d موجودة بالفعل في تنزيلاتك</item>
         <item quantity="many">%1$d موجوداً بالفعل في تنزيلاتك</item>
         <item quantity="other">%1$d موجود بالفعل في تنزيلاتك</item>
-    </plurals>
-    <plurals name="add_batch_download_count">
-        <item quantity="zero">تنزيل %1$d ملف</item>
-        <item quantity="one">تنزيل ملف واحد (%1$d)</item>
-        <item quantity="two">تنزيل ملفين (%1$d)</item>
-        <item quantity="few">تنزيل %1$d ملفات</item>
-        <item quantity="many">تنزيل %1$d ملفاً</item>
-        <item quantity="other">تنزيل %1$d ملف</item>
     </plurals>
     <plurals name="add_batch_checking_links">
         <item quantity="zero">جارٍ فحص الروابط… (%1$d متبقٍ)</item>
@@ -459,6 +447,21 @@
         <item quantity="other">تم مسح %1$d تنزيل مكتمل</item>
     </plurals>
     <plurals name="selection_count">
+        <item quantity="zero">تم تحديد %1$d</item>
+        <item quantity="one">تم تحديد %1$d</item>
+        <item quantity="two">تم تحديد %1$d</item>
+        <item quantity="few">تم تحديد %1$d</item>
+        <item quantity="many">تم تحديد %1$d</item>
+        <item quantity="other">تم تحديد %1$d</item>
+    </plurals>
+
+    <string name="add_clipboard_card_title">رابط من الحافظة</string>
+    <string name="add_use_this_link">استخدام هذا الرابط</string>
+    <string name="add_more_options">خيارات إضافية</string>
+    <string name="add_selected_with_size">%1$s، حوالي %2$s</string>
+    <string name="snackbar_added_to_downloads">تمت الإضافة إلى التنزيلات</string>
+    <string name="action_view">عرض</string>
+    <plurals name="add_selected_count">
         <item quantity="zero">تم تحديد %1$d</item>
         <item quantity="one">تم تحديد %1$d</item>
         <item quantity="two">تم تحديد %1$d</item>

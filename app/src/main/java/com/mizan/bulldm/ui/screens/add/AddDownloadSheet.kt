@@ -7,13 +7,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -29,10 +34,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Button
@@ -43,7 +50,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +77,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -93,10 +104,13 @@ import com.mizan.bulldm.ui.components.categoryIconVector
 import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.pressScale
 import com.mizan.bulldm.ui.theme.rememberBullHaptics
+import com.mizan.bulldm.ui.theme.rememberShimmerBrush
 import com.mizan.bulldm.ui.theme.withTabularNumerals
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,14 +119,30 @@ fun AddDownloadSheet(
     onDismiss: () -> Unit,
     initialUrl: String? = null,
     onOpenScheduleSettings: () -> Unit = {},
+    onAdded: (String?) -> Unit = { onDismiss() },
     viewModel: AddDownloadViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val haptics = rememberBullHaptics()
+    val reduceMotion = LocalReduceMotion.current
+    var showAddedConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialUrl) {
         if (!initialUrl.isNullOrBlank()) {
+            viewModel.setClipboardLink(null)
             viewModel.setInitialUrl(initialUrl)
+        } else {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clipText = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
+            val supported = !clipText.isNullOrBlank() && (
+                clipText.startsWith("http://", ignoreCase = true) ||
+                    clipText.startsWith("https://", ignoreCase = true) ||
+                    clipText.startsWith("ftp://", ignoreCase = true) ||
+                    clipText.startsWith("ftps://", ignoreCase = true) ||
+                    clipText.startsWith("magnet:", ignoreCase = true)
+                )
+            viewModel.setClipboardLink(if (supported) clipText else null)
         }
     }
 
@@ -145,7 +175,15 @@ fun AddDownloadSheet(
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                AddDownloadEvent.Dismiss -> onDismiss()
+                is AddDownloadEvent.Added -> {
+                    haptics.perform(BullHapticEvent.Success)
+                    if (!reduceMotion) {
+                        showAddedConfirm = true
+                        delay(240L)
+                    }
+                    showAddedConfirm = false
+                    onAdded(event.firstAddedId)
+                }
             }
         }
     }
@@ -172,7 +210,6 @@ fun AddDownloadSheet(
         }
     }
 
-    val haptics = rememberBullHaptics()
     if (isCompactWidth) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
@@ -181,6 +218,8 @@ fun AddDownloadSheet(
         ) {
             AddDownloadContent(
                 uiState = uiState,
+                showAddedConfirm = showAddedConfirm,
+                onUseClipboardLink = viewModel::onUseClipboardLink,
                 onAddModeChanged = viewModel::onAddModeChanged,
                 onUrlChanged = viewModel::onUrlChanged,
                 onFileNameChanged = viewModel::onFileNameChanged,
@@ -250,6 +289,8 @@ fun AddDownloadSheet(
             ) {
                 AddDownloadContent(
                     uiState = uiState,
+                    showAddedConfirm = showAddedConfirm,
+                    onUseClipboardLink = viewModel::onUseClipboardLink,
                     onAddModeChanged = viewModel::onAddModeChanged,
                     onUrlChanged = viewModel::onUrlChanged,
                     onFileNameChanged = viewModel::onFileNameChanged,
@@ -348,6 +389,8 @@ fun AddDownloadSheet(
 @Composable
 private fun AddDownloadContent(
     uiState: AddDownloadUiState,
+    showAddedConfirm: Boolean,
+    onUseClipboardLink: () -> Unit,
     onAddModeChanged: (AddMode) -> Unit,
     onUrlChanged: (String) -> Unit,
     onFileNameChanged: (String) -> Unit,
@@ -394,11 +437,19 @@ private fun AddDownloadContent(
     verticalSpacing: androidx.compose.ui.unit.Dp = Dimens.Space12,
 ) {
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
 
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+        ) {
         Text(
             text = stringResource(R.string.add_sheet_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -490,6 +541,66 @@ private fun AddDownloadContent(
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(verticalSpacing)) {
+                    AnimatedVisibility(
+                        visible = uiState.clipboardLink != null && uiState.url.isBlank(),
+                        enter = if (reduceMotion) {
+                            fadeIn(BullMotion.reducedFadeTween(animationMode))
+                        } else {
+                            fadeIn(BullMotion.containerTween(200)) + expandVertically()
+                        },
+                        exit = if (reduceMotion) {
+                            fadeOut(BullMotion.reducedFadeTween(animationMode))
+                        } else {
+                            fadeOut(BullMotion.feedbackTween(BullMotion.DurationShortMs)) + shrinkVertically()
+                        },
+                    ) {
+                        val clipLink = uiState.clipboardLink.orEmpty()
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(Dimens.Space12),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(Dimens.Space4),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.add_clipboard_card_title),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    )
+                                    Text(
+                                        text = clipLink,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.MiddleEllipsis,
+                                    )
+                                }
+                                val clipHaptics = rememberBullHaptics()
+                                val useClipSource = remember { MutableInteractionSource() }
+                                FilledTonalButton(
+                                    onClick = {
+                                        clipHaptics.perform(BullHapticEvent.Tap)
+                                        onUseClipboardLink()
+                                    },
+                                    interactionSource = useClipSource,
+                                    modifier = Modifier
+                                        .heightIn(min = Dimens.MinTouchTarget)
+                                        .pressScale(useClipSource),
+                                ) {
+                                    Text(stringResource(R.string.add_use_this_link))
+                                }
+                            }
+                        }
+                    }
 
         OutlinedTextField(
             value = uiState.url,
@@ -647,26 +758,24 @@ private fun AddDownloadContent(
             }
         }
 
-        when (val probe = uiState.probeState) {
+        AnimatedContent(
+            targetState = uiState.probeState,
+            contentKey = { it::class },
+            transitionSpec = {
+                if (reduceMotion) {
+                    fadeIn(BullMotion.reducedFadeTween(animationMode)) togetherWith
+                        fadeOut(BullMotion.reducedFadeTween(animationMode))
+                } else {
+                    BullMotion.sharedEnterTransition(false, animationMode) togetherWith
+                        BullMotion.sharedExitTransition(false, animationMode)
+                }
+            },
+            label = "probe_result",
+        ) { probe ->
+        when (probe) {
             ProbeUiState.Idle -> Unit
             ProbeUiState.Loading -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = Dimens.Space8),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                    )
-                    Text(
-                        text = stringResource(R.string.add_probing),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                ProbeSkeletonShimmer()
             }
             is ProbeUiState.Success -> {
                 OutlinedTextField(
@@ -961,13 +1070,7 @@ private fun AddDownloadContent(
                 }
             }
         }
-
-        StartWhenSection(
-            scheduleEnabled = uiState.scheduleEnabled,
-            startScheduled = uiState.startScheduled,
-            onStartScheduledChanged = onStartScheduledChanged,
-            onOpenScheduleSettings = onOpenScheduleSettings,
-        )
+        }
 
         val advHaptics = rememberBullHaptics()
         val advSource = remember { MutableInteractionSource() }
@@ -988,7 +1091,7 @@ private fun AddDownloadContent(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = stringResource(R.string.add_advanced),
+                text = stringResource(R.string.add_more_options),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -1003,8 +1106,26 @@ private fun AddDownloadContent(
             )
         }
 
-        AnimatedVisibility(visible = uiState.showAdvanced) {
+        AnimatedVisibility(
+            visible = uiState.showAdvanced,
+            enter = if (reduceMotion) {
+                fadeIn(BullMotion.reducedFadeTween(animationMode))
+            } else {
+                expandVertically(BullMotion.containerTween(240)) + fadeIn(BullMotion.containerTween(200))
+            },
+            exit = if (reduceMotion) {
+                fadeOut(BullMotion.reducedFadeTween(animationMode))
+            } else {
+                shrinkVertically(BullMotion.feedbackTween(180)) + fadeOut(BullMotion.feedbackTween(150))
+            },
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
+                StartWhenSection(
+                    scheduleEnabled = uiState.scheduleEnabled,
+                    startScheduled = uiState.startScheduled,
+                    onStartScheduledChanged = onStartScheduledChanged,
+                    onOpenScheduleSettings = onOpenScheduleSettings,
+                )
                 SaveLocationSection(
                     saveToName = uiState.saveToName,
                     treeUri = uiState.treeUri,
@@ -1133,56 +1254,156 @@ private fun AddDownloadContent(
             }
         }
         }
+        }
 
-        Spacer(modifier = Modifier.height(Dimens.Space4))
+        HorizontalDivider()
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val actionHaptics = rememberBullHaptics()
-            val cancelSource = remember { MutableInteractionSource() }
-            val downloadSource = remember { MutableInteractionSource() }
-            TextButton(
-                onClick = {
-                    actionHaptics.perform(BullHapticEvent.Tap)
-                    onCancel()
-                },
-                interactionSource = cancelSource,
-                modifier = Modifier.pressScale(cancelSource),
-            ) {
-                Text(stringResource(R.string.action_cancel))
+        val actionHaptics = rememberBullHaptics()
+        val cancelSource = remember { MutableInteractionSource() }
+        val downloadSource = remember { MutableInteractionSource() }
+        if (uiState.addMode == AddMode.MULTIPLE || uiState.addMode == AddMode.WEB_PAGE) {
+            val count = if (uiState.addMode == AddMode.MULTIPLE) {
+                uiState.batchCheckedCount
+            } else {
+                uiState.webPageCheckedCount
             }
-            Spacer(modifier = Modifier.width(Dimens.Space8))
-            Button(
-                onClick = {
-                    actionHaptics.perform(BullHapticEvent.Tap)
-                    onDownload()
-                },
-                enabled = uiState.canDownload,
-                interactionSource = downloadSource,
-                modifier = Modifier.pressScale(downloadSource, enabled = uiState.canDownload),
+            val selectedBytes = if (uiState.addMode == AddMode.MULTIPLE) {
+                uiState.batchSelectedBytes
+            } else {
+                uiState.webPageSelectedBytes
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
             ) {
-                if (uiState.addMode == AddMode.MULTIPLE || uiState.addMode == AddMode.WEB_PAGE) {
-                    val count = if (uiState.addMode == AddMode.MULTIPLE) {
-                        uiState.batchCheckedCount
+                Column(modifier = Modifier.weight(1f)) {
+                    val countText = pluralStringResource(R.plurals.add_selected_count, count, count)
+                    val fullSummary = if (selectedBytes > 0L) {
+                        stringResource(
+                            R.string.add_selected_with_size,
+                            countText,
+                            Formatters.formatBytes(selectedBytes),
+                        )
                     } else {
-                        uiState.webPageCheckedCount
+                        countText
                     }
                     RollingText(
-                        text = pluralStringResource(R.plurals.add_batch_download_count, count, count),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (uiState.canDownload) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        },
+                        text = fullSummary,
+                        style = MaterialTheme.typography.titleSmall.withTabularNumerals(),
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
-                } else {
+                }
+                TextButton(
+                    onClick = {
+                        actionHaptics.perform(BullHapticEvent.Tap)
+                        onCancel()
+                    },
+                    interactionSource = cancelSource,
+                    modifier = Modifier
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(cancelSource),
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+                Button(
+                    onClick = {
+                        actionHaptics.perform(BullHapticEvent.Tap)
+                        onDownload()
+                    },
+                    enabled = uiState.canDownload && !showAddedConfirm,
+                    interactionSource = downloadSource,
+                    modifier = Modifier
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(downloadSource, enabled = uiState.canDownload && !showAddedConfirm),
+                ) {
+                    if (showAddedConfirm) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.Space4))
+                    }
                     Text(stringResource(R.string.action_download))
                 }
             }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = {
+                        actionHaptics.perform(BullHapticEvent.Tap)
+                        onCancel()
+                    },
+                    interactionSource = cancelSource,
+                    modifier = Modifier
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(cancelSource),
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+                Button(
+                    onClick = {
+                        actionHaptics.perform(BullHapticEvent.Tap)
+                        onDownload()
+                    },
+                    enabled = uiState.canDownload && !showAddedConfirm,
+                    interactionSource = downloadSource,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(downloadSource, enabled = uiState.canDownload && !showAddedConfirm),
+                ) {
+                    if (showAddedConfirm) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.Space4))
+                    }
+                    Text(stringResource(R.string.action_download))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProbeSkeletonShimmer() {
+    val brush = rememberShimmerBrush()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = Dimens.Space4),
+        verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.75f)
+                .height(20.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(brush),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
+            Box(
+                modifier = Modifier
+                    .width(88.dp)
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(brush),
+            )
+            Box(
+                modifier = Modifier
+                    .width(64.dp)
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(brush),
+            )
         }
     }
 }
@@ -1298,7 +1519,7 @@ private fun MultipleModeContent(
                     Text(stringResource(R.string.add_batch_select_all))
                 }
                 TextButton(onClick = onBatchSelectNone) {
-                    Text(stringResource(R.string.add_batch_select_none))
+                    Text(stringResource(R.string.action_clear))
                 }
             }
 
@@ -1307,20 +1528,27 @@ private fun MultipleModeContent(
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                val reduceMotion = LocalReduceMotion.current
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 240.dp),
                 ) {
-                    items(
+                    itemsIndexed(
                         items = uiState.batchItems,
-                        key = { it.url },
-                    ) { item ->
-                        BatchLinkItemRow(
-                            item = item,
-                            showHost = false,
-                            onToggle = { onBatchToggleItem(item.url) },
-                        )
+                        key = { _, item -> item.url },
+                    ) { index, item ->
+                        StaggeredBatchRow(
+                            index = index,
+                            reduceMotion = reduceMotion,
+                            key = item.url,
+                        ) {
+                            BatchLinkItemRow(
+                                item = item,
+                                showHost = false,
+                                onToggle = { onBatchToggleItem(item.url) },
+                            )
+                        }
                     }
                 }
             }
@@ -1759,7 +1987,7 @@ private fun WebPageModeContent(
                         Text(stringResource(R.string.torrent_select_all))
                     }
                     TextButton(onClick = onWebPageSelectNone) {
-                        Text(stringResource(R.string.torrent_select_none))
+                        Text(stringResource(R.string.action_clear))
                     }
                 }
 
@@ -1781,20 +2009,27 @@ private fun WebPageModeContent(
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
+                    val reduceMotion = LocalReduceMotion.current
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 240.dp),
                     ) {
-                        items(
+                        itemsIndexed(
                             items = visibleItems,
-                            key = { it.url },
-                        ) { item ->
-                            BatchLinkItemRow(
-                                item = item,
-                                showHost = true,
-                                onToggle = { onWebPageToggleItem(item.url) },
-                            )
+                            key = { _, item -> item.url },
+                        ) { index, item ->
+                            StaggeredBatchRow(
+                                index = index,
+                                reduceMotion = reduceMotion,
+                                key = item.url,
+                            ) {
+                                BatchLinkItemRow(
+                                    item = item,
+                                    showHost = true,
+                                    onToggle = { onWebPageToggleItem(item.url) },
+                                )
+                            }
                         }
                     }
                 }
@@ -1875,4 +2110,39 @@ private fun checksumLabel(type: ChecksumType): String = when (type) {
     ChecksumType.MD5 -> "MD5"
     ChecksumType.SHA1 -> "SHA-1"
     ChecksumType.SHA256 -> "SHA-256"
+}
+
+@Composable
+private fun StaggeredBatchRow(
+    index: Int,
+    reduceMotion: Boolean,
+    key: String,
+    content: @Composable () -> Unit,
+) {
+    var visible by remember(key) { mutableStateOf(reduceMotion) }
+    LaunchedEffect(key, reduceMotion) {
+        if (!reduceMotion && !visible) {
+            val staggerMs = (index.coerceAtMost(BullMotion.MaxStaggerItems - 1) * BullMotion.StaggerDelayMs).toLong()
+            if (staggerMs > 0L) delay(staggerMs)
+            visible = true
+        }
+    }
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = BullMotion.containerTween(200),
+        label = "batch_alpha_$key",
+    )
+    val slideY by animateFloatAsState(
+        targetValue = if (visible || reduceMotion) 0f else 14f,
+        animationSpec = BullMotion.containerTween(200),
+        label = "batch_slide_$key",
+    )
+    Box(
+        modifier = Modifier.graphicsLayer {
+            this.alpha = alpha
+            translationY = slideY
+        },
+    ) {
+        content()
+    }
 }
