@@ -369,6 +369,9 @@ fun DownloadsScreen(
                         )
                         if (result == SnackbarResult.ActionPerformed) {
                             viewModel.onTabSelected(StatusTab.ALL)
+                            viewModel.onSearchActiveChanged(false)
+                            viewModel.onSearchQueryChanged("")
+                            viewModel.onCategorySelected(null)
                             pendingViewDownloadId = addedId
                         }
                     }
@@ -479,6 +482,12 @@ fun DownloadsScreenContent(
             }
             onScrolledToDownload()
             highlightedDownloadId = targetId
+        }
+    }
+    LaunchedEffect(scrollToDownloadId) {
+        if (scrollToDownloadId != null) {
+            delay(2_000L)
+            onScrolledToDownload()
         }
     }
     LaunchedEffect(highlightedDownloadId) {

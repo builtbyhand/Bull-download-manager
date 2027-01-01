@@ -249,6 +249,7 @@ class SettingsRepository @Inject constructor(
             } else {
                 prefs[Keys.SAVE_TREE_URI] = treeUri
             }
+            prefs.remove(Keys.LAST_ADD_FOLDER_URI)
         }
     }
 

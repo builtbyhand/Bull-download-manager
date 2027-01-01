@@ -1466,3 +1466,7 @@ Brought the downloads list to life with a collapsible summary header, animated l
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
 - `docs/PROGRESS.md`
+
+### Phase 4 fixes
+- Cleared `LAST_ADD_FOLDER_URI` inside `SettingsRepository.setSaveTreeUri()` so changing the default save folder in Settings resets the add sheet's remembered folder to follow the new default.
+- Updated `DownloadsScreen`'s `"View"` snackbar action to switch to the All tab, clear search and category filters without resetting sort order, and clear `pendingViewDownloadId` after 2 seconds if the item is not found.
