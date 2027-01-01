@@ -73,7 +73,6 @@
     <string name="cd_search">Rechercher des téléchargements</string>
     <string name="cd_clear_search">Effacer la recherche</string>
     <string name="cd_close_search">Fermer la recherche</string>
-    <string name="cd_copy_url">Copier le lien</string>
     <string name="cd_show_in_folder">Afficher dans le dossier</string>
 
     <string name="menu_pause_all">Tout mettre en pause</string>
@@ -430,4 +429,15 @@
         <item quantity="many">%1$d sélectionnés</item>
         <item quantity="other">%1$d sélectionnés</item>
     </plurals>
+
+    <string name="details_section_progress">Progression</string>
+    <string name="details_section_file">Fichier</string>
+    <string name="details_section_source">Source</string>
+    <string name="details_section_connection">Connexion</string>
+    <string name="details_section_checksum">Somme de contrôle</string>
+    <string name="details_speed_chart_title">Vitesse</string>
+    <string name="details_speed_chart_subtitle">60 dernières s</string>
+    <string name="details_copied">Copié</string>
+    <string name="details_connections_count">%1$d</string>
+    <string name="cd_copy_value">Copier la valeur</string>
 </resources>

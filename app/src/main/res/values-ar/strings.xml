@@ -73,7 +73,6 @@
     <string name="cd_search">بحث في التنزيلات</string>
     <string name="cd_clear_search">مسح البحث</string>
     <string name="cd_close_search">إغلاق البحث</string>
-    <string name="cd_copy_url">نسخ الرابط</string>
     <string name="cd_show_in_folder">إظهار في المجلد</string>
 
     <string name="menu_pause_all">إيقاف الكل</string>
@@ -469,4 +468,15 @@
         <item quantity="many">تم تحديد %1$d</item>
         <item quantity="other">تم تحديد %1$d</item>
     </plurals>
+
+    <string name="details_section_progress">التقدم</string>
+    <string name="details_section_file">الملف</string>
+    <string name="details_section_source">المصدر</string>
+    <string name="details_section_connection">الاتصال</string>
+    <string name="details_section_checksum">المجموع الاختباري</string>
+    <string name="details_speed_chart_title">السرعة</string>
+    <string name="details_speed_chart_subtitle">آخر 60 ثانية</string>
+    <string name="details_copied">تم النسخ</string>
+    <string name="details_connections_count">%1$d</string>
+    <string name="cd_copy_value">نسخ القيمة</string>
 </resources>

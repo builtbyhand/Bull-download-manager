@@ -1470,3 +1470,25 @@ Brought the downloads list to life with a collapsible summary header, animated l
 ### Phase 4 fixes
 - Cleared `LAST_ADD_FOLDER_URI` inside `SettingsRepository.setSaveTreeUri()` so changing the default save folder in Settings resets the add sheet's remembered folder to follow the new default.
 - Updated `DownloadsScreen`'s `"View"` snackbar action to switch to the All tab, clear search and category filters without resetting sort order, and clear `pendingViewDownloadId` after 2 seconds if the item is not found.
+
+## Update 1.2 — Phase 5 — Details screen
+
+### Summary
+- **Shared-element transition**: Kept the `SharedTransitionScope` / `AnimatedVisibilityScope` transitions on the file icon (`icon_${task.id}`), title (`title_${task.id}`), and progress bar (`progress_${task.id}`) between `DownloadListItem` and `DetailsScreen`.
+- **Live 60s speed sparkline on `Canvas`**: Added `DetailsViewModel.speedHistory` (1-second sampling of existing `DownloadController.liveProgress`, capped at 60 points) and `SpeedSparklineCard`, which reads `speedHistoryState.value` strictly inside `Canvas`'s draw lambda so ticks only invalidate the canvas draw phase without recomposing the screen. Hidden for torrents when no speed data is available.
+- **Grouped sections & one-tap copy**: Organized details under **Progress**, **File**, **Source**, **Connection**, and **Checksum** headings; added `CopyableDetailRow` for URLs, save path, and checksums with a `Tap` haptic and a 1.5s inline `"Copied"` confirmation.
+- **Sticky bottom action bar**: Moved state actions into `DetailsBottomActionBar` in `Scaffold.bottomBar`, showing the primary action and two next most useful actions with an `AnimatedContent` cross-fade matching the list.
+- **Animated segment map & torrent file list**: Wrapped segment map and torrent file list sections in `AnimatedVisibility` entrance transitions and used `RollingText` for updating peers/seeds and per-file byte counters.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md` & `.agents/skills/antislop-ui/SKILL.md`: Structured details into clear labeled sections with a sticky bottom bar and zero chart-library bloat.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Added concise section headings and `"Copied"` feedback across English and all 12 localized `strings.xml` files.
+- `.agents/skills/antislop-human/SKILL.md`: Kept 48dp touch targets, `navigationBarsPadding()` on the sticky bar, and `LocalReduceMotion` fallbacks.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Read `speedHistoryState.value` inside `Canvas` draw scope only so live speed updates never trigger screen-wide recomposition.
+
+### Files changed
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsViewModel.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`

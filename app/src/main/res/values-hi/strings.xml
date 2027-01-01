@@ -73,7 +73,6 @@
     <string name="cd_search">डाउनलोड खोजें</string>
     <string name="cd_clear_search">खोज साफ़ करें</string>
     <string name="cd_close_search">खोज बंद करें</string>
-    <string name="cd_copy_url">लिंक कॉपी करें</string>
     <string name="cd_show_in_folder">फ़ोल्डर में दिखाएं</string>
 
     <string name="menu_pause_all">सभी रोकें</string>
@@ -417,4 +416,15 @@
         <item quantity="one">%1$d चयनित</item>
         <item quantity="other">%1$d चयनित</item>
     </plurals>
+
+    <string name="details_section_progress">प्रगति</string>
+    <string name="details_section_file">फ़ाइल</string>
+    <string name="details_section_source">स्रोत</string>
+    <string name="details_section_connection">कनेक्शन</string>
+    <string name="details_section_checksum">चेकसम</string>
+    <string name="details_speed_chart_title">गति</string>
+    <string name="details_speed_chart_subtitle">पिछले 60 सेकंड</string>
+    <string name="details_copied">कॉपी हो गया</string>
+    <string name="details_connections_count">%1$d</string>
+    <string name="cd_copy_value">मान कॉपी करें</string>
 </resources>

@@ -73,7 +73,6 @@
     <string name="cd_search">Поиск загрузок</string>
     <string name="cd_clear_search">Очистить поиск</string>
     <string name="cd_close_search">Закрыть поиск</string>
-    <string name="cd_copy_url">Копировать ссылку</string>
     <string name="cd_show_in_folder">Показать в папке</string>
 
     <string name="menu_pause_all">Приостановить все</string>
@@ -443,4 +442,15 @@
         <item quantity="many">Выбрано: %1$d</item>
         <item quantity="other">Выбрано: %1$d</item>
     </plurals>
+
+    <string name="details_section_progress">Прогресс</string>
+    <string name="details_section_file">Файл</string>
+    <string name="details_section_source">Источник</string>
+    <string name="details_section_connection">Подключение</string>
+    <string name="details_section_checksum">Контрольная сумма</string>
+    <string name="details_speed_chart_title">Скорость</string>
+    <string name="details_speed_chart_subtitle">За 60 с</string>
+    <string name="details_copied">Скопировано</string>
+    <string name="details_connections_count">%1$d</string>
+    <string name="cd_copy_value">Копировать значение</string>
 </resources>

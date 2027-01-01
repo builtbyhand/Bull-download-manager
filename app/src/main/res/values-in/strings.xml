@@ -73,7 +73,6 @@
     <string name="cd_search">Cari unduhan</string>
     <string name="cd_clear_search">Hapus pencarian</string>
     <string name="cd_close_search">Tutup pencarian</string>
-    <string name="cd_copy_url">Salin tautan</string>
     <string name="cd_show_in_folder">Tampilkan di folder</string>
 
     <string name="menu_pause_all">Jeda semua</string>
@@ -404,4 +403,15 @@
     <plurals name="add_selected_count">
         <item quantity="other">%1$d dipilih</item>
     </plurals>
+
+    <string name="details_section_progress">Progres</string>
+    <string name="details_section_file">File</string>
+    <string name="details_section_source">Sumber</string>
+    <string name="details_section_connection">Koneksi</string>
+    <string name="details_section_checksum">Checksum</string>
+    <string name="details_speed_chart_title">Kecepatan</string>
+    <string name="details_speed_chart_subtitle">60 dtk terakhir</string>
+    <string name="details_copied">Disalin</string>
+    <string name="details_connections_count">%1$d</string>
+    <string name="cd_copy_value">Salin nilai</string>
 </resources>

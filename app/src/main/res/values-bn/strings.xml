@@ -73,7 +73,6 @@
     <string name="cd_search">ডাউনলোড খুঁজুন</string>
     <string name="cd_clear_search">খোঁজা মুছুন</string>
     <string name="cd_close_search">খোঁজা বন্ধ করুন</string>
-    <string name="cd_copy_url">লিঙ্ক কপি করুন</string>
     <string name="cd_show_in_folder">ফোল্ডারে দেখান</string>
 
     <string name="menu_pause_all">সব বিরতি দিন</string>
@@ -417,4 +416,15 @@
         <item quantity="one">%1$dটি নির্বাচিত</item>
         <item quantity="other">%1$dটি নির্বাচিত</item>
     </plurals>
+
+    <string name="details_section_progress">অগ্রগতি</string>
+    <string name="details_section_file">ফাইল</string>
+    <string name="details_section_source">উৎস</string>
+    <string name="details_section_connection">সংযোগ</string>
+    <string name="details_section_checksum">চেকসাম</string>
+    <string name="details_speed_chart_title">গতি</string>
+    <string name="details_speed_chart_subtitle">শেষ ৬০ সেকেন্ড</string>
+    <string name="details_copied">কপি হয়েছে</string>
+    <string name="details_connections_count">%1$d</string>
+    <string name="cd_copy_value">মান কপি করুন</string>
 </resources>

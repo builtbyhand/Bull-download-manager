@@ -21,12 +21,14 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -114,6 +116,36 @@ class DetailsViewModel @Inject constructor(
             initialValue = DetailsUiState(),
         )
 
+    val speedHistory: StateFlow<List<Long>> = downloadIdFlow
+        .flatMapLatest { id ->
+            if (id == null) {
+                flowOf(emptyList())
+            } else {
+                flow {
+                    val samples = ArrayDeque<Long>(60)
+                    while (true) {
+                        val speed = downloadController.liveProgress.value[id]?.speedBytesPerSec ?: 0L
+                        val isActive = uiState.value.task?.let {
+                            it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.CONNECTING
+                        } ?: false
+                        if (isActive || samples.isNotEmpty()) {
+                            if (samples.size >= 60) {
+                                samples.removeFirst()
+                            }
+                            samples.addLast(speed)
+                            emit(samples.toList())
+                        }
+                        delay(1_000L)
+                    }
+                }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = emptyList(),
+        )
+
     fun setDownloadId(id: String) {
         if (downloadIdFlow.value != id) {
             downloadIdFlow.value = id
@@ -188,5 +220,10 @@ class DetailsViewModel @Inject constructor(
         viewModelScope.launch {
             _events.send(DetailsEvent.ShowSnackbar(context.getString(R.string.snackbar_link_copied)))
         }
+    }
+
+    fun onCopyValue(value: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(value, value))
     }
 }

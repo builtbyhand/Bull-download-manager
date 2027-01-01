@@ -73,7 +73,6 @@
     <string name="cd_search">İndirmelerde ara</string>
     <string name="cd_clear_search">Aramayı temizle</string>
     <string name="cd_close_search">Aramayı kapat</string>
-    <string name="cd_copy_url">Bağlantıyı kopyala</string>
     <string name="cd_show_in_folder">Klasörde göster</string>
 
     <string name="menu_pause_all">Tümünü duraklat</string>
@@ -417,4 +416,15 @@
         <item quantity="one">%1$d seçildi</item>
         <item quantity="other">%1$d seçildi</item>
     </plurals>
+
+    <string name="details_section_progress">İlerleme</string>
+    <string name="details_section_file">Dosya</string>
+    <string name="details_section_source">Kaynak</string>
+    <string name="details_section_connection">Bağlantı</string>
+    <string name="details_section_checksum">Sağlama toplamı</string>
+    <string name="details_speed_chart_title">Hız</string>
+    <string name="details_speed_chart_subtitle">Son 60 sn</string>
+    <string name="details_copied">Kopyalandı</string>
+    <string name="details_connections_count">%1$d</string>
+    <string name="cd_copy_value">Değeri kopyala</string>
 </resources>
