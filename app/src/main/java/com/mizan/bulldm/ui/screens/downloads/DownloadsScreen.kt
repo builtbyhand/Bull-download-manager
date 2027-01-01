@@ -13,7 +13,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -37,7 +36,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -462,6 +460,7 @@ fun DownloadsScreenContent(
         WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
     )
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
 
     val scrollBehavior = if (isCompactHeight || uiState.isSearchActive || uiState.isSelectionMode) {
         TopAppBarDefaults.pinnedScrollBehavior()
@@ -578,8 +577,8 @@ fun DownloadsScreenContent(
                 targetState = topBarMode,
                 transitionSpec = {
                     if (reduceMotion) {
-                        fadeIn(BullMotion.feedbackTween()) togetherWith
-                            fadeOut(BullMotion.feedbackTween())
+                        fadeIn(BullMotion.reducedFadeTween(animationMode)) togetherWith
+                            fadeOut(BullMotion.reducedFadeTween(animationMode))
                     } else {
                         (fadeIn(BullMotion.feedbackTween()) + expandVertically()) togetherWith
                             (fadeOut(BullMotion.feedbackTween()) + shrinkVertically())
@@ -880,8 +879,16 @@ fun DownloadsScreenContent(
 
                 AnimatedVisibility(
                     visible = uiState.isSearchActive && uiState.searchQuery.isBlank() && uiState.recentSearches.isNotEmpty(),
-                    enter = if (reduceMotion) fadeIn(BullMotion.feedbackTween()) else fadeIn(BullMotion.feedbackTween()) + expandVertically(),
-                    exit = if (reduceMotion) fadeOut(BullMotion.feedbackTween()) else fadeOut(BullMotion.feedbackTween()) + shrinkVertically(),
+                    enter = if (reduceMotion) {
+                        fadeIn(BullMotion.reducedFadeTween(animationMode))
+                    } else {
+                        fadeIn(BullMotion.feedbackTween()) + expandVertically()
+                    },
+                    exit = if (reduceMotion) {
+                        fadeOut(BullMotion.reducedFadeTween(animationMode))
+                    } else {
+                        fadeOut(BullMotion.feedbackTween()) + shrinkVertically()
+                    },
                 ) {
                     RecentSearchesRow(
                         recentSearches = uiState.recentSearches,
@@ -895,8 +902,16 @@ fun DownloadsScreenContent(
 
                 AnimatedVisibility(
                     visible = uiState.selectedCategory != null || uiState.sortOrder != SortOrder.NEWEST_FIRST,
-                    enter = if (reduceMotion) fadeIn(BullMotion.feedbackTween()) else fadeIn(BullMotion.feedbackTween()) + expandVertically(),
-                    exit = if (reduceMotion) fadeOut(BullMotion.feedbackTween()) else fadeOut(BullMotion.feedbackTween()) + shrinkVertically(),
+                    enter = if (reduceMotion) {
+                        fadeIn(BullMotion.reducedFadeTween(animationMode))
+                    } else {
+                        fadeIn(BullMotion.feedbackTween()) + expandVertically()
+                    },
+                    exit = if (reduceMotion) {
+                        fadeOut(BullMotion.reducedFadeTween(animationMode))
+                    } else {
+                        fadeOut(BullMotion.feedbackTween()) + shrinkVertically()
+                    },
                 ) {
                     ActiveSortFilterRow(
                         sortOrder = uiState.sortOrder,
@@ -1161,8 +1176,6 @@ private fun StatusTabRow(
                 text = {
                     Text(
                         text = label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 },
             )
@@ -1255,7 +1268,7 @@ private fun ActiveSortFilterRow(
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(Dimens.IconSizeSmall),
                         )
                     },
                     interactionSource = sortSource,
@@ -1277,7 +1290,7 @@ private fun ActiveSortFilterRow(
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(Dimens.IconSizeSmall),
                         )
                     },
                     interactionSource = catSource,
@@ -1297,7 +1310,7 @@ private fun ActiveSortFilterRow(
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(Dimens.IconSizeSmall),
                     )
                 },
                 interactionSource = clearSource,
@@ -1340,8 +1353,8 @@ private fun SummaryHeader(
         enter = if (reduceMotion) {
             fadeIn(BullMotion.reducedFadeTween(animationMode))
         } else {
-            expandVertically(BullMotion.containerTween(220)) +
-                fadeIn(BullMotion.containerTween(220))
+            expandVertically(BullMotion.containerTween(BullMotion.DurationListStateMs)) +
+                fadeIn(BullMotion.containerTween(BullMotion.DurationListStateMs))
         },
         exit = if (reduceMotion) {
             fadeOut(BullMotion.reducedFadeTween(animationMode))
@@ -1389,7 +1402,7 @@ private fun SummaryHeader(
                         initialValue = -0.35f,
                         targetValue = 1.35f,
                         animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 1600, easing = LinearEasing),
+                            animation = tween(durationMillis = BullMotion.DurationSummarySweepMs, easing = LinearEasing),
                             repeatMode = RepeatMode.Restart,
                         ),
                         label = "summary_sweep",
@@ -1400,7 +1413,7 @@ private fun SummaryHeader(
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.dp),
+                        .height(Dimens.ActivityBarHeight),
                 ) {
                     val corner = CornerRadius(size.height / 2f, size.height / 2f)
                     drawRoundRect(color = trackColor, cornerRadius = corner)
@@ -1486,9 +1499,9 @@ private fun DownloadsListOrEmpty(
                 tabAlpha.snapTo(0f)
                 tabSlideY.snapTo(24f)
                 launch {
-                    tabAlpha.animateTo(1f, BullMotion.containerTween(220))
+                    tabAlpha.animateTo(1f, BullMotion.containerTween(BullMotion.DurationListStateMs))
                 }
-                tabSlideY.animateTo(0f, BullMotion.containerTween(220))
+                tabSlideY.animateTo(0f, BullMotion.containerTween(BullMotion.DurationListStateMs))
             }
         }
     }
@@ -1577,7 +1590,7 @@ private fun DownloadsListOrEmpty(
                     start = Dimens.Space16,
                     end = Dimens.Space16,
                     top = Dimens.Space4,
-                    bottom = navBarBottom + 88.dp,
+                    bottom = navBarBottom + Dimens.DownloadListBottomClearance,
                 ),
                 verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
             ) {
@@ -1589,7 +1602,7 @@ private fun DownloadsListOrEmpty(
                         fadeInSpec = if (reduceMotion) {
                             BullMotion.reducedFadeTween(animationMode)
                         } else {
-                            BullMotion.containerTween(220)
+                            BullMotion.containerTween(BullMotion.DurationListStateMs)
                         },
                         placementSpec = if (reduceMotion) null else BullMotion.gentleSpring(),
                         fadeOutSpec = if (reduceMotion) {
@@ -1615,12 +1628,12 @@ private fun DownloadsListOrEmpty(
                     }
                     val alpha by animateFloatAsState(
                         targetValue = if (visible) 1f else 0f,
-                        animationSpec = BullMotion.containerTween(220),
+                        animationSpec = BullMotion.containerTween(BullMotion.DurationListStateMs),
                         label = "item_entrance_${item.task.id}",
                     )
                     val slideY by animateFloatAsState(
                         targetValue = if (visible || reduceMotion) 0f else 18f,
-                        animationSpec = BullMotion.containerTween(220),
+                        animationSpec = BullMotion.containerTween(BullMotion.DurationListStateMs),
                         label = "item_slide_${item.task.id}",
                     )
 
@@ -1755,7 +1768,7 @@ private fun SortFilterBottomSheet(
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeSmall),
                                 )
                             }
                         } else {
@@ -1794,7 +1807,7 @@ private fun SortFilterBottomSheet(
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeSmall),
                                 )
                             }
                         } else {

@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -179,7 +178,7 @@ fun AddDownloadSheet(
                     haptics.perform(BullHapticEvent.Success)
                     if (!reduceMotion) {
                         showAddedConfirm = true
-                        delay(240L)
+                        delay(BullMotion.DurationPanelEnterMs.toLong())
                     }
                     showAddedConfirm = false
                     onAdded(event.firstAddedId)
@@ -465,7 +464,6 @@ private fun AddDownloadContent(
             ) {
                 Text(
                     text = stringResource(R.string.add_mode_single),
-                    maxLines = 1,
                 )
             }
             SegmentedButton(
@@ -476,7 +474,6 @@ private fun AddDownloadContent(
             ) {
                 Text(
                     text = stringResource(R.string.add_mode_multiple),
-                    maxLines = 1,
                 )
             }
             SegmentedButton(
@@ -487,7 +484,6 @@ private fun AddDownloadContent(
             ) {
                 Text(
                     text = stringResource(R.string.add_mode_webpage),
-                    maxLines = 1,
                 )
             }
         }
@@ -496,8 +492,8 @@ private fun AddDownloadContent(
             targetState = uiState.addMode,
             transitionSpec = {
                 if (reduceMotion) {
-                    fadeIn(BullMotion.feedbackTween(1)) togetherWith
-                        fadeOut(BullMotion.feedbackTween(1))
+                    fadeIn(BullMotion.reducedFadeTween(animationMode)) togetherWith
+                        fadeOut(BullMotion.reducedFadeTween(animationMode))
                 } else {
                     fadeIn(BullMotion.containerTween(BullMotion.DurationShortMs)) togetherWith
                         fadeOut(BullMotion.containerTween(BullMotion.DurationShortMs))
@@ -546,7 +542,7 @@ private fun AddDownloadContent(
                         enter = if (reduceMotion) {
                             fadeIn(BullMotion.reducedFadeTween(animationMode))
                         } else {
-                            fadeIn(BullMotion.containerTween(200)) + expandVertically()
+                            fadeIn(BullMotion.containerTween(BullMotion.DurationFastEnterMs)) + expandVertically()
                         },
                         exit = if (reduceMotion) {
                             fadeOut(BullMotion.reducedFadeTween(animationMode))
@@ -1111,12 +1107,14 @@ private fun AddDownloadContent(
             enter = if (reduceMotion) {
                 fadeIn(BullMotion.reducedFadeTween(animationMode))
             } else {
-                expandVertically(BullMotion.containerTween(240)) + fadeIn(BullMotion.containerTween(200))
+                expandVertically(BullMotion.containerTween(BullMotion.DurationPanelEnterMs)) +
+                    fadeIn(BullMotion.containerTween(BullMotion.DurationFastEnterMs))
             },
             exit = if (reduceMotion) {
                 fadeOut(BullMotion.reducedFadeTween(animationMode))
             } else {
-                shrinkVertically(BullMotion.feedbackTween(180)) + fadeOut(BullMotion.feedbackTween(150))
+                shrinkVertically(BullMotion.feedbackTween(BullMotion.DurationFastExitMs)) +
+                    fadeOut(BullMotion.feedbackTween(BullMotion.DurationShortMs))
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space12)) {
@@ -1321,7 +1319,7 @@ private fun AddDownloadContent(
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(Dimens.IconSizeSmall),
                         )
                         Spacer(modifier = Modifier.width(Dimens.Space4))
                     }
@@ -1362,7 +1360,7 @@ private fun AddDownloadContent(
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(Dimens.IconSizeSmall),
                         )
                         Spacer(modifier = Modifier.width(Dimens.Space4))
                     }
@@ -1385,23 +1383,23 @@ private fun ProbeSkeletonShimmer() {
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.75f)
-                .height(20.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .height(Dimens.SkeletonRowHeight)
+                .clip(MaterialTheme.shapes.small)
                 .background(brush),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
             Box(
                 modifier = Modifier
-                    .width(88.dp)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .width(Dimens.SkeletonPrimaryWidth)
+                    .height(Dimens.SkeletonLineHeight)
+                    .clip(MaterialTheme.shapes.small)
                     .background(brush),
             )
             Box(
                 modifier = Modifier
-                    .width(64.dp)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .width(Dimens.SkeletonSecondaryWidth)
+                    .height(Dimens.SkeletonLineHeight)
+                    .clip(MaterialTheme.shapes.small)
                     .background(brush),
             )
         }
@@ -1532,7 +1530,7 @@ private fun MultipleModeContent(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 240.dp),
+                        .heightIn(max = Dimens.BatchListMaxHeight),
                 ) {
                     itemsIndexed(
                         items = uiState.batchItems,
@@ -1807,7 +1805,7 @@ private fun BatchLinkItemRow(
         if (item.status == BatchLinkStatus.CHECKING) {
             Spacer(modifier = Modifier.width(Dimens.Space8))
             CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(Dimens.Space16),
                 strokeWidth = 2.dp,
             )
         }
@@ -1859,7 +1857,7 @@ private fun WebPageModeContent(
         ) {
             if (uiState.webPageLoading) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(Dimens.IconSizeSmall),
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
@@ -2013,7 +2011,7 @@ private fun WebPageModeContent(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 240.dp),
+                            .heightIn(max = Dimens.BatchListMaxHeight),
                     ) {
                         itemsIndexed(
                             items = visibleItems,
@@ -2129,12 +2127,12 @@ private fun StaggeredBatchRow(
     }
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = BullMotion.containerTween(200),
+        animationSpec = BullMotion.containerTween(BullMotion.DurationFastEnterMs),
         label = "batch_alpha_$key",
     )
     val slideY by animateFloatAsState(
         targetValue = if (visible || reduceMotion) 0f else 14f,
-        animationSpec = BullMotion.containerTween(200),
+        animationSpec = BullMotion.containerTween(BullMotion.DurationFastEnterMs),
         label = "batch_slide_$key",
     )
     Box(

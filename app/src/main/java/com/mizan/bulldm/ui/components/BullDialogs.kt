@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mizan.bulldm.ui.theme.BullMotion
@@ -92,7 +91,7 @@ fun BullDialog(
             ) {
                 Box(
                     modifier = Modifier
-                        .widthIn(min = 280.dp, max = Dimens.MaxDialogWidth)
+                        .widthIn(min = Dimens.MinDialogWidth, max = Dimens.MaxDialogWidth)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -123,7 +122,7 @@ fun BullAlertDialog(
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+            tonalElevation = Dimens.DialogTonalElevation,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(

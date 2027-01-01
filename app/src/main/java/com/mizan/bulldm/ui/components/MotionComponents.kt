@@ -42,8 +42,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.mizan.bulldm.ui.theme.BullMotion
+import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.withTabularNumerals
@@ -130,33 +130,33 @@ fun ActivityRing(
     content: @Composable () -> Unit,
 ) {
     val reduceMotion = LocalReduceMotion.current
-    val pulse = if (isActive && !reduceMotion) {
+    val pulseState = if (isActive && !reduceMotion) {
         val transition = rememberInfiniteTransition(label = "activity_ring")
-        val value by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1400, easing = LinearEasing),
+                animation = tween(durationMillis = BullMotion.DurationActivityRingMs, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
             label = "activity_pulse",
         )
-        value
     } else {
-        0f
+        null
     }
 
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(Dimens.ActivityRingSize)
             .drawBehind {
                 if (isActive) {
+                    val pulse = pulseState?.value ?: 0f
                     val radius = (size.minDimension / 2f) * (0.86f + pulse * 0.14f)
                     val alpha = if (reduceMotion) 0.45f else (1f - pulse) * 0.55f
                     drawCircle(
                         color = color.copy(alpha = alpha),
                         radius = radius,
-                        style = Stroke(width = 2.dp.toPx()),
+                        style = Stroke(width = Dimens.ActivityRingStrokeWidth.toPx()),
                     )
                 }
             },
@@ -185,20 +185,19 @@ fun AnimatedDownloadProgressBar(
         label = "download_progress",
     )
 
-    val sweepFraction = if (!reduceMotion) {
+    val sweepState = if (!reduceMotion) {
         val transition = rememberInfiniteTransition(label = "progress_sweep")
-        val value by transition.animateFloat(
+        transition.animateFloat(
             initialValue = -0.35f,
             targetValue = 1.35f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1800, easing = LinearEasing),
+                animation = tween(durationMillis = BullMotion.DurationProgressSweepMs, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
             label = "sweep_offset",
         )
-        value
     } else {
-        0f
+        null
     }
 
     val highlightColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
@@ -215,9 +214,10 @@ fun AnimatedDownloadProgressBar(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(4.dp)
+            .height(Dimens.ProgressTrackHeight)
             .then(semanticsModifier),
     ) {
+        val sweepFraction = sweepState?.value ?: 0f
         val corner = CornerRadius(size.height / 2f, size.height / 2f)
         drawRoundRect(
             color = trackColor,

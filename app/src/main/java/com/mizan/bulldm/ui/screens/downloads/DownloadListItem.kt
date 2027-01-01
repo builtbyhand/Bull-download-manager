@@ -78,7 +78,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.ChecksumResult
 import com.mizan.bulldm.core.model.DownloadStatus
@@ -159,7 +158,7 @@ fun DownloadListItem(
         animationSpec = if (reduceMotion) {
             BullMotion.reducedFadeTween(animationMode)
         } else {
-            BullMotion.containerTween(220)
+            BullMotion.containerTween(BullMotion.DurationListStateMs)
         },
         label = "status_color_${task.id}",
     )
@@ -188,7 +187,10 @@ fun DownloadListItem(
                     checkDrawProgress.snapTo(0f)
                     checkDrawProgress.animateTo(
                         targetValue = 1f,
-                        animationSpec = tween(260, easing = BullMotion.EmphasizedEaseOut),
+                        animationSpec = tween(
+                            durationMillis = BullMotion.DurationCompletionCheckMs,
+                            easing = BullMotion.EmphasizedEaseOut,
+                        ),
                     )
                 }
                 completionPulse.animateTo(1.025f, BullMotion.gentleSpring())
@@ -343,7 +345,7 @@ fun DownloadListItem(
                         imageVector = swipeIcon,
                         contentDescription = null,
                         tint = fgColor,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(Dimens.IconSizeMedium),
                     )
                     if (isStartToEnd) {
                         Text(
@@ -366,7 +368,7 @@ fun DownloadListItem(
             animationSpec = if (reduceMotion) {
                 BullMotion.reducedFadeTween(animationMode)
             } else {
-                BullMotion.containerTween(240)
+                BullMotion.containerTween(BullMotion.DurationPanelEnterMs)
             },
             label = "card_base_color_${task.id}",
         )
@@ -421,14 +423,14 @@ fun DownloadListItem(
                         Surface(
                             shape = CircleShape,
                             color = statusColor.copy(alpha = 0.14f),
-                            modifier = iconSharedModifier.size(40.dp),
+                            modifier = iconSharedModifier.size(Dimens.DownloadIconSize),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = categoryIconVector(task.category),
                                     contentDescription = null,
                                     tint = statusColor,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeMedium),
                                 )
                             }
                         }
@@ -437,12 +439,12 @@ fun DownloadListItem(
                     androidx.compose.animation.AnimatedVisibility(
                         visible = isSelected,
                         enter = if (reduceMotion) {
-                            fadeIn(BullMotion.feedbackTween())
+                            fadeIn(BullMotion.reducedFadeTween(animationMode))
                         } else {
                             fadeIn(BullMotion.feedbackTween()) + scaleIn(initialScale = 0.6f)
                         },
                         exit = if (reduceMotion) {
-                            fadeOut(BullMotion.feedbackTween())
+                            fadeOut(BullMotion.reducedFadeTween(animationMode))
                         } else {
                             fadeOut(BullMotion.feedbackTween()) + scaleOut(targetScale = 0.6f)
                         },
@@ -450,14 +452,14 @@ fun DownloadListItem(
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(Dimens.IconSizeSmall),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(12.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeStatus),
                                 )
                             }
                         }
@@ -520,8 +522,8 @@ fun DownloadListItem(
                         targetState = task.status,
                         transitionSpec = {
                             if (reduceMotion) {
-                                fadeIn(BullMotion.feedbackTween()) togetherWith
-                                    fadeOut(BullMotion.feedbackTween())
+                                fadeIn(BullMotion.reducedFadeTween(animationMode)) togetherWith
+                                    fadeOut(BullMotion.reducedFadeTween(animationMode))
                             } else {
                                 (fadeIn(BullMotion.feedbackTween()) + scaleIn(initialScale = 0.85f)) togetherWith
                                     (fadeOut(BullMotion.feedbackTween()) + scaleOut(targetScale = 0.85f))
@@ -600,13 +602,11 @@ fun DownloadListItem(
                                 Icon(
                                     imageVector = primaryAction.icon,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeSmall),
                                 )
                                 Spacer(modifier = Modifier.width(Dimens.Space4))
                                 Text(
                                     text = primaryAction.label,
-                                    maxLines = 1,
-                                    softWrap = false,
                                 )
                             }
                         } else {
@@ -846,7 +846,7 @@ private fun CompletionCheckMark(
     color: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(modifier = modifier.size(16.dp)) {
+    Canvas(modifier = modifier.size(Dimens.Space16)) {
         val fullPath = Path().apply {
             moveTo(size.width * 0.18f, size.height * 0.52f)
             lineTo(size.width * 0.42f, size.height * 0.76f)
@@ -859,7 +859,7 @@ private fun CompletionCheckMark(
             path = drawnPath,
             color = color,
             style = Stroke(
-                width = 2.dp.toPx(),
+                width = Dimens.ActivityRingStrokeWidth.toPx(),
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round,
             ),

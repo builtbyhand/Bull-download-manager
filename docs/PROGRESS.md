@@ -1524,3 +1524,22 @@ Brought the downloads list to life with a collapsible summary header, animated l
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
 - `docs/PROGRESS.md`
+
+
+## Update 1.2 — Phase 7 — Audit and 1.2.0 release
+
+### Summary
+- Audited the Update 1.2 UI code for reduced motion, disabled haptics, compact/medium/expanded layouts, light/dark theme semantics, RTL behavior, larger text, TalkBack labels, and localization coverage across English plus all 12 translated locales.
+- Replaced short-duration “reduced” transitions with the shared reduced-fade behavior, moved continuously animated drawing state reads into draw scopes for the activity ring/progress components, and allowed segmented controls, welcome actions, download actions, and status tabs to wrap at large font sizes.
+- Centralized the dimensions and timing values used by the audited screens in `Dimens` and `BullMotion`. Confirmed stable keys for the lazy download, batch-link, web-link, and recent-search lists, and verified that haptic calls continue through the setting-aware helper.
+- Checked the 13 string resource files for matching resource keys and placeholders. Removed unused imports found during the update review. Bumped the app to version `1.2.0` (`versionCode = 11`).
+- Updated the README feature list for animation and haptic options, swipe actions, multi-select, undo, clipboard intake, the add sheet, welcome flow, and quick settings.
+
+### Audit limits
+- This was a source and resource audit. No device/emulator run was available for visual checks at each width, theme, direction, or 200% font scale; TalkBack focus order was reviewed from semantics and navigation code rather than exercised on-device.
+- Phase 7 did not change engine, service, or database behavior.
+
+### Verification
+- `./gradlew assembleDebug`
+- `./gradlew lint`
+- No tests run, as required by the phase checklist.

@@ -45,6 +45,8 @@ All download state, segment checkpoints, learned per-host limits, torrent resume
 - **BitTorrent & Magnet Downloads** — Powered by `libtorrent4j` with DHT, LSD, UPnP, NAT-PMP, per-file selection, 60-second & on-pause resume snapshots, upload rate limiting, and zero post-completion seeding
 - **HLS (`.m3u8`) & DASH (`.mpd`) Video Streams** — Quality/audio pickers, parallel segment downloading with `.part` atomic resume, `AES-128` decryption (HLS), and platform `MediaExtractor` + `MediaMuxer` MP4 muxing
 - **Batch Links & Web Page Link Finder** — Paste or import `.txt` lists, or scan any `http`/`https` web page to filter and select downloadable files by type or category
+- **Quick Add & Download Controls** — Simple single, batch, and web-page add sheet; swipe to pause, resume, retry, or delete; multi-select actions; and Undo after resetting settings
+- **Personalized, Accessible UI** — Full, reduced, or off animations; configurable haptics; clipboard link detection; first-run welcome flow; and quick settings for network, speed, concurrency, and queue controls
 - **Queue, Schedules & Network Controls** — Configurable simultaneous downloads (1–5), daily download schedule window, global & window speed caps, Wi-Fi-only mode (`WAITING_WIFI` / `WAITING_NETWORK`), and foreground service notifications
 - **Flexible Storage & Link Intake** — Save to public `Download/Bull DM/` or any SAF folder with "Show in folder", plus Android Share, "Open with", and copied-link detection for `http://`, `https://`, `ftp://`, `ftps://`, `magnet:`, `.torrent`, `.m3u8`, and `.mpd`
 - **Checksum Verification, Themes & 13 Languages** — Streaming `MD5` / `SHA-1` / `SHA-256` verification, live segment map, 6 accent colours + Material You dynamic colour, full RTL support, and 13 languages
@@ -75,11 +77,11 @@ sequenceDiagram
     participant UI as Compose UI (Add / Downloads)
     participant Ctrl as DownloadController
     participant Sched as DownloadScheduler & Service
-    participant Eng as HTTP / Torrent / HLS Engine
+    participant Eng as HTTP / FTP / Torrent / HLS / DASH Engines
     participant Store as StorageManager & DestinationWriter
 
     User->>UI: Paste URL, open .torrent, or share link
-    UI->>Ctrl: Enqueue download (HTTP / TORRENT / HLS)
+    UI->>Ctrl: Enqueue download (HTTP / FTP / TORRENT / HLS / DASH)
     Ctrl->>Sched: Persist task in Room & start DownloadService
     Sched->>Eng: Dispatch when queue slot & network rules match
     loop Every 500 ms
@@ -126,10 +128,10 @@ The debug APK will be generated under `app/build/outputs/apk/debug/`.
 
 ## 📄 Core Workspaces & Capabilities
 
-- **Downloads Home** — Live search, status tabs with counts (`All`, `Active`, `Completed`, `Failed`), category filter chips, persistent sort order, scroll-collapsing FAB, and per-item action menus.
-- **Add Download Sheet** — Automatic URL probing (600 ms debounce), file name & category detection, duplicate warning, HLS quality picker, `.torrent` file picker with Select All/None, custom headers (`Referer`, `Cookie`, `User-Agent`), checksum input, and per-download `"Save to"` folder override.
-- **Details Screen** — Animated AGSL shader header (Android 13+), live segment map `Canvas`, torrent peers/seeds & per-file progress, HLS segment count, checksum verification result, and quick Open/Share/Copy actions.
-- **Settings & About** — Simultaneous downloads, connections per download, speed limit, Wi-Fi only, resume on app open, save location (SAF), copied-link detection, torrent upload limit & IP warning toggle, notification & battery optimization shortcuts, theme & dynamic color, and open-source licenses.
+- **Downloads Home** — Live search with recent searches, status tabs, category and sort filters, active-download summary, swipe actions, multi-select actions, undo for deletion, scroll-collapsing FAB, and per-item action menus.
+- **Add Download Sheet** — Automatic URL probing, clipboard link card, file name and category detection, duplicate warning, HLS/DASH quality picker, `.torrent` file picker, batch and web-page link modes, custom headers, checksum input, and per-download `"Save to"` folder override.
+- **Details Screen** — Live speed history, segment map, torrent peers/seeds and per-file progress, checksum verification result, shared-element transitions, and state-specific actions.
+- **Settings, Schedule, Tips & About** — Simultaneous downloads, connections per download, speed limits, Wi-Fi only, recurring schedule windows, save location (SAF), copied-link detection, torrent upload limit and IP warning toggle, theme and dynamic color, animation and haptic settings, first-run welcome, usage tips, and open-source licenses.
 
 ---
 
@@ -140,10 +142,10 @@ Compose UI ➔ ViewModel (StateFlow + Channel) ➔ DownloadController & Reposito
                                                         │
                                           DownloadService & DownloadScheduler
                                                         │
-                              ┌─────────────────────────┼─────────────────────────┐
-                              ▼                         ▼                         ▼
-                       HttpDownloader             TorrentEngine             HlsDownloader
-                    (OkHttp 5 + Segments)       (libtorrent4j 2.1)       (M3u8 + MediaMuxer)
+                              ┌──────────┬──────────┼──────────┬──────────┐
+                              ▼          ▼          ▼          ▼          ▼
+                           HTTP(S)    FTP(S)    BitTorrent     HLS       DASH
+                           (OkHttp) (Commons Net) (libtorrent4j)   (MediaMuxer)
 ```
 
 | Layer | Technologies | Purpose |
@@ -175,11 +177,17 @@ app/src/main/java/com/mizan/bulldm/
 ├── engine/
 │   ├── DownloadScheduler.kt   # Queue manager, SpeedLimiter, SpeedMeter
 │   ├── http/                  # HttpDownloader, SegmentPlanner, SegmentWorker
+│   ├── ftp/                   # FTP/FTPS connection, probing, and transfers
 │   ├── torrent/               # TorrentSessionHolder, TorrentEngine
-│   └── hls/                   # M3u8Parser, HlsDownloader, TsToMp4Remuxer
+│   ├── hls/                   # M3u8Parser, HlsDownloader, TsToMp4Remuxer
+│   └── dash/                  # MpdParser and DashDownloader
 ├── intake/                    # IncomingLinkParser, ClipboardLinkDetector
 ├── service/                   # DownloadService, NotificationHelper, BootReceiver
-└── ui/                        # Theme, Motion, Navigation, Screens (Downloads, Add, Details, Settings, About)
+└── ui/
+    ├── components/            # Shared Compose components
+    ├── navigation/             # Routes and NavHost
+    ├── screens/                # Downloads, Add, Details, Schedule, Settings, Tips, Welcome, About
+    └── theme/                  # Colors, typography, motion, and haptics
 ```
 
 ---

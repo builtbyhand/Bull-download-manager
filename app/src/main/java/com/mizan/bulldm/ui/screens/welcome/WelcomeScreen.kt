@@ -14,6 +14,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -55,7 +57,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,6 +70,7 @@ import com.mizan.bulldm.ui.theme.pressScale
 import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WelcomeScreen(
     onFinished: () -> Unit,
@@ -214,7 +216,10 @@ fun WelcomeScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.height(Dimens.Space16))
-                            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                            ) {
                                 val chooseSource = remember { MutableInteractionSource() }
                                 OutlinedButton(
                                     onClick = {
@@ -295,7 +300,11 @@ fun WelcomeScreen(
                     repeat(3) { index ->
                         val selected = pagerState.currentPage == index
                         val width by animateDpAsState(
-                            targetValue = if (selected) 24.dp else 8.dp,
+                            targetValue = if (selected) {
+                                Dimens.WelcomeIndicatorSelectedWidth
+                            } else {
+                                Dimens.WelcomeIndicatorWidth
+                            },
                             animationSpec = if (reduceMotion) {
                                 BullMotion.reducedFadeTween(animationMode)
                             } else {
@@ -319,7 +328,7 @@ fun WelcomeScreen(
                         Box(
                             modifier = Modifier
                                 .width(width)
-                                .height(8.dp)
+                                .height(Dimens.WelcomeIndicatorHeight)
                                 .clip(CircleShape)
                                 .background(color),
                         )
@@ -365,14 +374,14 @@ private fun WelcomeDownloadsIllustration() {
     val primary = MaterialTheme.colorScheme.primary
     val container = MaterialTheme.colorScheme.primaryContainer
     val tertiary = MaterialTheme.colorScheme.tertiary
-    Canvas(modifier = Modifier.size(136.dp)) {
+    Canvas(modifier = Modifier.size(Dimens.WelcomeIllustrationSize)) {
         val w = size.width
         val h = size.height
         drawCircle(color = container, radius = w * 0.45f)
 
         val barLeft = w * 0.28f
         val barWidth = w * 0.44f
-        val barHeight = 8.dp.toPx()
+        val barHeight = Dimens.WelcomeIndicatorHeight.toPx()
         drawRoundRect(
             color = primary.copy(alpha = 0.35f),
             topLeft = Offset(barLeft, h * 0.26f),
@@ -408,7 +417,11 @@ private fun WelcomeDownloadsIllustration() {
         drawPath(
             path = arrowPath,
             color = primary,
-            style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            style = Stroke(
+                width = Dimens.WelcomeIllustrationEmphasisStroke.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
         )
     }
 }
@@ -418,7 +431,7 @@ private fun WelcomeFolderIllustration() {
     val primary = MaterialTheme.colorScheme.primary
     val secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
     val onSecondary = MaterialTheme.colorScheme.onSecondaryContainer
-    Canvas(modifier = Modifier.size(136.dp)) {
+    Canvas(modifier = Modifier.size(Dimens.WelcomeIllustrationSize)) {
         val w = size.width
         val h = size.height
         drawCircle(color = secondaryContainer, radius = w * 0.45f)
@@ -439,7 +452,11 @@ private fun WelcomeFolderIllustration() {
         drawPath(
             path = folderPath,
             color = onSecondary,
-            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            style = Stroke(
+                width = Dimens.WelcomeIllustrationStroke.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
         )
     }
 }
@@ -449,7 +466,7 @@ private fun WelcomeNotificationsIllustration() {
     val primary = MaterialTheme.colorScheme.primary
     val tertiary = MaterialTheme.colorScheme.tertiary
     val container = MaterialTheme.colorScheme.tertiaryContainer
-    Canvas(modifier = Modifier.size(136.dp)) {
+    Canvas(modifier = Modifier.size(Dimens.WelcomeIllustrationSize)) {
         val w = size.width
         val h = size.height
         drawCircle(color = container, radius = w * 0.45f)
@@ -469,18 +486,22 @@ private fun WelcomeNotificationsIllustration() {
         drawPath(
             path = bellPath,
             color = primary,
-            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            style = Stroke(
+                width = Dimens.WelcomeIllustrationStroke.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
         )
         drawCircle(
             color = tertiary,
-            radius = 7.dp.toPx(),
+            radius = Dimens.WelcomeIllustrationDotRadius.toPx(),
             center = Offset(w * 0.64f, h * 0.34f),
         )
         drawLine(
             color = primary,
             start = Offset(w * 0.45f, h * 0.75f),
             end = Offset(w * 0.55f, h * 0.75f),
-            strokeWidth = 4.dp.toPx(),
+            strokeWidth = Dimens.WelcomeIllustrationStroke.toPx(),
             cap = StrokeCap.Round,
         )
     }

@@ -51,6 +51,15 @@ object BullMotion {
     const val DurationLongMs = 450
     const val DurationShakeStepMs = 45
     const val DurationShimmerMs = 1200
+    const val DurationFastEnterMs = 200
+    const val DurationFastExitMs = 180
+    const val DurationListStateMs = 220
+    const val DurationPanelEnterMs = 240
+    const val DurationCompletionCheckMs = 260
+    const val DurationActivityRingMs = 1400
+    const val DurationSummarySweepMs = 1600
+    const val DurationProgressSweepMs = 1800
+    const val DurationDetailsShaderMs = 8000
     const val DurationSplashExitMs = 240L
     const val DurationAmbientCycleMs = 6000
     const val StaggerDelayMs = 25
@@ -116,8 +125,8 @@ object BullMotion {
         if (reduceMotion) {
             return fadeIn(reducedFadeTween(animationMode))
         }
-        return fadeIn(containerTween(240)) +
-            slideInVertically(containerTween(240)) { it / 12 }
+        return fadeIn(containerTween(DurationPanelEnterMs)) +
+            slideInVertically(containerTween(DurationPanelEnterMs)) { it / 12 }
     }
 
     fun sharedExitTransition(
@@ -135,7 +144,7 @@ object BullMotion {
         reduceMotion: Boolean,
         animationMode: AnimationMode = AnimationMode.FULL,
     ): EnterTransition = fadeIn(
-        if (reduceMotion) reducedFadeTween(animationMode) else containerTween(220),
+        if (reduceMotion) reducedFadeTween(animationMode) else containerTween(DurationListStateMs),
     )
 
     fun sharedScrimExitTransition(

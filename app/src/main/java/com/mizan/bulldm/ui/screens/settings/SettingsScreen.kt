@@ -917,7 +917,7 @@ fun SettingsScreenContent(
                             imageVector = Icons.Rounded.Settings,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(Dimens.IconSizeSmall),
                         )
                         Text(
                             text = stringResource(R.string.settings_section_advanced),
@@ -937,12 +937,14 @@ fun SettingsScreenContent(
                     enter = if (reduceMotion) {
                         fadeIn(BullMotion.reducedFadeTween(animationMode))
                     } else {
-                        expandVertically(BullMotion.containerTween(240)) + fadeIn(BullMotion.containerTween(200))
+                        expandVertically(BullMotion.containerTween(BullMotion.DurationPanelEnterMs)) +
+                            fadeIn(BullMotion.containerTween(BullMotion.DurationFastEnterMs))
                     },
                     exit = if (reduceMotion) {
                         fadeOut(BullMotion.reducedFadeTween(animationMode))
                     } else {
-                        shrinkVertically(BullMotion.feedbackTween(180)) + fadeOut(BullMotion.feedbackTween(150))
+                        shrinkVertically(BullMotion.feedbackTween(BullMotion.DurationFastExitMs)) +
+                            fadeOut(BullMotion.feedbackTween(BullMotion.DurationShortMs))
                     },
                 ) {
                     Column {
@@ -1731,7 +1733,7 @@ private fun SectionHeader(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(Dimens.IconSizeSmall),
             )
         }
         Text(
@@ -1751,6 +1753,7 @@ private fun AccentColorRow(
     onAccentSelected: (AccentColor) -> Unit,
 ) {
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
     val darkTheme = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
@@ -1780,16 +1783,16 @@ private fun AccentColorRow(
                 val ringColor by animateColorAsState(
                     targetValue = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
                     animationSpec = if (reduceMotion) {
-                        BullMotion.feedbackTween(1)
+                        BullMotion.reducedFadeTween(animationMode)
                     } else {
                         BullMotion.feedbackTween(BullMotion.DurationShortMs)
                     },
                     label = "accent_ring_color_${accent.name}",
                 )
                 val ringWidth by animateDpAsState(
-                    targetValue = if (isSelected) 2.5.dp else 0.dp,
+                    targetValue = if (isSelected) Dimens.AccentSwatchRingStroke else 0.dp,
                     animationSpec = if (reduceMotion) {
-                        BullMotion.feedbackTween(1)
+                        BullMotion.reducedFadeTween(animationMode)
                     } else {
                         BullMotion.defaultSpring()
                     },
@@ -1815,7 +1818,7 @@ private fun AccentColorRow(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(Dimens.AccentSwatchSize)
                             .then(
                                 if (ringWidth > 0.dp) {
                                     Modifier.border(ringWidth, ringColor, CircleShape)
@@ -1823,7 +1826,7 @@ private fun AccentColorRow(
                                     Modifier
                                 },
                             )
-                            .padding(4.dp)
+                            .padding(Dimens.Space4)
                             .clip(CircleShape)
                             .background(swatchColor),
                     )

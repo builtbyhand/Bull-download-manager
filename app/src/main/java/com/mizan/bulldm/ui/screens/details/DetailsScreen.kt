@@ -21,7 +21,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
@@ -96,7 +95,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mizan.bulldm.R
@@ -444,7 +442,7 @@ fun DetailsScreenContent(
                         enter = if (reduceMotion) {
                             fadeIn(BullMotion.reducedFadeTween(animationMode))
                         } else {
-                            fadeIn(BullMotion.containerTween(240)) + expandVertically()
+                            fadeIn(BullMotion.containerTween(BullMotion.DurationPanelEnterMs)) + expandVertically()
                         },
                     ) {
                         Surface(
@@ -534,7 +532,7 @@ fun DetailsScreenContent(
                         enter = if (reduceMotion) {
                             fadeIn(BullMotion.reducedFadeTween(animationMode))
                         } else {
-                            fadeIn(BullMotion.containerTween(240)) + expandVertically()
+                            fadeIn(BullMotion.containerTween(BullMotion.DurationPanelEnterMs)) + expandVertically()
                         },
                     ) {
                         Surface(
@@ -778,7 +776,7 @@ private fun DetailsAnimatedHeader(
             initialValue = 0f,
             targetValue = 6.28318f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 8000, easing = LinearEasing),
+                animation = tween(durationMillis = BullMotion.DurationDetailsShaderMs, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
             label = "shader_time",
@@ -823,14 +821,14 @@ private fun DetailsAnimatedHeader(
                 Surface(
                     shape = CircleShape,
                     color = statusColor.copy(alpha = 0.16f),
-                    modifier = iconModifier.size(48.dp),
+                    modifier = iconModifier.size(Dimens.DetailsIconContainerSize),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = categoryIconVector(task.category),
                             contentDescription = null,
                             tint = statusColor,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(Dimens.IconSizeLarge),
                         )
                     }
                 }
@@ -952,6 +950,7 @@ private fun SegmentMapBar(
     trackColor: androidx.compose.ui.graphics.Color,
 ) {
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
     val targetFractions: List<Float> = when {
         !liveSegmentProgress.isNullOrEmpty() -> liveSegmentProgress
         segments.isNotEmpty() -> segments.map { seg ->
@@ -971,7 +970,11 @@ private fun SegmentMapBar(
     val animatedFractions = targetFractions.mapIndexed { index, target ->
         val animated by animateFloatAsState(
             targetValue = target.coerceIn(0f, 1f),
-            animationSpec = if (reduceMotion) BullMotion.feedbackTween() else BullMotion.defaultSpring(),
+            animationSpec = if (reduceMotion) {
+                BullMotion.reducedFadeTween(animationMode)
+            } else {
+                BullMotion.defaultSpring()
+            },
             label = "segment_fill_$index",
         )
         animated
@@ -980,10 +983,11 @@ private fun SegmentMapBar(
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(12.dp),
+            .height(Dimens.SegmentMapHeight),
     ) {
-        val gap = 3.dp.toPx()
-        val corner = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+        val gap = Dimens.SegmentMapGap.toPx()
+        val segmentCornerRadius = Dimens.SegmentMapCornerRadius.toPx()
+        val corner = CornerRadius(segmentCornerRadius, segmentCornerRadius)
         val count = animatedFractions.size.coerceAtLeast(1)
         val cellWidth = (size.width - gap * (count - 1)) / count.toFloat()
         animatedFractions.forEachIndexed { index, fraction ->
@@ -1058,7 +1062,7 @@ private fun SpeedSparklineCard(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(72.dp),
+                    .height(Dimens.SparklineHeight),
             ) {
                 val w = size.width
                 val h = size.height
@@ -1070,15 +1074,15 @@ private fun SpeedSparklineCard(
                         color = gridColor,
                         start = Offset(0f, y),
                         end = Offset(w, y),
-                        strokeWidth = 1.dp.toPx(),
+                        strokeWidth = Dimens.SparklineGridStroke.toPx(),
                     )
                 }
 
                 val samples = speedHistoryState.value
                 if (samples.size < 2) return@Canvas
                 val maxSpeed = (samples.maxOrNull() ?: 0L).coerceAtLeast(1L).toFloat()
-                val padTop = 6.dp.toPx()
-                val padBottom = 4.dp.toPx()
+                val padTop = Dimens.SparklineTopPadding.toPx()
+                val padBottom = Dimens.SparklineBottomPadding.toPx()
                 val usableH = (h - padTop - padBottom).coerceAtLeast(1f)
                 val stepX = w / (samples.size - 1).coerceAtLeast(1)
 
@@ -1118,7 +1122,7 @@ private fun SpeedSparklineCard(
                     path = linePath,
                     color = accentColor,
                     style = Stroke(
-                        width = 2.5.dp.toPx(),
+                        width = Dimens.SparklineStroke.toPx(),
                         cap = StrokeCap.Round,
                         join = StrokeJoin.Round,
                     ),
@@ -1145,7 +1149,7 @@ private fun DetailsBottomActionBar(
 ) {
     val haptics = rememberBullHaptics()
     Surface(
-        tonalElevation = 3.dp,
+        tonalElevation = Dimens.BottomBarTonalElevation,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -1196,7 +1200,7 @@ private fun DetailsBottomActionBar(
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_pause),
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeSmall),
                                 )
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_pause))
@@ -1242,7 +1246,7 @@ private fun DetailsBottomActionBar(
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeSmall),
                                 )
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_resume))
@@ -1288,7 +1292,7 @@ private fun DetailsBottomActionBar(
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeSmall),
                                 )
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_start_now))
@@ -1333,7 +1337,7 @@ private fun DetailsBottomActionBar(
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeSmall),
                                 )
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_retry))
@@ -1379,7 +1383,7 @@ private fun DetailsBottomActionBar(
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_open_in_new),
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeSmall),
                                 )
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_open))
@@ -1397,7 +1401,7 @@ private fun DetailsBottomActionBar(
                                 Icon(
                                     imageVector = Icons.Rounded.Share,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(Dimens.IconSizeSmall),
                                 )
                                 Spacer(modifier = Modifier.width(Dimens.Space4))
                                 Text(stringResource(R.string.action_share))
