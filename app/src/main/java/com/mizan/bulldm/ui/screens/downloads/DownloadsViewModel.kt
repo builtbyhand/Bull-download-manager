@@ -449,7 +449,11 @@ class DownloadsViewModel @Inject constructor(
 
     fun onUndoPendingDeletion() {
         viewModelScope.launch {
+            val pending = settingsRepository.getPendingDeletions()
             settingsRepository.setPendingDeletions(emptyList())
+            pending.filter { it.wasActive }.forEach { item ->
+                downloadController.resume(item.id)
+            }
         }
     }
 
@@ -465,10 +469,20 @@ class DownloadsViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             downloadController.flushPendingDeletions()
-            items.forEach { item ->
+            val statusById = downloadController.allDownloads.first().associate { it.id to it.status }
+            val enriched = items.map { item ->
+                val status = statusById[item.id]
+                val active = status == DownloadStatus.DOWNLOADING ||
+                    status == DownloadStatus.CONNECTING ||
+                    status == DownloadStatus.QUEUED ||
+                    status == DownloadStatus.WAITING_NETWORK ||
+                    status == DownloadStatus.WAITING_WIFI
+                item.copy(wasActive = active)
+            }
+            enriched.forEach { item ->
                 downloadController.pause(item.id)
             }
-            settingsRepository.setPendingDeletions(items)
+            settingsRepository.setPendingDeletions(enriched)
             _events.send(DownloadsEvent.ShowUndoSnackbar(message))
         }
     }

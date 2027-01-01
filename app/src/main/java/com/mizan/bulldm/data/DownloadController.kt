@@ -30,6 +30,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.ZonedDateTime
@@ -49,6 +51,7 @@ class DownloadController @Inject constructor(
 ) {
     private val exceptionHandler = CoroutineExceptionHandler { _, _ -> }
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher + exceptionHandler)
+    private val pendingDeletionMutex = Mutex()
 
     val allDownloads: Flow<List<DownloadTask>> = repository.observeAll()
     val liveProgress: StateFlow<Map<String, LiveProgress>> = scheduler.liveProgress
@@ -551,9 +554,9 @@ class DownloadController @Inject constructor(
         scheduler.cancel(downloadId)
     }
 
-    suspend fun flushPendingDeletions() {
+    suspend fun flushPendingDeletions() = pendingDeletionMutex.withLock {
         val pending = settingsRepository.getPendingDeletions()
-        if (pending.isEmpty()) return
+        if (pending.isEmpty()) return@withLock
         for (item in pending) {
             if (item.isCancel) {
                 executeCancelNow(item.id)
@@ -561,7 +564,7 @@ class DownloadController @Inject constructor(
                 executeDeleteNow(item.id, item.deleteFile)
             }
         }
-        settingsRepository.setPendingDeletions(emptyList())
+        settingsRepository.removePendingDeletions(pending.mapTo(HashSet()) { it.id })
     }
 
     fun delete(downloadId: String, deleteFile: Boolean) {

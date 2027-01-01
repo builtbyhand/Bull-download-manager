@@ -122,6 +122,21 @@ class SettingsRepository @Inject constructor(
         }
     }
 
+    suspend fun removePendingDeletions(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val current = prefs[Keys.PENDING_DELETIONS]?.let { raw ->
+                runCatching { Json.decodeFromString<List<PendingDeletion>>(raw) }.getOrNull()
+            } ?: emptyList()
+            val remaining = current.filterNot { it.id in ids }
+            if (remaining.isEmpty()) {
+                prefs.remove(Keys.PENDING_DELETIONS)
+            } else {
+                prefs[Keys.PENDING_DELETIONS] = Json.encodeToString(remaining)
+            }
+        }
+    }
+
     suspend fun addRecentSearch(query: String) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return

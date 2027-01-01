@@ -8,6 +8,7 @@ data class PendingDeletion(
     val id: String,
     val deleteFile: Boolean,
     val isCancel: Boolean,
+    val wasActive: Boolean = false,
 )
 
 data class AppSettings(

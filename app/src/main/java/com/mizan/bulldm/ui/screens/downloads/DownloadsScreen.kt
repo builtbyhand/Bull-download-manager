@@ -150,6 +150,7 @@ import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.pressScale
 import com.mizan.bulldm.ui.theme.rememberBullHaptics
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -226,6 +227,7 @@ fun DownloadsScreen(
     }
 
     LaunchedEffect(Unit) {
+        var activeUndoJob: Job? = null
         viewModel.events.collect { event ->
             when (event) {
                 DownloadsEvent.RequestNotificationPermission -> {
@@ -240,7 +242,9 @@ fun DownloadsScreen(
                     snackbarHostState.showSnackbar(event.message)
                 }
                 is DownloadsEvent.ShowUndoSnackbar -> {
-                    launch {
+                    activeUndoJob?.cancel()
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    activeUndoJob = launch {
                         val timerJob = launch {
                             delay(6_000L)
                             snackbarHostState.currentSnackbarData?.dismiss()

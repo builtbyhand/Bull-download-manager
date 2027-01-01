@@ -1434,3 +1434,8 @@ Brought the downloads list to life with a collapsible summary header, animated l
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
 - `docs/PROGRESS.md`
+
+### Phase 3 fixes
+- Cancelled any previous undo snackbar job and dismissed `currentSnackbarData` before showing a new `ShowUndoSnackbar` in `DownloadsScreen.kt` so an old Undo button never applies to a newer deletion.
+- Serialized `DownloadController.flushPendingDeletions()` with a `Mutex` and added `SettingsRepository.removePendingDeletions(ids)` to remove only processed IDs via read-modify-write inside one DataStore `edit`.
+- Extended `PendingDeletion` with `wasActive: Boolean = false`, recorded active status (`DOWNLOADING`, `CONNECTING`, `QUEUED`, `WAITING_NETWORK`, `WAITING_WIFI`) before pausing in `DownloadsViewModel.schedulePendingDeletion`, and resumed those items on `onUndoPendingDeletion()`.
