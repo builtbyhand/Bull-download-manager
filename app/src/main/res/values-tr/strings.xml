@@ -362,4 +362,9 @@
     <string name="error_dash_multi_period">Çok dönemli DASH akışları desteklenmiyor</string>
     <string name="error_dash_unsupported_codecs">Bu akış Bull DM\'nin henüz kaydedemediği biçimleri kullanıyor</string>
     <string name="error_dash_no_representation">Bu akışta kullanılabilir video veya ses bulunamadı</string>
+    <string name="settings_animations_title">Animasyonlar</string>
+    <string name="settings_animations_full">Tam</string>
+    <string name="settings_animations_reduced">Azaltılmış</string>
+    <string name="settings_animations_off">Kapalı</string>
+    <string name="settings_haptics_title">Dokunsal geri bildirim</string>
 </resources>

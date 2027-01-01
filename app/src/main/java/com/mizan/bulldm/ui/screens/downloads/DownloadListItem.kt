@@ -42,9 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.semantics
@@ -61,9 +59,12 @@ import com.mizan.bulldm.ui.components.AnimatedDownloadProgressBar
 import com.mizan.bulldm.ui.components.RollingText
 import com.mizan.bulldm.ui.components.categoryIconVector
 import com.mizan.bulldm.ui.components.rememberFailureShakeOffset
+import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
+import com.mizan.bulldm.ui.theme.pressScale
+import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
@@ -89,7 +90,7 @@ fun DownloadListItem(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
+    val haptics = rememberBullHaptics()
     val reduceMotion = LocalReduceMotion.current
     val task = item.task
 
@@ -156,11 +157,15 @@ fun DownloadListItem(
         shape = MaterialTheme.shapes.medium,
         modifier = modifier
             .fillMaxWidth()
+            .pressScale()
             .graphicsLayer { translationX = shakeOffset }
             .combinedClickable(
-                onClick = { onClick(task.id) },
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onClick(task.id)
+                },
                 onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptics.perform(BullHapticEvent.Tap)
                     itemMenuExpanded = true
                 },
             )
@@ -256,9 +261,10 @@ fun DownloadListItem(
                         -> {
                             IconButton(
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onPause(task.id)
                                 },
+                                modifier = Modifier.pressScale(),
                             ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_pause),
@@ -269,9 +275,10 @@ fun DownloadListItem(
                         DownloadStatus.PAUSED -> {
                             IconButton(
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onResume(task.id)
                                 },
+                                modifier = Modifier.pressScale(),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
@@ -282,9 +289,10 @@ fun DownloadListItem(
                         DownloadStatus.SCHEDULED -> {
                             IconButton(
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onStartNow(task.id)
                                 },
+                                modifier = Modifier.pressScale(),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
@@ -294,7 +302,11 @@ fun DownloadListItem(
                         }
                         DownloadStatus.FAILED -> {
                             IconButton(
-                                onClick = { onRetry(task.id) },
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onRetry(task.id)
+                                },
+                                modifier = Modifier.pressScale(),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
@@ -304,7 +316,11 @@ fun DownloadListItem(
                         }
                         DownloadStatus.COMPLETED -> {
                             IconButton(
-                                onClick = { onOpen(task) },
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onOpen(task)
+                                },
+                                modifier = Modifier.pressScale(),
                             ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_open_in_new),
@@ -319,7 +335,13 @@ fun DownloadListItem(
                 }
 
                 Box {
-                    IconButton(onClick = { itemMenuExpanded = true }) {
+                    IconButton(
+                        onClick = {
+                            haptics.perform(BullHapticEvent.Tap)
+                            itemMenuExpanded = true
+                        },
+                        modifier = Modifier.pressScale(),
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
                             contentDescription = stringResource(R.string.cd_more_options),

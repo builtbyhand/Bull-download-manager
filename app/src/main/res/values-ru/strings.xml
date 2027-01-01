@@ -380,4 +380,9 @@
     <string name="error_dash_multi_period">Многопериодные потоки DASH не поддерживаются</string>
     <string name="error_dash_unsupported_codecs">Этот поток использует форматы, которые Bull DM пока не может сохранить</string>
     <string name="error_dash_no_representation">В этом потоке не найдено подходящего видео или аудио</string>
+    <string name="settings_animations_title">Анимации</string>
+    <string name="settings_animations_full">Полные</string>
+    <string name="settings_animations_reduced">Уменьшенные</string>
+    <string name="settings_animations_off">Выкл</string>
+    <string name="settings_haptics_title">Тактильный отклик</string>
 </resources>

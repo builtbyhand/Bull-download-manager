@@ -72,3 +72,10 @@ enum class AccentColor {
     ROSE,
     SLATE,
 }
+
+enum class AnimationMode {
+    SYSTEM,
+    FULL,
+    REDUCED,
+    OFF,
+}

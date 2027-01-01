@@ -20,6 +20,7 @@ import com.mizan.bulldm.ui.screens.downloads.DownloadsScreen
 import com.mizan.bulldm.ui.screens.schedule.ScheduleScreen
 import com.mizan.bulldm.ui.screens.settings.SettingsScreen
 import com.mizan.bulldm.ui.theme.BullMotion
+import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -35,6 +36,7 @@ fun BullNavHost(
 ) {
     val navController = rememberNavController()
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
     val sharedAxisOffsetPx = with(LocalDensity.current) {
         BullMotion.SharedAxisOffset.toPx().roundToInt()
     }
@@ -52,7 +54,7 @@ fun BullNavHost(
             modifier = modifier,
             enterTransition = {
                 if (reduceMotion) {
-                    fadeIn(BullMotion.feedbackTween())
+                    fadeIn(BullMotion.reducedFadeTween(animationMode))
                 } else {
                     slideInHorizontally(BullMotion.slideTween()) { sharedAxisOffsetPx } +
                         fadeIn(BullMotion.containerTween())
@@ -60,7 +62,7 @@ fun BullNavHost(
             },
             exitTransition = {
                 if (reduceMotion) {
-                    fadeOut(BullMotion.feedbackTween())
+                    fadeOut(BullMotion.reducedFadeTween(animationMode))
                 } else {
                     slideOutHorizontally(BullMotion.slideTween()) { -sharedAxisOffsetPx } +
                         fadeOut(BullMotion.containerTween())
@@ -68,7 +70,7 @@ fun BullNavHost(
             },
             popEnterTransition = {
                 if (reduceMotion) {
-                    fadeIn(BullMotion.feedbackTween())
+                    fadeIn(BullMotion.reducedFadeTween(animationMode))
                 } else {
                     slideInHorizontally(BullMotion.popSlideTween()) { -sharedAxisOffsetPx } +
                         fadeIn(BullMotion.popContainerTween())
@@ -76,7 +78,7 @@ fun BullNavHost(
             },
             popExitTransition = {
                 if (reduceMotion) {
-                    fadeOut(BullMotion.feedbackTween())
+                    fadeOut(BullMotion.reducedFadeTween(animationMode))
                 } else {
                     slideOutHorizontally(BullMotion.popSlideTween()) { sharedAxisOffsetPx } +
                         fadeOut(BullMotion.popContainerTween())

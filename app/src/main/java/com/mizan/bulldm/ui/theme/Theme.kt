@@ -13,12 +13,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.mizan.bulldm.core.model.AccentColor
+import com.mizan.bulldm.core.model.AnimationMode
 
 @Composable
 fun BullTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     accentColor: AccentColor = AccentColor.TERRACOTTA,
+    animationMode: AnimationMode = AnimationMode.SYSTEM,
+    hapticsEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val targetScheme = when {
@@ -29,14 +32,20 @@ fun BullTheme(
         else -> colorSchemeFor(accentColor, darkTheme)
     }
 
-    val reduceMotion = rememberReduceMotion()
+    val systemReduceMotion = rememberReduceMotion()
+    val effectiveAnimationMode = resolveAnimationMode(animationMode, systemReduceMotion)
+    val reduceMotion = effectiveAnimationMode != AnimationMode.FULL
     val colorScheme = if (reduceMotion) {
         targetScheme
     } else {
         animateColorScheme(targetScheme)
     }
 
-    CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+    CompositionLocalProvider(
+        LocalReduceMotion provides reduceMotion,
+        LocalAnimationMode provides effectiveAnimationMode,
+        LocalHapticsEnabled provides hapticsEnabled,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = BullTypography,

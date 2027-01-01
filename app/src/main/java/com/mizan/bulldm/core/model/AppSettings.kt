@@ -15,6 +15,8 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val accentColor: AccentColor = AccentColor.TERRACOTTA,
+    val animationMode: AnimationMode = AnimationMode.SYSTEM,
+    val hapticsEnabled: Boolean = true,
     val sortOrder: SortOrder = SortOrder.NEWEST_FIRST,
     val notificationsDeniedPromptShown: Boolean = false,
     val scheduleEnabled: Boolean = false,

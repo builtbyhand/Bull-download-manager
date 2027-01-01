@@ -29,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -67,9 +66,14 @@ import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.AppSettings
 import com.mizan.bulldm.core.util.Formatters
 import com.mizan.bulldm.engine.ScheduleWindowCalculator
+import com.mizan.bulldm.ui.components.BullAlertDialog
+import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
+import com.mizan.bulldm.ui.theme.pressScale
+import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -149,10 +153,12 @@ fun ScheduleScreenContent(
     onRequestExactAlarm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = rememberBullHaptics()
     var showStartPicker by rememberSaveable { mutableStateOf(false) }
     var showEndPicker by rememberSaveable { mutableStateOf(false) }
     var showSpeedDialog by rememberSaveable { mutableStateOf(false) }
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
 
     val locale = LocalLocale.current.platformLocale
     val timeFormatter = remember(locale) {
@@ -170,7 +176,13 @@ fun ScheduleScreenContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.schedule_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onBack()
+                        },
+                        modifier = Modifier.pressScale(),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.cd_navigate_up),
@@ -197,7 +209,12 @@ fun ScheduleScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { onEnabledChanged(!uiState.enabled) },
+                        .pressScale()
+                        .clickable {
+                            val next = !uiState.enabled
+                            haptics.performToggle(next)
+                            onEnabledChanged(next)
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.schedule_enable_title),
@@ -207,7 +224,11 @@ fun ScheduleScreenContent(
                     trailingContent = {
                         Switch(
                             checked = uiState.enabled,
-                            onCheckedChange = onEnabledChanged,
+                            onCheckedChange = {
+                                haptics.performToggle(it)
+                                onEnabledChanged(it)
+                            },
+                            modifier = Modifier.pressScale(),
                         )
                     },
                 )
@@ -223,8 +244,8 @@ fun ScheduleScreenContent(
                         targetState = nextStatusText,
                         transitionSpec = {
                             if (reduceMotion) {
-                                fadeIn(BullMotion.feedbackTween(1)) togetherWith
-                                    fadeOut(BullMotion.feedbackTween(1))
+                                fadeIn(BullMotion.reducedFadeTween(animationMode)) togetherWith
+                                    fadeOut(BullMotion.reducedFadeTween(animationMode))
                             } else {
                                 fadeIn(BullMotion.containerTween(BullMotion.DurationShortMs)) togetherWith
                                     fadeOut(BullMotion.containerTween(BullMotion.DurationShortMs))
@@ -250,7 +271,11 @@ fun ScheduleScreenContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .clickable(onClick = onRequestExactAlarm),
+                            .pressScale()
+                            .clickable {
+                                haptics.perform(BullHapticEvent.Tap)
+                                onRequestExactAlarm()
+                            },
                         headlineContent = {
                             Text(
                                 text = stringResource(R.string.schedule_exact_alarm_title),
@@ -282,7 +307,11 @@ fun ScheduleScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { showStartPicker = true },
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showStartPicker = true
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.schedule_start_time),
@@ -302,7 +331,12 @@ fun ScheduleScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { onStopAtEndChanged(!uiState.stopAtEnd) },
+                        .pressScale()
+                        .clickable {
+                            val next = !uiState.stopAtEnd
+                            haptics.performToggle(next)
+                            onStopAtEndChanged(next)
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.schedule_stop_at_end),
@@ -319,7 +353,11 @@ fun ScheduleScreenContent(
                     trailingContent = {
                         Switch(
                             checked = uiState.stopAtEnd,
-                            onCheckedChange = onStopAtEndChanged,
+                            onCheckedChange = {
+                                haptics.performToggle(it)
+                                onStopAtEndChanged(it)
+                            },
+                            modifier = Modifier.pressScale(),
                         )
                     },
                 )
@@ -329,7 +367,11 @@ fun ScheduleScreenContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .clickable { showEndPicker = true },
+                            .pressScale()
+                            .clickable {
+                                haptics.perform(BullHapticEvent.Tap)
+                                showEndPicker = true
+                            },
                         headlineContent = {
                             Text(
                                 text = stringResource(R.string.schedule_end_time),
@@ -369,11 +411,16 @@ fun ScheduleScreenContent(
                             val selected = day in uiState.days
                             FilterChip(
                                 selected = selected,
-                                onClick = { onToggleDay(day) },
+                                onClick = {
+                                    haptics.performToggle(!selected)
+                                    onToggleDay(day)
+                                },
                                 label = {
                                     Text(day.getDisplayName(TextStyle.SHORT, locale))
                                 },
-                                modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+                                modifier = Modifier
+                                    .heightIn(min = Dimens.MinTouchTarget)
+                                    .pressScale(),
                             )
                         }
                     }
@@ -393,7 +440,11 @@ fun ScheduleScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { showSpeedDialog = true },
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showSpeedDialog = true
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.schedule_speed_limit_title),
@@ -413,7 +464,12 @@ fun ScheduleScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { onWifiOnlyChanged(!uiState.wifiOnly) },
+                        .pressScale()
+                        .clickable {
+                            val next = !uiState.wifiOnly
+                            haptics.performToggle(next)
+                            onWifiOnlyChanged(next)
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.schedule_wifi_only_title),
@@ -423,7 +479,11 @@ fun ScheduleScreenContent(
                     trailingContent = {
                         Switch(
                             checked = uiState.wifiOnly,
-                            onCheckedChange = onWifiOnlyChanged,
+                            onCheckedChange = {
+                                haptics.performToggle(it)
+                                onWifiOnlyChanged(it)
+                            },
+                            modifier = Modifier.pressScale(),
                         )
                     },
                 )
@@ -458,7 +518,7 @@ fun ScheduleScreenContent(
     }
 
     if (showSpeedDialog) {
-        AlertDialog(
+        BullAlertDialog(
             onDismissRequest = { showSpeedDialog = false },
             title = { Text(stringResource(R.string.schedule_speed_limit_title)) },
             text = {
@@ -473,7 +533,9 @@ fun ScheduleScreenContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale()
                                 .clickable {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onSpeedLimitChanged(limit)
                                     showSpeedDialog = false
                                 },
@@ -482,6 +544,7 @@ fun ScheduleScreenContent(
                             RadioButton(
                                 selected = uiState.speedLimitBytesPerSec == limit,
                                 onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onSpeedLimitChanged(limit)
                                     showSpeedDialog = false
                                 },
@@ -496,7 +559,13 @@ fun ScheduleScreenContent(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSpeedDialog = false }) {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showSpeedDialog = false
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -513,23 +582,36 @@ private fun TimePickerDialog(
     onConfirm: (Int, Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val haptics = rememberBullHaptics()
     val state = rememberTimePickerState(
         initialHour = initialHour,
         initialMinute = initialMinute,
     )
-    AlertDialog(
+    BullAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             TimePicker(state = state)
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(state.hour, state.minute) }) {
+            TextButton(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onConfirm(state.hour, state.minute)
+                },
+                modifier = Modifier.pressScale(),
+            ) {
                 Text(stringResource(R.string.action_ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onDismiss()
+                },
+                modifier = Modifier.pressScale(),
+            ) {
                 Text(stringResource(R.string.action_cancel))
             }
         },

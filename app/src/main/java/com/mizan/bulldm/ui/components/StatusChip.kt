@@ -28,6 +28,7 @@ import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.DownloadStatus
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 
 @Composable
@@ -36,15 +37,17 @@ fun StatusChip(
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
 
     AnimatedContent(
         targetState = status,
         transitionSpec = {
             if (reduceMotion) {
-                fadeIn(BullMotion.feedbackTween()) togetherWith fadeOut(BullMotion.feedbackTween())
+                fadeIn(BullMotion.reducedFadeTween(animationMode)) togetherWith
+                    fadeOut(BullMotion.reducedFadeTween(animationMode))
             } else {
-                (fadeIn(BullMotion.feedbackTween()) + scaleIn(initialScale = 0.9f)) togetherWith
-                    (fadeOut(BullMotion.feedbackTween()) + scaleOut(targetScale = 0.9f))
+                (fadeIn(BullMotion.feedbackTween()) + scaleIn(initialScale = 0.9f, animationSpec = BullMotion.snappySpring())) togetherWith
+                    (fadeOut(BullMotion.feedbackTween()) + scaleOut(targetScale = 0.9f, animationSpec = BullMotion.snappySpring()))
             }
         },
         label = "status_chip",

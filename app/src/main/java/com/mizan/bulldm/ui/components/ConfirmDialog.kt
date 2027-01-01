@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -24,7 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.mizan.bulldm.R
+import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.pressScale
+import com.mizan.bulldm.ui.theme.rememberBullHaptics
 
 @Composable
 fun CancelDownloadDialog(
@@ -32,7 +34,8 @@ fun CancelDownloadDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    val haptics = rememberBullHaptics()
+    BullAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_cancel_title)) },
         text = {
@@ -51,17 +54,27 @@ fun CancelDownloadDialog(
         },
         confirmButton = {
             Button(
-                onClick = onConfirm,
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onConfirm()
+                },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                 ),
+                modifier = Modifier.pressScale(),
             ) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onDismiss()
+                },
+                modifier = Modifier.pressScale(),
+            ) {
                 Text(stringResource(R.string.action_resume))
             }
         },
@@ -74,9 +87,10 @@ fun DeleteDownloadDialog(
     onConfirm: (deleteFile: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val haptics = rememberBullHaptics()
     var deleteFile by rememberSaveable { mutableStateOf(false) }
 
-    AlertDialog(
+    BullAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_delete_title)) },
         text = {
@@ -91,12 +105,20 @@ fun DeleteDownloadDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { deleteFile = !deleteFile },
+                        .pressScale()
+                        .clickable {
+                            val next = !deleteFile
+                            deleteFile = next
+                            haptics.performToggle(next)
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
                         checked = deleteFile,
-                        onCheckedChange = { deleteFile = it },
+                        onCheckedChange = {
+                            deleteFile = it
+                            haptics.performToggle(it)
+                        },
                     )
                     Spacer(modifier = Modifier.width(Dimens.Space8))
                     Text(
@@ -108,17 +130,27 @@ fun DeleteDownloadDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(deleteFile) },
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onConfirm(deleteFile)
+                },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                 ),
+                modifier = Modifier.pressScale(),
             ) {
                 Text(stringResource(R.string.action_delete))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onDismiss()
+                },
+                modifier = Modifier.pressScale(),
+            ) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
@@ -130,7 +162,8 @@ fun ClearCompletedDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    val haptics = rememberBullHaptics()
+    BullAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_clear_completed_title)) },
         text = {
@@ -140,12 +173,24 @@ fun ClearCompletedDialog(
             )
         },
         confirmButton = {
-            Button(onClick = onConfirm) {
+            Button(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onConfirm()
+                },
+                modifier = Modifier.pressScale(),
+            ) {
                 Text(stringResource(R.string.dialog_confirm_clear))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onDismiss()
+                },
+                modifier = Modifier.pressScale(),
+            ) {
                 Text(stringResource(R.string.action_cancel))
             }
         },

@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,7 +39,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.mizan.bulldm.BuildConfig
 import com.mizan.bulldm.R
+import com.mizan.bulldm.ui.components.BullAlertDialog
+import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.pressScale
+import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 
 private data class LibraryLicense(
@@ -79,6 +82,7 @@ fun AboutScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = rememberBullHaptics()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -86,7 +90,13 @@ fun AboutScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.about_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onBack()
+                        },
+                        modifier = Modifier.pressScale(),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.cd_navigate_up),
@@ -163,7 +173,9 @@ fun AboutScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = Dimens.MinTouchTarget)
+                                    .pressScale()
                                     .clickable {
+                                        haptics.perform(BullHapticEvent.Tap)
                                         val text = runCatching {
                                             context.assets.open(item.assetFile)
                                                 .bufferedReader()
@@ -215,7 +227,7 @@ fun AboutScreen(
                 }
 
                 selectedLicense?.let { (title, licenseText) ->
-                    AlertDialog(
+                    BullAlertDialog(
                         onDismissRequest = { selectedLicense = null },
                         title = { Text(title) },
                         text = {
@@ -226,7 +238,13 @@ fun AboutScreen(
                             )
                         },
                         confirmButton = {
-                            TextButton(onClick = { selectedLicense = null }) {
+                            TextButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    selectedLicense = null
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Text(stringResource(R.string.action_ok))
                             }
                         },

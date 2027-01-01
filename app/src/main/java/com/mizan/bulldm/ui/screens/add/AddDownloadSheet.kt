@@ -33,7 +33,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -77,7 +76,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
@@ -86,11 +84,16 @@ import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.ChecksumType
 import com.mizan.bulldm.core.util.Formatters
 import com.mizan.bulldm.core.util.Hashing
+import com.mizan.bulldm.ui.components.BullAlertDialog
+import com.mizan.bulldm.ui.components.BullDialog
 import com.mizan.bulldm.ui.components.RollingText
 import com.mizan.bulldm.ui.components.categoryIconVector
+import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
+import com.mizan.bulldm.ui.theme.pressScale
+import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 import kotlin.math.roundToInt
 
@@ -167,6 +170,7 @@ fun AddDownloadSheet(
         }
     }
 
+    val haptics = rememberBullHaptics()
     if (isCompactWidth) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
@@ -232,7 +236,7 @@ fun AddDownloadSheet(
             )
         }
     } else {
-        Dialog(onDismissRequest = handleDismiss) {
+        BullDialog(onDismissRequest = handleDismiss) {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -303,18 +307,30 @@ fun AddDownloadSheet(
     }
 
     if (uiState.showIpWarningDialog) {
-        AlertDialog(
+        BullAlertDialog(
             onDismissRequest = viewModel::onDismissIpWarning,
             text = {
                 Text(stringResource(R.string.torrent_ip_warning_message))
             },
             confirmButton = {
-                Button(onClick = { viewModel.onConfirmIpWarning(dontShowAgain = false) }) {
+                Button(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        viewModel.onConfirmIpWarning(dontShowAgain = false)
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.action_ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.onConfirmIpWarning(dontShowAgain = true) }) {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        viewModel.onConfirmIpWarning(dontShowAgain = true)
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.torrent_ip_warning_dont_show))
                 }
             },
@@ -476,7 +492,14 @@ private fun AddDownloadContent(
             placeholder = { Text(stringResource(R.string.add_url_placeholder)) },
             singleLine = true,
             trailingIcon = {
-                IconButton(onClick = onPasteClick) {
+                val haptics = rememberBullHaptics()
+                IconButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        onPasteClick()
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.ic_content_paste),
                         contentDescription = stringResource(R.string.cd_paste_url),
@@ -494,11 +517,16 @@ private fun AddDownloadContent(
             )
         }
 
+        val torrentButtonHaptics = rememberBullHaptics()
         OutlinedButton(
-            onClick = onChooseTorrentFile,
+            onClick = {
+                torrentButtonHaptics.perform(BullHapticEvent.Tap)
+                onChooseTorrentFile()
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = Dimens.MinTouchTarget),
+                .heightIn(min = Dimens.MinTouchTarget)
+                .pressScale(),
         ) {
             Text(stringResource(R.string.add_choose_torrent_file))
         }
@@ -931,11 +959,16 @@ private fun AddDownloadContent(
             onOpenScheduleSettings = onOpenScheduleSettings,
         )
 
+        val advHaptics = rememberBullHaptics()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Dimens.MinTouchTarget)
-                .clickable(onClick = onToggleAdvanced)
+                .pressScale()
+                .clickable {
+                    advHaptics.perform(BullHapticEvent.Tap)
+                    onToggleAdvanced()
+                }
                 .padding(vertical = Dimens.Space4),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1094,13 +1127,24 @@ private fun AddDownloadContent(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onCancel) {
+            val actionHaptics = rememberBullHaptics()
+            TextButton(
+                onClick = {
+                    actionHaptics.perform(BullHapticEvent.Tap)
+                    onCancel()
+                },
+                modifier = Modifier.pressScale(),
+            ) {
                 Text(stringResource(R.string.action_cancel))
             }
             Spacer(modifier = Modifier.width(Dimens.Space8))
             Button(
-                onClick = onDownload,
+                onClick = {
+                    actionHaptics.perform(BullHapticEvent.Tap)
+                    onDownload()
+                },
                 enabled = uiState.canDownload,
+                modifier = Modifier.pressScale(enabled = uiState.canDownload),
             ) {
                 if (uiState.addMode == AddMode.MULTIPLE || uiState.addMode == AddMode.WEB_PAGE) {
                     val count = if (uiState.addMode == AddMode.MULTIPLE) {
@@ -1284,11 +1328,17 @@ private fun MultipleModeContent(
         )
 
         if (!uiState.startScheduled) {
+            val startNowHaptics = rememberBullHaptics()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = Dimens.MinTouchTarget)
-                    .clickable { onBatchStartNowChanged(!uiState.batchStartNow) }
+                    .pressScale()
+                    .clickable {
+                        val next = !uiState.batchStartNow
+                        startNowHaptics.performToggle(next)
+                        onBatchStartNowChanged(next)
+                    }
                     .semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1303,7 +1353,11 @@ private fun MultipleModeContent(
                 )
                 Switch(
                     checked = uiState.batchStartNow,
-                    onCheckedChange = onBatchStartNowChanged,
+                    onCheckedChange = {
+                        startNowHaptics.performToggle(it)
+                        onBatchStartNowChanged(it)
+                    },
+                    modifier = Modifier.pressScale(),
                 )
             }
         }
@@ -1326,21 +1380,32 @@ private fun StartWhenSection(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val startHaptics = rememberBullHaptics()
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             SegmentedButton(
                 selected = !startScheduled,
-                onClick = { onStartScheduledChanged(false) },
+                onClick = {
+                    startHaptics.perform(BullHapticEvent.Tap)
+                    onStartScheduledChanged(false)
+                },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+                modifier = Modifier
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .pressScale(),
             ) {
                 Text(stringResource(R.string.add_start_now))
             }
             SegmentedButton(
                 selected = startScheduled,
                 enabled = scheduleEnabled,
-                onClick = { onStartScheduledChanged(true) },
+                onClick = {
+                    startHaptics.perform(BullHapticEvent.Tap)
+                    onStartScheduledChanged(true)
+                },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+                modifier = Modifier
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .pressScale(enabled = scheduleEnabled),
             ) {
                 Text(stringResource(R.string.add_start_scheduled))
             }
@@ -1522,12 +1587,17 @@ private fun WebPageModeContent(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        val findHaptics = rememberBullHaptics()
         Button(
-            onClick = onFindWebPageLinks,
+            onClick = {
+                findHaptics.perform(BullHapticEvent.Tap)
+                onFindWebPageLinks()
+            },
             enabled = uiState.webPageUrl.isNotBlank() && !uiState.webPageLoading,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = Dimens.MinTouchTarget),
+                .heightIn(min = Dimens.MinTouchTarget)
+                .pressScale(enabled = uiState.webPageUrl.isNotBlank() && !uiState.webPageLoading),
         ) {
             if (uiState.webPageLoading) {
                 CircularProgressIndicator(
@@ -1572,6 +1642,7 @@ private fun WebPageModeContent(
         }
 
         if (uiState.webPageItems.isNotEmpty()) {
+            val filterHaptics = rememberBullHaptics()
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
@@ -1579,13 +1650,21 @@ private fun WebPageModeContent(
             ) {
                 FilterChip(
                     selected = uiState.webPageFilter == WebPageFilter.FILES_ONLY,
-                    onClick = { onWebPageFilterChanged(WebPageFilter.FILES_ONLY) },
+                    onClick = {
+                        filterHaptics.perform(BullHapticEvent.Tap)
+                        onWebPageFilterChanged(WebPageFilter.FILES_ONLY)
+                    },
                     label = { Text(stringResource(R.string.add_webpage_filter_files)) },
+                    modifier = Modifier.pressScale(),
                 )
                 FilterChip(
                     selected = uiState.webPageFilter == WebPageFilter.ALL_LINKS,
-                    onClick = { onWebPageFilterChanged(WebPageFilter.ALL_LINKS) },
+                    onClick = {
+                        filterHaptics.perform(BullHapticEvent.Tap)
+                        onWebPageFilterChanged(WebPageFilter.ALL_LINKS)
+                    },
                     label = { Text(stringResource(R.string.add_webpage_filter_all)) },
+                    modifier = Modifier.pressScale(),
                 )
             }
 
@@ -1599,13 +1678,17 @@ private fun WebPageModeContent(
                     val count = counts[category] ?: 0
                     FilterChip(
                         selected = uiState.webPageCategoryFilter == category,
-                        onClick = { onWebPageCategoryFilterChanged(category) },
+                        onClick = {
+                            filterHaptics.perform(BullHapticEvent.Tap)
+                            onWebPageCategoryFilterChanged(category)
+                        },
                         label = {
                             Text(
                                 text = "${webPageCategoryLabel(category)} ($count)",
                                 style = MaterialTheme.typography.labelLarge.withTabularNumerals(),
                             )
                         },
+                        modifier = Modifier.pressScale(),
                     )
                 }
             }
@@ -1701,11 +1784,17 @@ private fun WebPageModeContent(
             )
 
             if (!uiState.startScheduled) {
+                val webPageHaptics = rememberBullHaptics()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { onWebPageStartNowChanged(!uiState.webPageStartNow) }
+                        .pressScale()
+                        .clickable {
+                            val next = !uiState.webPageStartNow
+                            webPageHaptics.performToggle(next)
+                            onWebPageStartNowChanged(next)
+                        }
                         .semantics(mergeDescendants = true) {},
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,

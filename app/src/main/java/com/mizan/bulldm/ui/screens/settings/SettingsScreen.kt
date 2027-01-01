@@ -36,7 +36,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -78,12 +77,18 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.AccentColor
+import com.mizan.bulldm.core.model.AnimationMode
 import com.mizan.bulldm.core.model.ThemeMode
 import com.mizan.bulldm.core.util.Formatters
+import com.mizan.bulldm.ui.components.BullAlertDialog
+import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.accentSwatchColor
+import com.mizan.bulldm.ui.theme.pressScale
+import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -156,6 +161,8 @@ fun SettingsScreen(
         onThemeModeSelected = viewModel::onThemeModeSelected,
         onDynamicColorChanged = viewModel::onDynamicColorChanged,
         onAccentColorSelected = viewModel::onAccentColorSelected,
+        onAnimationModeSelected = viewModel::onAnimationModeSelected,
+        onHapticsEnabledChanged = viewModel::onHapticsEnabledChanged,
         onOpenLanguage = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
@@ -191,18 +198,23 @@ fun SettingsScreenContent(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onDynamicColorChanged: (Boolean) -> Unit,
     onAccentColorSelected: (AccentColor) -> Unit,
+    onAnimationModeSelected: (AnimationMode) -> Unit,
+    onHapticsEnabledChanged: (Boolean) -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenSchedule: () -> Unit,
     onResetHostLimits: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = rememberBullHaptics()
+    val effectiveAnimationMode = LocalAnimationMode.current
     var showSimultaneousDialog by rememberSaveable { mutableStateOf(false) }
     var showConnectionsDialog by rememberSaveable { mutableStateOf(false) }
     var showSpeedLimitDialog by rememberSaveable { mutableStateOf(false) }
     var showUploadLimitDialog by rememberSaveable { mutableStateOf(false) }
     var showSaveLocationDialog by rememberSaveable { mutableStateOf(false) }
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    var showAnimationsDialog by rememberSaveable { mutableStateOf(false) }
     var showResetHostLimitsDialog by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -217,7 +229,13 @@ fun SettingsScreenContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onBack()
+                        },
+                        modifier = Modifier.pressScale(),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.cd_navigate_up),
@@ -246,7 +264,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { showSimultaneousDialog = true },
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showSimultaneousDialog = true
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_simultaneous_title),
@@ -266,7 +288,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { showConnectionsDialog = true },
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showConnectionsDialog = true
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_connections_title),
@@ -286,7 +312,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { showSpeedLimitDialog = true },
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showSpeedLimitDialog = true
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_speed_limit_title),
@@ -311,7 +341,12 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { onWifiOnlyChanged(!uiState.wifiOnly) },
+                        .pressScale()
+                        .clickable {
+                            val next = !uiState.wifiOnly
+                            haptics.performToggle(next)
+                            onWifiOnlyChanged(next)
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_wifi_only_title),
@@ -321,7 +356,11 @@ fun SettingsScreenContent(
                     trailingContent = {
                         Switch(
                             checked = uiState.wifiOnly,
-                            onCheckedChange = onWifiOnlyChanged,
+                            onCheckedChange = {
+                                haptics.performToggle(it)
+                                onWifiOnlyChanged(it)
+                            },
+                            modifier = Modifier.pressScale(),
                         )
                     },
                 )
@@ -330,7 +369,12 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { onResumeOnAppOpenChanged(!uiState.resumeOnAppOpen) },
+                        .pressScale()
+                        .clickable {
+                            val next = !uiState.resumeOnAppOpen
+                            haptics.performToggle(next)
+                            onResumeOnAppOpenChanged(next)
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_resume_on_open_title),
@@ -340,7 +384,11 @@ fun SettingsScreenContent(
                     trailingContent = {
                         Switch(
                             checked = uiState.resumeOnAppOpen,
-                            onCheckedChange = onResumeOnAppOpenChanged,
+                            onCheckedChange = {
+                                haptics.performToggle(it)
+                                onResumeOnAppOpenChanged(it)
+                            },
+                            modifier = Modifier.pressScale(),
                         )
                     },
                 )
@@ -349,7 +397,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { showSaveLocationDialog = true },
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showSaveLocationDialog = true
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_save_location_title),
@@ -370,7 +422,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable(onClick = onOpenSchedule),
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onOpenSchedule()
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_schedule_title),
@@ -396,7 +452,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { showResetHostLimitsDialog = true },
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showResetHostLimitsDialog = true
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_reset_host_limits_title),
@@ -431,7 +491,12 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { onDetectCopiedLinksChanged(!uiState.detectCopiedLinks) },
+                        .pressScale()
+                        .clickable {
+                            val next = !uiState.detectCopiedLinks
+                            haptics.performToggle(next)
+                            onDetectCopiedLinksChanged(next)
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_detect_copied_links_title),
@@ -441,7 +506,11 @@ fun SettingsScreenContent(
                     trailingContent = {
                         Switch(
                             checked = uiState.detectCopiedLinks,
-                            onCheckedChange = onDetectCopiedLinksChanged,
+                            onCheckedChange = {
+                                haptics.performToggle(it)
+                                onDetectCopiedLinksChanged(it)
+                            },
+                            modifier = Modifier.pressScale(),
                         )
                     },
                 )
@@ -463,7 +532,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { showUploadLimitDialog = true },
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showUploadLimitDialog = true
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_upload_limit_title),
@@ -483,7 +556,9 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale()
                         .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
                             onShowIpWarningAgain()
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar(ipWarningResetMessage)
@@ -508,7 +583,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable(onClick = onOpenNotifications),
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onOpenNotifications()
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_notifications_title),
@@ -533,7 +612,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable(onClick = onOpenBatteryOptimization),
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onOpenBatteryOptimization()
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_battery_optimization_title),
@@ -572,7 +655,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable { showThemeDialog = true },
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showThemeDialog = true
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_theme_title),
@@ -599,7 +686,12 @@ fun SettingsScreenContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .clickable { onDynamicColorChanged(!uiState.dynamicColor) },
+                            .pressScale()
+                            .clickable {
+                                val next = !uiState.dynamicColor
+                                haptics.performToggle(next)
+                                onDynamicColorChanged(next)
+                            },
                         headlineContent = {
                             Text(
                                 text = stringResource(R.string.settings_dynamic_color_title),
@@ -609,7 +701,11 @@ fun SettingsScreenContent(
                         trailingContent = {
                             Switch(
                                 checked = uiState.dynamicColor,
-                                onCheckedChange = onDynamicColorChanged,
+                                onCheckedChange = {
+                                    haptics.performToggle(it)
+                                    onDynamicColorChanged(it)
+                                },
+                                modifier = Modifier.pressScale(),
                             )
                         },
                     )
@@ -619,7 +715,10 @@ fun SettingsScreenContent(
                     selectedAccent = uiState.accentColor,
                     isDynamicColorActive = uiState.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                     themeMode = uiState.themeMode,
-                    onAccentSelected = onAccentColorSelected,
+                    onAccentSelected = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        onAccentColorSelected(it)
+                    },
                 )
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -627,7 +726,11 @@ fun SettingsScreenContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .clickable(onClick = onOpenLanguage),
+                            .pressScale()
+                            .clickable {
+                                haptics.perform(BullHapticEvent.Tap)
+                                onOpenLanguage()
+                            },
                         headlineContent = {
                             Text(
                                 text = stringResource(R.string.settings_language_title),
@@ -650,6 +753,64 @@ fun SettingsScreenContent(
                     )
                 }
 
+                val animationsLabel = when (effectiveAnimationMode) {
+                    AnimationMode.SYSTEM, AnimationMode.FULL -> stringResource(R.string.settings_animations_full)
+                    AnimationMode.REDUCED -> stringResource(R.string.settings_animations_reduced)
+                    AnimationMode.OFF -> stringResource(R.string.settings_animations_off)
+                }
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showAnimationsDialog = true
+                        },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_animations_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = animationsLabel,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale()
+                        .clickable {
+                            val next = !uiState.hapticsEnabled
+                            if (next) haptics.performToggle(true)
+                            onHapticsEnabledChanged(next)
+                        },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_haptics_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = uiState.hapticsEnabled,
+                            onCheckedChange = {
+                                if (it) haptics.performToggle(true)
+                                onHapticsEnabledChanged(it)
+                            },
+                            modifier = Modifier.pressScale(),
+                        )
+                    },
+                )
+
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant,
                     modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
@@ -661,7 +822,11 @@ fun SettingsScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .clickable(onClick = onOpenAbout),
+                        .pressScale()
+                        .clickable {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onOpenAbout()
+                        },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_about_title),
@@ -686,7 +851,7 @@ fun SettingsScreenContent(
     }
 
     if (showSimultaneousDialog) {
-        AlertDialog(
+        BullAlertDialog(
             onDismissRequest = { showSimultaneousDialog = false },
             title = { Text(stringResource(R.string.settings_simultaneous_title)) },
             text = {
@@ -696,7 +861,9 @@ fun SettingsScreenContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale()
                                 .clickable {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onSimultaneousDownloadsChanged(count)
                                     showSimultaneousDialog = false
                                 },
@@ -705,6 +872,7 @@ fun SettingsScreenContent(
                             RadioButton(
                                 selected = uiState.simultaneousDownloads == count,
                                 onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onSimultaneousDownloadsChanged(count)
                                     showSimultaneousDialog = false
                                 },
@@ -719,7 +887,13 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSimultaneousDialog = false }) {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showSimultaneousDialog = false
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -727,25 +901,33 @@ fun SettingsScreenContent(
     }
 
     if (showResetHostLimitsDialog) {
-        AlertDialog(
+        BullAlertDialog(
             onDismissRequest = { showResetHostLimitsDialog = false },
             title = { Text(stringResource(R.string.settings_reset_host_limits_confirm_title)) },
             text = { Text(stringResource(R.string.settings_reset_host_limits_confirm_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
                         showResetHostLimitsDialog = false
                         onResetHostLimits()
                         coroutineScope.launch {
                             snackbarHostState.showSnackbar(hostLimitsResetMessage)
                         }
                     },
+                    modifier = Modifier.pressScale(),
                 ) {
                     Text(stringResource(R.string.action_reset))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showResetHostLimitsDialog = false }) {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showResetHostLimitsDialog = false
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -756,7 +938,7 @@ fun SettingsScreenContent(
         var sliderValue by remember(uiState.connectionsPerDownload) {
             mutableIntStateOf(uiState.connectionsPerDownload)
         }
-        AlertDialog(
+        BullAlertDialog(
             onDismissRequest = { showConnectionsDialog = false },
             title = { Text(stringResource(R.string.settings_connections_title)) },
             text = {
@@ -776,15 +958,23 @@ fun SettingsScreenContent(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
                         onConnectionsPerDownloadChanged(sliderValue)
                         showConnectionsDialog = false
                     },
+                    modifier = Modifier.pressScale(),
                 ) {
                     Text(stringResource(R.string.action_ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConnectionsDialog = false }) {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showConnectionsDialog = false
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -792,7 +982,7 @@ fun SettingsScreenContent(
     }
 
     if (showSpeedLimitDialog) {
-        AlertDialog(
+        BullAlertDialog(
             onDismissRequest = { showSpeedLimitDialog = false },
             title = { Text(stringResource(R.string.settings_speed_limit_title)) },
             text = {
@@ -807,7 +997,9 @@ fun SettingsScreenContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale()
                                 .clickable {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onSpeedLimitChanged(limit)
                                     showSpeedLimitDialog = false
                                 },
@@ -816,6 +1008,7 @@ fun SettingsScreenContent(
                             RadioButton(
                                 selected = uiState.speedLimitBytesPerSec == limit,
                                 onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onSpeedLimitChanged(limit)
                                     showSpeedLimitDialog = false
                                 },
@@ -830,7 +1023,13 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSpeedLimitDialog = false }) {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showSpeedLimitDialog = false
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -838,7 +1037,7 @@ fun SettingsScreenContent(
     }
 
     if (showUploadLimitDialog) {
-        AlertDialog(
+        BullAlertDialog(
             onDismissRequest = { showUploadLimitDialog = false },
             title = { Text(stringResource(R.string.settings_upload_limit_title)) },
             text = {
@@ -853,7 +1052,9 @@ fun SettingsScreenContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale()
                                 .clickable {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onTorrentUploadLimitChanged(limit)
                                     showUploadLimitDialog = false
                                 },
@@ -862,6 +1063,7 @@ fun SettingsScreenContent(
                             RadioButton(
                                 selected = uiState.torrentUploadLimitBytesPerSec == limit,
                                 onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onTorrentUploadLimitChanged(limit)
                                     showUploadLimitDialog = false
                                 },
@@ -876,7 +1078,13 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showUploadLimitDialog = false }) {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showUploadLimitDialog = false
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -884,7 +1092,7 @@ fun SettingsScreenContent(
     }
 
     if (showSaveLocationDialog) {
-        AlertDialog(
+        BullAlertDialog(
             onDismissRequest = { showSaveLocationDialog = false },
             title = { Text(stringResource(R.string.settings_save_location_title)) },
             text = {
@@ -893,7 +1101,9 @@ fun SettingsScreenContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
+                            .pressScale()
                             .clickable {
+                                haptics.perform(BullHapticEvent.Tap)
                                 onResetSaveLocation()
                                 showSaveLocationDialog = false
                             },
@@ -902,6 +1112,7 @@ fun SettingsScreenContent(
                         RadioButton(
                             selected = uiState.saveLocationName == null,
                             onClick = {
+                                haptics.perform(BullHapticEvent.Tap)
                                 onResetSaveLocation()
                                 showSaveLocationDialog = false
                             },
@@ -916,7 +1127,9 @@ fun SettingsScreenContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
+                            .pressScale()
                             .clickable {
+                                haptics.perform(BullHapticEvent.Tap)
                                 showSaveLocationDialog = false
                                 onChooseSaveLocation()
                             },
@@ -925,6 +1138,7 @@ fun SettingsScreenContent(
                         RadioButton(
                             selected = uiState.saveLocationName != null,
                             onClick = {
+                                haptics.perform(BullHapticEvent.Tap)
                                 showSaveLocationDialog = false
                                 onChooseSaveLocation()
                             },
@@ -938,7 +1152,13 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSaveLocationDialog = false }) {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showSaveLocationDialog = false
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -946,7 +1166,7 @@ fun SettingsScreenContent(
     }
 
     if (showThemeDialog) {
-        AlertDialog(
+        BullAlertDialog(
             onDismissRequest = { showThemeDialog = false },
             title = { Text(stringResource(R.string.settings_theme_title)) },
             text = {
@@ -961,7 +1181,9 @@ fun SettingsScreenContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale()
                                 .clickable {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onThemeModeSelected(mode)
                                     showThemeDialog = false
                                 },
@@ -970,6 +1192,7 @@ fun SettingsScreenContent(
                             RadioButton(
                                 selected = uiState.themeMode == mode,
                                 onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
                                     onThemeModeSelected(mode)
                                     showThemeDialog = false
                                 },
@@ -984,7 +1207,68 @@ fun SettingsScreenContent(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showThemeDialog = false }) {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showThemeDialog = false
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    if (showAnimationsDialog) {
+        val choices = listOf(
+            AnimationMode.FULL to stringResource(R.string.settings_animations_full),
+            AnimationMode.REDUCED to stringResource(R.string.settings_animations_reduced),
+            AnimationMode.OFF to stringResource(R.string.settings_animations_off),
+        )
+        BullAlertDialog(
+            onDismissRequest = { showAnimationsDialog = false },
+            title = { Text(stringResource(R.string.settings_animations_title)) },
+            text = {
+                Column {
+                    choices.forEach { (mode, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale()
+                                .clickable {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onAnimationModeSelected(mode)
+                                    showAnimationsDialog = false
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = effectiveAnimationMode == mode,
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onAnimationModeSelected(mode)
+                                    showAnimationsDialog = false
+                                },
+                            )
+                            Spacer(modifier = Modifier.width(Dimens.Space8))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showAnimationsDialog = false
+                    },
+                    modifier = Modifier.pressScale(),
+                ) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -1062,6 +1346,7 @@ private fun AccentColorRow(
                 Box(
                     modifier = Modifier
                         .size(Dimens.MinTouchTarget)
+                        .pressScale()
                         .clip(CircleShape)
                         .clickable(role = Role.RadioButton) { onAccentSelected(accent) }
                         .semantics {

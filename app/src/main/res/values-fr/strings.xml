@@ -371,4 +371,9 @@
     <string name="error_dash_multi_period">Les flux DASH multi-périodes ne sont pas pris en charge</string>
     <string name="error_dash_unsupported_codecs">Ce flux utilise des formats que Bull DM ne peut pas encore enregistrer</string>
     <string name="error_dash_no_representation">Aucune piste vidéo ou audio utilisable dans ce flux</string>
+    <string name="settings_animations_title">Animations</string>
+    <string name="settings_animations_full">Complètes</string>
+    <string name="settings_animations_reduced">Réduites</string>
+    <string name="settings_animations_off">Désactivées</string>
+    <string name="settings_haptics_title">Retour haptique</string>
 </resources>

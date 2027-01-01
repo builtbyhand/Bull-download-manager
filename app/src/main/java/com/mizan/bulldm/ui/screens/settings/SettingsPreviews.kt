@@ -30,6 +30,8 @@ private fun SettingsScreenPreview() {
             onThemeModeSelected = {},
             onDynamicColorChanged = {},
             onAccentColorSelected = {},
+            onAnimationModeSelected = {},
+            onHapticsEnabledChanged = {},
             onOpenLanguage = {},
             onOpenSchedule = {},
             onResetHostLimits = {},

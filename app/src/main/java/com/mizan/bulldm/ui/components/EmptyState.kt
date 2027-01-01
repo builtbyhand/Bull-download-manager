@@ -31,9 +31,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
+import com.mizan.bulldm.ui.theme.pressScale
+import com.mizan.bulldm.ui.theme.rememberBullHaptics
 
 @Composable
 fun EmptyState(
@@ -138,8 +141,15 @@ fun EmptyState(
         )
 
         if (actionLabel != null && onAction != null) {
+            val haptics = rememberBullHaptics()
             Spacer(modifier = Modifier.height(Dimens.Space16))
-            Button(onClick = onAction) {
+            Button(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onAction()
+                },
+                modifier = Modifier.pressScale(),
+            ) {
                 Text(text = actionLabel)
             }
         }

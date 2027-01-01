@@ -7,6 +7,7 @@ import com.mizan.bulldm.R
 import com.mizan.bulldm.core.database.HostLimitDao
 import com.mizan.bulldm.core.datastore.SettingsRepository
 import com.mizan.bulldm.core.model.AccentColor
+import com.mizan.bulldm.core.model.AnimationMode
 import com.mizan.bulldm.core.model.ThemeMode
 import com.mizan.bulldm.core.storage.StorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -72,6 +73,8 @@ class SettingsViewModel @Inject constructor(
                 themeMode = settings.themeMode,
                 dynamicColor = settings.dynamicColor,
                 accentColor = settings.accentColor,
+                animationMode = settings.animationMode,
+                hapticsEnabled = settings.hapticsEnabled,
                 currentLanguageName = languageName,
                 scheduleSummary = scheduleSummary,
                 learnedHostLimitsCount = hostLimitsCount,
@@ -129,6 +132,14 @@ class SettingsViewModel @Inject constructor(
 
     fun onAccentColorSelected(accentColor: AccentColor) {
         viewModelScope.launch { settingsRepository.setAccentColor(accentColor) }
+    }
+
+    fun onAnimationModeSelected(mode: AnimationMode) {
+        viewModelScope.launch { settingsRepository.setAnimationMode(mode) }
+    }
+
+    fun onHapticsEnabledChanged(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setHapticsEnabled(enabled) }
     }
 
     fun onResetHostLimits() {

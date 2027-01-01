@@ -367,4 +367,9 @@
     <string name="error_dash_multi_period">Multi-period DASH streams aren\'t supported</string>
     <string name="error_dash_unsupported_codecs">This stream uses formats Bull DM can\'t save yet</string>
     <string name="error_dash_no_representation">No usable video or audio found in this stream</string>
+    <string name="settings_animations_title">Animations</string>
+    <string name="settings_animations_full">Full</string>
+    <string name="settings_animations_reduced">Reduced</string>
+    <string name="settings_animations_off">Off</string>
+    <string name="settings_haptics_title">Haptic feedback</string>
 </resources>

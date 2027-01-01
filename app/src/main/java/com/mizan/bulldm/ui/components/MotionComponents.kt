@@ -44,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mizan.bulldm.ui.theme.BullMotion
+import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 
@@ -55,6 +56,7 @@ fun RollingText(
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
     val tabularStyle = style.withTabularNumerals()
     val hasRtl = text.any { ch ->
         val dir = Character.getDirectionality(ch)
@@ -76,8 +78,8 @@ fun RollingText(
         AnimatedContent(
             targetState = text,
             transitionSpec = {
-                fadeIn(BullMotion.feedbackTween(140)) togetherWith
-                    fadeOut(BullMotion.feedbackTween(140))
+                fadeIn(BullMotion.feedbackTween()) togetherWith
+                    fadeOut(BullMotion.feedbackTween())
             },
             label = "rolling_rtl_text",
             modifier = modifier,
@@ -93,29 +95,29 @@ fun RollingText(
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(modifier = modifier) {
-        text.forEachIndexed { index, char ->
-            AnimatedContent(
-                targetState = char,
-                transitionSpec = {
-                    if (targetState != initialState) {
-                        (slideInVertically(BullMotion.feedbackTween(140)) { it / 2 } +
-                            fadeIn(BullMotion.feedbackTween(140))) togetherWith
-                            (slideOutVertically(BullMotion.feedbackTween(140)) { -it / 2 } +
-                                fadeOut(BullMotion.feedbackTween(140)))
-                    } else {
-                        fadeIn(BullMotion.feedbackTween(1)) togetherWith
-                            fadeOut(BullMotion.feedbackTween(1))
-                    }
-                },
-                label = "rolling_char_$index",
-            ) { targetChar ->
-                Text(
-                    text = targetChar.toString(),
-                    style = tabularStyle,
-                    color = color,
-                )
+            text.forEachIndexed { index, char ->
+                AnimatedContent(
+                    targetState = char,
+                    transitionSpec = {
+                        if (targetState != initialState) {
+                            (slideInVertically(BullMotion.feedbackTween()) { it / 2 } +
+                                fadeIn(BullMotion.feedbackTween())) togetherWith
+                                (slideOutVertically(BullMotion.feedbackTween()) { -it / 2 } +
+                                    fadeOut(BullMotion.feedbackTween()))
+                        } else {
+                            fadeIn(BullMotion.reducedFadeTween(animationMode)) togetherWith
+                                fadeOut(BullMotion.reducedFadeTween(animationMode))
+                        }
+                    },
+                    label = "rolling_char_$index",
+                ) { targetChar ->
+                    Text(
+                        text = targetChar.toString(),
+                        style = tabularStyle,
+                        color = color,
+                    )
+                }
             }
-        }
         }
     }
 }
@@ -172,12 +174,13 @@ fun AnimatedDownloadProgressBar(
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
     val animatedProgress by animateFloatAsState(
         targetValue = (progress ?: 0f).coerceIn(0f, 1f),
         animationSpec = if (reduceMotion) {
-            BullMotion.feedbackTween()
+            BullMotion.reducedFadeTween(animationMode)
         } else {
-            BullMotion.defaultSpring()
+            BullMotion.snappySpring()
         },
         label = "download_progress",
     )
@@ -282,10 +285,10 @@ fun rememberFailureShakeOffset(isFailed: Boolean): Float {
     LaunchedEffect(isFailed, reduceMotion) {
         if (isFailed && !reduceMotion) {
             repeat(3) {
-                shake.animateTo(6f, tween(45))
-                shake.animateTo(-6f, tween(45))
+                shake.animateTo(6f, tween(BullMotion.DurationShakeStepMs))
+                shake.animateTo(-6f, tween(BullMotion.DurationShakeStepMs))
             }
-            shake.animateTo(0f, tween(45))
+            shake.animateTo(0f, tween(BullMotion.DurationShakeStepMs))
         } else {
             shake.snapTo(0f)
         }

@@ -82,6 +82,8 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = settings.dynamicColor,
                 accentColor = settings.accentColor,
+                animationMode = settings.animationMode,
+                hapticsEnabled = settings.hapticsEnabled,
             ) {
                 var showSplash by rememberSaveable { mutableStateOf(true) }
                 Box(modifier = Modifier.fillMaxSize()) {

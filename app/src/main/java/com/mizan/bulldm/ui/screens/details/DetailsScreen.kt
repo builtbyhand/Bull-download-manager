@@ -94,9 +94,12 @@ import com.mizan.bulldm.ui.components.DeleteDownloadDialog
 import com.mizan.bulldm.ui.components.RollingText
 import com.mizan.bulldm.ui.components.StatusChip
 import com.mizan.bulldm.ui.components.categoryIconVector
+import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
+import com.mizan.bulldm.ui.theme.pressScale
+import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import com.mizan.bulldm.ui.theme.withTabularNumerals
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -192,6 +195,7 @@ fun DetailsScreenContent(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
+    val haptics = rememberBullHaptics()
     var showCancelDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -204,7 +208,13 @@ fun DetailsScreenContent(
                 title = { Text(stringResource(R.string.details_title)) },
                 navigationIcon = {
                     if (showBackButton) {
-                        IconButton(onClick = onBack) {
+                        IconButton(
+                            onClick = {
+                                haptics.perform(BullHapticEvent.Tap)
+                                onBack()
+                            },
+                            modifier = Modifier.pressScale(),
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(R.string.cd_navigate_up),
@@ -309,7 +319,13 @@ fun DetailsScreenContent(
                         DownloadStatus.WAITING_NETWORK,
                         DownloadStatus.WAITING_WIFI,
                         -> {
-                            Button(onClick = { onPause(task.id) }) {
+                            Button(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onPause(task.id)
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_pause),
                                     contentDescription = null,
@@ -318,12 +334,24 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_pause))
                             }
-                            OutlinedButton(onClick = { showCancelDialog = true }) {
+                            OutlinedButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    showCancelDialog = true
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Text(stringResource(R.string.action_cancel))
                             }
                         }
                         DownloadStatus.PAUSED -> {
-                            Button(onClick = { onResume(task.id) }) {
+                            Button(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onResume(task.id)
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
                                     contentDescription = null,
@@ -332,12 +360,24 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_resume))
                             }
-                            OutlinedButton(onClick = { showCancelDialog = true }) {
+                            OutlinedButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    showCancelDialog = true
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Text(stringResource(R.string.action_cancel))
                             }
                         }
                         DownloadStatus.SCHEDULED -> {
-                            Button(onClick = { onStartNow(task.id) }) {
+                            Button(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onStartNow(task.id)
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
                                     contentDescription = null,
@@ -346,15 +386,33 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_start_now))
                             }
-                            OutlinedButton(onClick = { onPause(task.id) }) {
+                            OutlinedButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onPause(task.id)
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Text(stringResource(R.string.action_pause))
                             }
-                            OutlinedButton(onClick = { showCancelDialog = true }) {
+                            OutlinedButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    showCancelDialog = true
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Text(stringResource(R.string.action_cancel))
                             }
                         }
                         DownloadStatus.FAILED -> {
-                            Button(onClick = { onRetry(task.id) }) {
+                            Button(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onRetry(task.id)
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
                                     contentDescription = null,
@@ -363,12 +421,24 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_retry))
                             }
-                            OutlinedButton(onClick = { showCancelDialog = true }) {
+                            OutlinedButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    showCancelDialog = true
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Text(stringResource(R.string.action_cancel))
                             }
                         }
                         DownloadStatus.COMPLETED -> {
-                            Button(onClick = { onOpen(task) }) {
+                            Button(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onOpen(task)
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.ic_open_in_new),
                                     contentDescription = null,
@@ -378,7 +448,13 @@ fun DetailsScreenContent(
                                 Text(stringResource(R.string.action_open))
                             }
                             if (uiState.fileExists) {
-                                OutlinedButton(onClick = { onShowInFolder(task) }) {
+                                OutlinedButton(
+                                    onClick = {
+                                        haptics.perform(BullHapticEvent.Tap)
+                                        onShowInFolder(task)
+                                    },
+                                    modifier = Modifier.pressScale(),
+                                ) {
                                     Icon(
                                         imageVector = ImageVector.vectorResource(R.drawable.ic_folder),
                                         contentDescription = stringResource(R.string.cd_show_in_folder),
@@ -388,7 +464,13 @@ fun DetailsScreenContent(
                                     Text(stringResource(R.string.action_show_in_folder))
                                 }
                             }
-                            OutlinedButton(onClick = { onShare(task) }) {
+                            OutlinedButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onShare(task)
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Share,
                                     contentDescription = null,
@@ -397,7 +479,13 @@ fun DetailsScreenContent(
                                 Spacer(modifier = Modifier.width(Dimens.Space8))
                                 Text(stringResource(R.string.action_share))
                             }
-                            OutlinedButton(onClick = { showDeleteDialog = true }) {
+                            OutlinedButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    showDeleteDialog = true
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Delete,
                                     contentDescription = null,
@@ -410,7 +498,13 @@ fun DetailsScreenContent(
                         DownloadStatus.PROCESSING -> Unit
                     }
 
-                    OutlinedButton(onClick = { onCopyUrl(task.url) }) {
+                    OutlinedButton(
+                        onClick = {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onCopyUrl(task.url)
+                        },
+                        modifier = Modifier.pressScale(),
+                    ) {
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.ic_content_copy),
                             contentDescription = null,
@@ -979,7 +1073,14 @@ private fun DetailUrlRow(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        IconButton(onClick = onCopy) {
+        val haptics = rememberBullHaptics()
+        IconButton(
+            onClick = {
+                haptics.perform(BullHapticEvent.Tap)
+                onCopy()
+            },
+            modifier = Modifier.pressScale(),
+        ) {
             Icon(
                 imageVector = ImageVector.vectorResource(R.drawable.ic_content_copy),
                 contentDescription = stringResource(R.string.cd_copy_url),

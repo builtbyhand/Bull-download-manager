@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.mizan.bulldm.core.model.AccentColor
+import com.mizan.bulldm.core.model.AnimationMode
 import com.mizan.bulldm.core.model.AppSettings
 import com.mizan.bulldm.core.model.SortOrder
 import com.mizan.bulldm.core.model.ThemeMode
@@ -40,6 +41,8 @@ class SettingsRepository @Inject constructor(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
+        val ANIMATION_MODE = stringPreferencesKey("animation_mode")
+        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val SORT_ORDER = stringPreferencesKey("sort_order")
         val NOTIFICATIONS_DENIED_PROMPT_SHOWN = booleanPreferencesKey("notifications_denied_prompt_shown")
         val SCHEDULE_ENABLED = booleanPreferencesKey("schedule_enabled")
@@ -70,6 +73,9 @@ class SettingsRepository @Inject constructor(
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
             accentColor = prefs[Keys.ACCENT_COLOR]?.let { runCatching { AccentColor.valueOf(it) }.getOrNull() }
                 ?: AccentColor.TERRACOTTA,
+            animationMode = prefs[Keys.ANIMATION_MODE]?.let { runCatching { AnimationMode.valueOf(it) }.getOrNull() }
+                ?: AnimationMode.SYSTEM,
+            hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             sortOrder = prefs[Keys.SORT_ORDER]?.let { runCatching { SortOrder.valueOf(it) }.getOrNull() }
                 ?: SortOrder.NEWEST_FIRST,
             notificationsDeniedPromptShown = prefs[Keys.NOTIFICATIONS_DENIED_PROMPT_SHOWN] ?: false,
@@ -178,6 +184,18 @@ class SettingsRepository @Inject constructor(
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.ACCENT_COLOR] = accentColor.name
             prefs[Keys.DYNAMIC_COLOR] = false
+        }
+    }
+
+    suspend fun setAnimationMode(mode: AnimationMode) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.ANIMATION_MODE] = mode.name
+        }
+    }
+
+    suspend fun setHapticsEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.HAPTICS_ENABLED] = enabled
         }
     }
 

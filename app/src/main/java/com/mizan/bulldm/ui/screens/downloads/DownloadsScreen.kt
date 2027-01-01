@@ -14,7 +14,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +43,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -104,15 +102,19 @@ import com.mizan.bulldm.R
 import com.mizan.bulldm.core.model.Category
 import com.mizan.bulldm.core.model.DownloadTask
 import com.mizan.bulldm.core.model.SortOrder
+import com.mizan.bulldm.ui.components.BullAlertDialog
 import com.mizan.bulldm.ui.components.CancelDownloadDialog
 import com.mizan.bulldm.ui.components.ClearCompletedDialog
 import com.mizan.bulldm.ui.components.DeleteDownloadDialog
 import com.mizan.bulldm.ui.components.EmptyState
 import com.mizan.bulldm.ui.screens.add.AddDownloadSheet
 import com.mizan.bulldm.ui.screens.details.DetailsScreen
+import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
+import com.mizan.bulldm.ui.theme.pressScale
+import com.mizan.bulldm.ui.theme.rememberBullHaptics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -349,14 +351,8 @@ fun DownloadsScreenContent(
         }
     }
 
+    val haptics = rememberBullHaptics()
     val fabInteractionSource = remember { MutableInteractionSource() }
-    val isFabPressed by fabInteractionSource.collectIsPressedAsState()
-    val reduceMotion = LocalReduceMotion.current
-    val fabScale by animateFloatAsState(
-        targetValue = if (isFabPressed && !reduceMotion) 0.94f else 1f,
-        animationSpec = BullMotion.feedbackTween(120),
-        label = "fab_press_scale",
-    )
 
     Scaffold(
         modifier = modifier
@@ -366,7 +362,10 @@ fun DownloadsScreenContent(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = onAddClick,
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onAddClick()
+                },
                 expanded = isFabExpanded,
                 icon = {
                     Icon(
@@ -376,10 +375,7 @@ fun DownloadsScreenContent(
                 },
                 text = { Text(stringResource(R.string.fab_add)) },
                 interactionSource = fabInteractionSource,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = fabScale
-                    scaleY = fabScale
-                },
+                modifier = Modifier.pressScale(interactionSource = fabInteractionSource),
             )
         },
         topBar = {
@@ -401,7 +397,13 @@ fun DownloadsScreenContent(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = { onSearchActiveChanged(false) }) {
+                        IconButton(
+                            onClick = {
+                                haptics.perform(BullHapticEvent.Tap)
+                                onSearchActiveChanged(false)
+                            },
+                            modifier = Modifier.pressScale(),
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(R.string.cd_close_search),
@@ -410,7 +412,13 @@ fun DownloadsScreenContent(
                     },
                     actions = {
                         if (uiState.searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { onSearchQueryChanged("") }) {
+                            IconButton(
+                                onClick = {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onSearchQueryChanged("")
+                                },
+                                modifier = Modifier.pressScale(),
+                            ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.cd_clear_search),
@@ -422,14 +430,26 @@ fun DownloadsScreenContent(
                 )
             } else {
                 val actions: @Composable () -> Unit = {
-                    IconButton(onClick = { onSearchActiveChanged(true) }) {
+                    IconButton(
+                        onClick = {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onSearchActiveChanged(true)
+                        },
+                        modifier = Modifier.pressScale(),
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = stringResource(R.string.cd_search),
                         )
                     }
                     Box {
-                        IconButton(onClick = { menuExpanded = true }) {
+                        IconButton(
+                            onClick = {
+                                haptics.perform(BullHapticEvent.Tap)
+                                menuExpanded = true
+                            },
+                            modifier = Modifier.pressScale(),
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
                                 contentDescription = stringResource(R.string.cd_more_options),
@@ -717,10 +737,14 @@ private fun CategoryFilterRow(
         horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
     ) {
         items(categories, key = { it.first?.name ?: "ALL" }) { (category, labelRes) ->
+            val haptics = rememberBullHaptics()
             val selected = selectedCategory == category
             FilterChip(
                 selected = selected,
-                onClick = { onCategorySelected(category) },
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onCategorySelected(category)
+                },
                 label = { Text(stringResource(labelRes)) },
                 leadingIcon = {
                     AnimatedVisibility(visible = selected) {
@@ -731,7 +755,9 @@ private fun CategoryFilterRow(
                         )
                     }
                 },
-                modifier = Modifier.animateContentSize(),
+                modifier = Modifier
+                    .pressScale()
+                    .animateContentSize(),
             )
         }
     }
@@ -853,6 +879,7 @@ private fun SortOrderDialog(
     onSelect: (SortOrder) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val haptics = rememberBullHaptics()
     val options = listOf(
         SortOrder.NEWEST_FIRST to R.string.sort_newest,
         SortOrder.OLDEST_FIRST to R.string.sort_oldest,
@@ -860,7 +887,7 @@ private fun SortOrderDialog(
         SortOrder.LARGEST_FIRST to R.string.sort_largest,
     )
 
-    AlertDialog(
+    BullAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.menu_sort_by)) },
         text = {
@@ -870,12 +897,19 @@ private fun SortOrderDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = Dimens.MinTouchTarget)
-                            .clickable { onSelect(order) },
+                            .pressScale()
+                            .clickable {
+                                haptics.perform(BullHapticEvent.Tap)
+                                onSelect(order)
+                            },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
                             selected = selected == order,
-                            onClick = { onSelect(order) },
+                            onClick = {
+                                haptics.perform(BullHapticEvent.Tap)
+                                onSelect(order)
+                            },
                         )
                         Spacer(modifier = Modifier.width(Dimens.Space8))
                         Text(
@@ -887,7 +921,13 @@ private fun SortOrderDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = {
+                    haptics.perform(BullHapticEvent.Tap)
+                    onDismiss()
+                },
+                modifier = Modifier.pressScale(),
+            ) {
                 Text(stringResource(R.string.action_cancel))
             }
         },

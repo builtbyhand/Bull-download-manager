@@ -353,4 +353,9 @@
     <string name="error_dash_multi_period">不支持多时段 DASH 流</string>
     <string name="error_dash_unsupported_codecs">此流使用了 Bull DM 暂无法保存的格式</string>
     <string name="error_dash_no_representation">在此流中未找到可用的视频或音频</string>
+    <string name="settings_animations_title">动画</string>
+    <string name="settings_animations_full">完整</string>
+    <string name="settings_animations_reduced">减弱</string>
+    <string name="settings_animations_off">关闭</string>
+    <string name="settings_haptics_title">触觉反馈</string>
 </resources>

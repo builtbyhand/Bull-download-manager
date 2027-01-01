@@ -1307,3 +1307,57 @@ Completed final polish and bumped the app to `versionName = "1.1.0"` (`versionCo
 - `TrustAllX509TrustManager` (2): inside prebuilt `commons-net-3.11.1.jar` (`FtpConnector` explicitly sets `TrustManagerUtils.getDefaultTrustManager(null)` and `HttpsURLConnection.getDefaultHostnameVerifier()`).
 - `UseKtx` (18): existing `Uri.parse(...)` calls.
 - Zero lint errors, zero missing translations, and zero missing plural quantities.
+
+## Update 1.2 — Phase 1 — Motion and feel foundation
+
+### Summary
+Implemented the Phase 1 motion and haptic foundation across the theme, shared components, settings, and existing screens. Extended `ui/theme/Motion.kt` with `snappySpring()`, `gentleSpring()`, `StaggerDelayMs` (`25`), `MaxStaggerItems` (`8`), `DurationReducedMs` (`100`), `reducedFadeTween()`, `Modifier.pressScale()` (scaling to `0.96` on touch down with `snappySpring()`, disabled when reduce-motion is active), `rememberShimmerBrush()`, `LocalAnimationMode`, and shared card/banner/sheet enter and exit transitions (`sharedEnterTransition`, `sharedExitTransition`, `sharedScrimEnterTransition`, `sharedScrimExitTransition`). Added `ui/theme/Haptics.kt` (`BullHapticEvent`, `BullHaptics`, `LocalHapticsEnabled`, `rememberBullHaptics()`) respecting the new haptics setting. Added `AnimationMode` (`Full`, `Reduced`, `Off`, defaulting to system reduce-motion) and `hapticsEnabled` (default on) in DataStore (`SettingsRepository`) and `SettingsScreen`, wired into `BullTheme` and `LocalReduceMotion`. Added `BullDialog` and `BullAlertDialog` in `ui/components/BullDialogs.kt` so dialogs enter with the shared transition and scrim fade, upgraded `StatusChip`, `EmptyState`, `ConfirmDialog`, `RollingText`, and `AnimatedDownloadProgressBar` to use the new tokens, and applied `pressScale()` and haptics consistently across `DownloadsScreen`, `DownloadListItem`, `DetailsScreen`, `AddDownloadSheet`, `SettingsScreen`, `ScheduleScreen`, and `AboutScreen`. Added the 5 new settings strings across `values/strings.xml` and all 12 localized `strings.xml` files.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md`: Kept motion purposeful (springs for touch, tweens for state transitions) with restrained feedback and zero decorative loops.
+- `.agents/skills/antislop-code/SKILL.md`: Kept code clean with concise intent-only comments and no narration.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Added plain, concise labels for Animations (`Full`, `Reduced`, `Off`) and `Haptic feedback` across all 13 locales.
+- `.agents/skills/antislop-human/SKILL.md`: Wired `Full`/`Reduced`/`Off` into `LocalReduceMotion` and `LocalAnimationMode`, respected `LocalHapticsEnabled`, and preserved 48 dp touch targets.
+- `.agents/skills/antislop-layoutmobile/SKILL.md`: Preserved `safeDrawingPadding()`, `imePadding()`, and `MaxDialogWidth` in `BullDialog` and `BullAlertDialog` across compact, medium, and expanded widths.
+- `.agents/skills/antislop-pixel/SKILL.md`: Not applied (no reference website, screenshot, or recording provided).
+- `.agents/skills/antislop-ui/SKILL.md`: Unified press feedback (`pressScale()`) and dialog scrim/enter transitions across the app.
+- `.agents/skills/banner-design/SKILL.md`: Not applied (no banner deliverable).
+- `.agents/skills/brand/SKILL.md`: Preserved Bull DM's warm, direct tone across all locales.
+- `.agents/skills/design/SKILL.md`: Not applied (no logo, CIP, or slide deliverable).
+- `.agents/skills/design-system/SKILL.md`: Centralized all new springs, durations, shimmer, press scale, and haptics in `ui/theme/Motion.kt` and `ui/theme/Haptics.kt`.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Implemented Phase 1 only without starting Phase 2 list/header/swipe features.
+- `.agents/skills/logo-design/SKILL.md`: Not applied (Standing Order prohibits logo edits).
+- `.agents/skills/slides/SKILL.md`: Not applied (no HTML presentation).
+- `.agents/skills/ui-styling/SKILL.md`: Maintained consistent light/dark scrim and dialog surface contrast.
+- `.agents/skills/ui-ux-pro-max/SKILL.md`: Used immediate touch-down `PointerEventPass.Initial` press tracking and `graphicsLayer` scaling without layout-pass invalidation.
+- `.agents/skills/unslop/SKILL.md`: Kept dialogs, switches, and settings rows clean without decorative clutter.
+
+### Files added
+- `app/src/main/java/com/mizan/bulldm/ui/components/BullDialogs.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/theme/Haptics.kt`
+
+### Files changed
+- `app/src/main/java/com/mizan/bulldm/MainActivity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/AppSettings.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/Enums.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/ConfirmDialog.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/EmptyState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/MotionComponents.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/components/StatusChip.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/navigation/BullNavHost.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/about/AboutScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/add/AddDownloadSheet.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/details/DetailsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadListItem.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/schedule/ScheduleScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsPreviews.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/theme/Motion.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/theme/Theme.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`
