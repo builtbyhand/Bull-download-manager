@@ -1,6 +1,7 @@
 package com.mizan.bulldm.ui.screens.settings
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mizan.bulldm.R
@@ -12,9 +13,11 @@ import com.mizan.bulldm.core.model.ThemeMode
 import com.mizan.bulldm.core.storage.StorageManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -25,6 +28,10 @@ import java.time.format.TextStyle
 import java.util.Locale
 import javax.inject.Inject
 
+sealed interface SettingsEvent {
+    data object ShowResetUndo : SettingsEvent
+}
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -32,6 +39,9 @@ class SettingsViewModel @Inject constructor(
     private val storageManager: StorageManager,
     private val hostLimitDao: HostLimitDao,
 ) : ViewModel() {
+    private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+    private var lastResetSnapshot: Preferences? = null
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settingsFlow,
         hostLimitDao.observeCount(),
@@ -144,5 +154,20 @@ class SettingsViewModel @Inject constructor(
 
     fun onResetHostLimits() {
         viewModelScope.launch { hostLimitDao.clearAll() }
+    }
+
+    fun onResetAllSettings() {
+        viewModelScope.launch {
+            lastResetSnapshot = settingsRepository.resetAllSettings()
+            _events.send(SettingsEvent.ShowResetUndo)
+        }
+    }
+
+    fun onUndoResetAllSettings() {
+        val snapshot = lastResetSnapshot ?: return
+        lastResetSnapshot = null
+        viewModelScope.launch {
+            settingsRepository.restoreSettings(snapshot)
+        }
     }
 }

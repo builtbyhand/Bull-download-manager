@@ -6,8 +6,13 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,7 +42,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,13 +55,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +97,7 @@ import com.mizan.bulldm.ui.components.BullAlertDialog
 import com.mizan.bulldm.ui.theme.BullHapticEvent
 import com.mizan.bulldm.ui.theme.BullMotion
 import com.mizan.bulldm.ui.theme.Dimens
+import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.accentSwatchColor
 import com.mizan.bulldm.ui.theme.pressScale
@@ -118,10 +130,32 @@ fun SettingsScreen(
     onOpenSchedule: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenTips: () -> Unit = {},
+    onShowWelcomeAgain: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resetDoneMessage = stringResource(R.string.settings_reset_all_done)
+    val undoLabel = stringResource(R.string.action_undo)
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                SettingsEvent.ShowResetUndo -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = resetDoneMessage,
+                        actionLabel = undoLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onUndoResetAllSettings()
+                    }
+                }
+            }
+        }
+    }
     val folderPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
@@ -175,6 +209,10 @@ fun SettingsScreen(
         onOpenSchedule = onOpenSchedule,
         onResetHostLimits = viewModel::onResetHostLimits,
         onOpenAbout = onOpenAbout,
+        snackbarHostState = snackbarHostState,
+        onOpenTips = onOpenTips,
+        onShowWelcomeAgain = onShowWelcomeAgain,
+        onResetAllSettings = viewModel::onResetAllSettings,
         modifier = modifier,
     )
 }
@@ -206,8 +244,14 @@ fun SettingsScreenContent(
     onResetHostLimits: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onOpenTips: () -> Unit = {},
+    onShowWelcomeAgain: () -> Unit = {},
+    onResetAllSettings: () -> Unit = {},
 ) {
     val haptics = rememberBullHaptics()
+    val reduceMotion = LocalReduceMotion.current
+    val animationMode = LocalAnimationMode.current
     var showSimultaneousDialog by rememberSaveable { mutableStateOf(false) }
     var showConnectionsDialog by rememberSaveable { mutableStateOf(false) }
     var showSpeedLimitDialog by rememberSaveable { mutableStateOf(false) }
@@ -216,7 +260,8 @@ fun SettingsScreenContent(
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
     var showAnimationsDialog by rememberSaveable { mutableStateOf(false) }
     var showResetHostLimitsDialog by rememberSaveable { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    var showResetAllDialog by rememberSaveable { mutableStateOf(false) }
+    var advancedExpanded by rememberSaveable { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val ipWarningResetMessage = stringResource(R.string.settings_show_ip_warning_done)
     val hostLimitsResetMessage = stringResource(R.string.settings_reset_host_limits_done)
@@ -260,7 +305,10 @@ fun SettingsScreenContent(
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = Dimens.Space8),
             ) {
-                SectionHeader(title = stringResource(R.string.settings_section_downloads))
+                SectionHeader(
+                    title = stringResource(R.string.settings_section_downloads),
+                    icon = ImageVector.vectorResource(R.drawable.ic_download),
+                )
 
                 val simSource = remember { MutableInteractionSource() }
                 ListItem(
@@ -283,7 +331,7 @@ fun SettingsScreenContent(
                     },
                     supportingContent = {
                         Text(
-                            text = uiState.simultaneousDownloads.toString(),
+                            text = "${uiState.simultaneousDownloads} · ${stringResource(R.string.settings_simultaneous_helper)}",
                             style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -311,9 +359,142 @@ fun SettingsScreenContent(
                     },
                     supportingContent = {
                         Text(
-                            text = uiState.connectionsPerDownload.toString(),
+                            text = "${uiState.connectionsPerDownload} · ${stringResource(R.string.settings_connections_helper)}",
                             style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+
+                val resumeRowSource = remember { MutableInteractionSource() }
+                val resumeSwitchSource = remember { MutableInteractionSource() }
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(resumeRowSource)
+                        .clickable(
+                            interactionSource = resumeRowSource,
+                            indication = LocalIndication.current,
+                        ) {
+                            val next = !uiState.resumeOnAppOpen
+                            haptics.performToggle(next)
+                            onResumeOnAppOpenChanged(next)
+                        },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_resume_on_open_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.settings_resume_on_open_helper),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = uiState.resumeOnAppOpen,
+                            onCheckedChange = {
+                                haptics.performToggle(it)
+                                onResumeOnAppOpenChanged(it)
+                            },
+                            interactionSource = resumeSwitchSource,
+                            modifier = Modifier.pressScale(resumeSwitchSource),
+                        )
+                    },
+                )
+
+                val detectRowSource = remember { MutableInteractionSource() }
+                val detectSwitchSource = remember { MutableInteractionSource() }
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(detectRowSource)
+                        .clickable(
+                            interactionSource = detectRowSource,
+                            indication = LocalIndication.current,
+                        ) {
+                            val next = !uiState.detectCopiedLinks
+                            haptics.performToggle(next)
+                            onDetectCopiedLinksChanged(next)
+                        },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_detect_copied_links_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.settings_detect_copied_links_helper),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = uiState.detectCopiedLinks,
+                            onCheckedChange = {
+                                haptics.performToggle(it)
+                                onDetectCopiedLinksChanged(it)
+                            },
+                            interactionSource = detectSwitchSource,
+                            modifier = Modifier.pressScale(detectSwitchSource),
+                        )
+                    },
+                )
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
+                )
+
+                SectionHeader(
+                    title = stringResource(R.string.settings_section_network),
+                    icon = Icons.Rounded.Settings,
+                )
+
+                val wifiRowSource = remember { MutableInteractionSource() }
+                val wifiSwitchSource = remember { MutableInteractionSource() }
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(wifiRowSource)
+                        .clickable(
+                            interactionSource = wifiRowSource,
+                            indication = LocalIndication.current,
+                        ) {
+                            val next = !uiState.wifiOnly
+                            haptics.performToggle(next)
+                            onWifiOnlyChanged(next)
+                        },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_wifi_only_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.settings_wifi_only_helper),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = uiState.wifiOnly,
+                            onCheckedChange = {
+                                haptics.performToggle(it)
+                                onWifiOnlyChanged(it)
+                            },
+                            interactionSource = wifiSwitchSource,
+                            modifier = Modifier.pressScale(wifiSwitchSource),
                         )
                     },
                 )
@@ -344,234 +525,18 @@ fun SettingsScreenContent(
                             Formatters.formatSpeed(uiState.speedLimitBytesPerSec)
                         }
                         Text(
-                            text = speedText,
+                            text = "$speedText · ${stringResource(R.string.settings_speed_limit_helper)}",
                             style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
                 )
-
-                val wifiRowSource = remember { MutableInteractionSource() }
-                val wifiSwitchSource = remember { MutableInteractionSource() }
-                ListItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale(wifiRowSource)
-                        .clickable(
-                            interactionSource = wifiRowSource,
-                            indication = LocalIndication.current,
-                        ) {
-                            val next = !uiState.wifiOnly
-                            haptics.performToggle(next)
-                            onWifiOnlyChanged(next)
-                        },
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.settings_wifi_only_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    },
-                    trailingContent = {
-                        Switch(
-                            checked = uiState.wifiOnly,
-                            onCheckedChange = {
-                                haptics.performToggle(it)
-                                onWifiOnlyChanged(it)
-                            },
-                            interactionSource = wifiSwitchSource,
-                            modifier = Modifier.pressScale(wifiSwitchSource),
-                        )
-                    },
-                )
-
-                val resumeRowSource = remember { MutableInteractionSource() }
-                val resumeSwitchSource = remember { MutableInteractionSource() }
-                ListItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale(resumeRowSource)
-                        .clickable(
-                            interactionSource = resumeRowSource,
-                            indication = LocalIndication.current,
-                        ) {
-                            val next = !uiState.resumeOnAppOpen
-                            haptics.performToggle(next)
-                            onResumeOnAppOpenChanged(next)
-                        },
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.settings_resume_on_open_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    },
-                    trailingContent = {
-                        Switch(
-                            checked = uiState.resumeOnAppOpen,
-                            onCheckedChange = {
-                                haptics.performToggle(it)
-                                onResumeOnAppOpenChanged(it)
-                            },
-                            interactionSource = resumeSwitchSource,
-                            modifier = Modifier.pressScale(resumeSwitchSource),
-                        )
-                    },
-                )
-
-                val saveLocSource = remember { MutableInteractionSource() }
-                ListItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale(saveLocSource)
-                        .clickable(
-                            interactionSource = saveLocSource,
-                            indication = LocalIndication.current,
-                        ) {
-                            haptics.perform(BullHapticEvent.Tap)
-                            showSaveLocationDialog = true
-                        },
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.settings_save_location_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            text = uiState.saveLocationName
-                                ?: stringResource(R.string.settings_save_location_default),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                )
-
-                val scheduleSource = remember { MutableInteractionSource() }
-                ListItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale(scheduleSource)
-                        .clickable(
-                            interactionSource = scheduleSource,
-                            indication = LocalIndication.current,
-                        ) {
-                            haptics.perform(BullHapticEvent.Tap)
-                            onOpenSchedule()
-                        },
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.settings_schedule_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            text = uiState.scheduleSummary.ifEmpty { stringResource(R.string.settings_schedule_off) },
-                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                        )
-                    },
-                )
-
-                val resetHostSource = remember { MutableInteractionSource() }
-                ListItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale(resetHostSource)
-                        .clickable(
-                            interactionSource = resetHostSource,
-                            indication = LocalIndication.current,
-                        ) {
-                            haptics.perform(BullHapticEvent.Tap)
-                            showResetHostLimitsDialog = true
-                        },
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.settings_reset_host_limits_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            text = if (uiState.learnedHostLimitsCount == 0) {
-                                stringResource(R.string.settings_reset_host_limits_none)
-                            } else {
-                                pluralStringResource(
-                                    R.plurals.settings_reset_host_limits_count,
-                                    uiState.learnedHostLimitsCount,
-                                    uiState.learnedHostLimitsCount,
-                                )
-                            },
-                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                )
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
-                )
-
-                SectionHeader(title = stringResource(R.string.settings_section_links))
-
-                val detectRowSource = remember { MutableInteractionSource() }
-                val detectSwitchSource = remember { MutableInteractionSource() }
-                ListItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale(detectRowSource)
-                        .clickable(
-                            interactionSource = detectRowSource,
-                            indication = LocalIndication.current,
-                        ) {
-                            val next = !uiState.detectCopiedLinks
-                            haptics.performToggle(next)
-                            onDetectCopiedLinksChanged(next)
-                        },
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.settings_detect_copied_links_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    },
-                    trailingContent = {
-                        Switch(
-                            checked = uiState.detectCopiedLinks,
-                            onCheckedChange = {
-                                haptics.performToggle(it)
-                                onDetectCopiedLinksChanged(it)
-                            },
-                            interactionSource = detectSwitchSource,
-                            modifier = Modifier.pressScale(detectSwitchSource),
-                        )
-                    },
-                )
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
-                )
-
-                SectionHeader(title = stringResource(R.string.settings_section_torrents))
 
                 val uploadLimitText = if (uiState.torrentUploadLimitBytesPerSec <= 0L) {
                     stringResource(R.string.settings_speed_unlimited)
                 } else {
                     Formatters.formatSpeed(uiState.torrentUploadLimitBytesPerSec)
                 }
-
                 val uploadLimitSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
@@ -593,7 +558,7 @@ fun SettingsScreenContent(
                     },
                     supportingContent = {
                         Text(
-                            text = uploadLimitText,
+                            text = "$uploadLimitText · ${stringResource(R.string.settings_upload_limit_helper)}",
                             style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -622,6 +587,13 @@ fun SettingsScreenContent(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.settings_show_ip_warning_helper),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
                 )
 
                 HorizontalDivider(
@@ -629,64 +601,34 @@ fun SettingsScreenContent(
                     modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
                 )
 
-                SectionHeader(title = stringResource(R.string.settings_section_notifications))
-
-                val notifSource = remember { MutableInteractionSource() }
-                ListItem(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale(notifSource)
-                        .clickable(
-                            interactionSource = notifSource,
-                            indication = LocalIndication.current,
-                        ) {
-                            haptics.perform(BullHapticEvent.Tap)
-                            onOpenNotifications()
-                        },
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.settings_notifications_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    },
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.Rounded.Notifications,
-                            contentDescription = null,
-                        )
-                    },
-                    trailingContent = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                        )
-                    },
+                SectionHeader(
+                    title = stringResource(R.string.settings_section_schedule),
+                    icon = ImageVector.vectorResource(R.drawable.ic_schedule),
                 )
 
-                val batterySource = remember { MutableInteractionSource() }
+                val scheduleSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.MinTouchTarget)
-                        .pressScale(batterySource)
+                        .pressScale(scheduleSource)
                         .clickable(
-                            interactionSource = batterySource,
+                            interactionSource = scheduleSource,
                             indication = LocalIndication.current,
                         ) {
                             haptics.perform(BullHapticEvent.Tap)
-                            onOpenBatteryOptimization()
+                            onOpenSchedule()
                         },
                     headlineContent = {
                         Text(
-                            text = stringResource(R.string.settings_battery_optimization_title),
+                            text = stringResource(R.string.settings_schedule_title),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     },
                     supportingContent = {
                         Text(
-                            text = stringResource(R.string.settings_battery_optimization_summary),
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "${uiState.scheduleSummary.ifEmpty { stringResource(R.string.settings_schedule_off) }} · ${stringResource(R.string.settings_schedule_helper)}",
+                            style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
@@ -703,7 +645,10 @@ fun SettingsScreenContent(
                     modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
                 )
 
-                SectionHeader(title = stringResource(R.string.settings_section_appearance))
+                SectionHeader(
+                    title = stringResource(R.string.settings_section_appearance),
+                    icon = ImageVector.vectorResource(R.drawable.ic_palette),
+                )
 
                 val themeLabel = when (uiState.themeMode) {
                     ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
@@ -737,12 +682,6 @@ fun SettingsScreenContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    leadingContent = {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.ic_palette),
-                            contentDescription = null,
-                        )
-                    },
                 )
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -765,6 +704,13 @@ fun SettingsScreenContent(
                             Text(
                                 text = stringResource(R.string.settings_dynamic_color_title),
                                 style = MaterialTheme.typography.bodyLarge,
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = stringResource(R.string.settings_dynamic_color_helper),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         },
                         trailingContent = {
@@ -790,42 +736,6 @@ fun SettingsScreenContent(
                         onAccentColorSelected(it)
                     },
                 )
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val langSource = remember { MutableInteractionSource() }
-                    ListItem(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = Dimens.MinTouchTarget)
-                            .pressScale(langSource)
-                            .clickable(
-                                interactionSource = langSource,
-                                indication = LocalIndication.current,
-                            ) {
-                                haptics.perform(BullHapticEvent.Tap)
-                                onOpenLanguage()
-                            },
-                        headlineContent = {
-                            Text(
-                                text = stringResource(R.string.settings_language_title),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        },
-                        supportingContent = {
-                            Text(
-                                text = uiState.currentLanguageName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        trailingContent = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                contentDescription = null,
-                            )
-                        },
-                    )
-                }
 
                 val animationsLabel = when (uiState.animationMode) {
                     AnimationMode.SYSTEM -> stringResource(R.string.settings_animations_system)
@@ -883,6 +793,13 @@ fun SettingsScreenContent(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.settings_haptics_helper),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
                     trailingContent = {
                         Switch(
                             checked = uiState.hapticsEnabled,
@@ -896,12 +813,357 @@ fun SettingsScreenContent(
                     },
                 )
 
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val langSource = remember { MutableInteractionSource() }
+                    ListItem(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimens.MinTouchTarget)
+                            .pressScale(langSource)
+                            .clickable(
+                                interactionSource = langSource,
+                                indication = LocalIndication.current,
+                            ) {
+                                haptics.perform(BullHapticEvent.Tap)
+                                onOpenLanguage()
+                            },
+                        headlineContent = {
+                            Text(
+                                text = stringResource(R.string.settings_language_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = uiState.currentLanguageName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                            )
+                        },
+                    )
+                }
+
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant,
                     modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
                 )
 
-                SectionHeader(title = stringResource(R.string.settings_section_about))
+                SectionHeader(
+                    title = stringResource(R.string.settings_section_storage),
+                    icon = ImageVector.vectorResource(R.drawable.ic_folder),
+                )
+
+                val saveLocSource = remember { MutableInteractionSource() }
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(saveLocSource)
+                        .clickable(
+                            interactionSource = saveLocSource,
+                            indication = LocalIndication.current,
+                        ) {
+                            haptics.perform(BullHapticEvent.Tap)
+                            showSaveLocationDialog = true
+                        },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_save_location_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = "${uiState.saveLocationName ?: stringResource(R.string.settings_save_location_default)} · ${stringResource(R.string.settings_save_location_helper)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
+                )
+
+                val advHeaderSource = remember { MutableInteractionSource() }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(advHeaderSource)
+                        .clickable(
+                            interactionSource = advHeaderSource,
+                            indication = LocalIndication.current,
+                        ) {
+                            haptics.perform(BullHapticEvent.Tap)
+                            advancedExpanded = !advancedExpanded
+                        }
+                        .padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_section_advanced),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Icon(
+                        imageVector = if (advancedExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = advancedExpanded,
+                    enter = if (reduceMotion) {
+                        fadeIn(BullMotion.reducedFadeTween(animationMode))
+                    } else {
+                        expandVertically(BullMotion.containerTween(240)) + fadeIn(BullMotion.containerTween(200))
+                    },
+                    exit = if (reduceMotion) {
+                        fadeOut(BullMotion.reducedFadeTween(animationMode))
+                    } else {
+                        shrinkVertically(BullMotion.feedbackTween(180)) + fadeOut(BullMotion.feedbackTween(150))
+                    },
+                ) {
+                    Column {
+                        val notifSource = remember { MutableInteractionSource() }
+                        ListItem(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale(notifSource)
+                                .clickable(
+                                    interactionSource = notifSource,
+                                    indication = LocalIndication.current,
+                                ) {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onOpenNotifications()
+                                },
+                            headlineContent = {
+                                Text(
+                                    text = stringResource(R.string.settings_notifications_title),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = stringResource(R.string.settings_notifications_helper),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            leadingContent = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Notifications,
+                                    contentDescription = null,
+                                )
+                            },
+                            trailingContent = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = null,
+                                )
+                            },
+                        )
+
+                        val batterySource = remember { MutableInteractionSource() }
+                        ListItem(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale(batterySource)
+                                .clickable(
+                                    interactionSource = batterySource,
+                                    indication = LocalIndication.current,
+                                ) {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    onOpenBatteryOptimization()
+                                },
+                            headlineContent = {
+                                Text(
+                                    text = stringResource(R.string.settings_battery_optimization_title),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = stringResource(R.string.settings_battery_optimization_summary),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            trailingContent = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = null,
+                                )
+                            },
+                        )
+
+                        val resetHostSource = remember { MutableInteractionSource() }
+                        ListItem(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale(resetHostSource)
+                                .clickable(
+                                    interactionSource = resetHostSource,
+                                    indication = LocalIndication.current,
+                                ) {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    showResetHostLimitsDialog = true
+                                },
+                            headlineContent = {
+                                Text(
+                                    text = stringResource(R.string.settings_reset_host_limits_title),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = if (uiState.learnedHostLimitsCount == 0) {
+                                        stringResource(R.string.settings_reset_host_limits_none)
+                                    } else {
+                                        pluralStringResource(
+                                            R.plurals.settings_reset_host_limits_count,
+                                            uiState.learnedHostLimitsCount,
+                                            uiState.learnedHostLimitsCount,
+                                        )
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium.withTabularNumerals(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                        )
+
+                        val resetAllSource = remember { MutableInteractionSource() }
+                        ListItem(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Dimens.MinTouchTarget)
+                                .pressScale(resetAllSource)
+                                .clickable(
+                                    interactionSource = resetAllSource,
+                                    indication = LocalIndication.current,
+                                ) {
+                                    haptics.perform(BullHapticEvent.Tap)
+                                    showResetAllDialog = true
+                                },
+                            headlineContent = {
+                                Text(
+                                    text = stringResource(R.string.settings_reset_all_title),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = stringResource(R.string.settings_reset_all_helper),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                        )
+                    }
+                }
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = Dimens.Space16, vertical = Dimens.Space8),
+                )
+
+                SectionHeader(
+                    title = stringResource(R.string.settings_section_about),
+                    icon = Icons.Rounded.Info,
+                )
+
+                val tipsSource = remember { MutableInteractionSource() }
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(tipsSource)
+                        .clickable(
+                            interactionSource = tipsSource,
+                            indication = LocalIndication.current,
+                        ) {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onOpenTips()
+                        },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.tips_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.settings_tips_helper),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    },
+                )
+
+                val welcomeAgainSource = remember { MutableInteractionSource() }
+                ListItem(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(welcomeAgainSource)
+                        .clickable(
+                            interactionSource = welcomeAgainSource,
+                            indication = LocalIndication.current,
+                        ) {
+                            haptics.perform(BullHapticEvent.Tap)
+                            onShowWelcomeAgain()
+                        },
+                    headlineContent = {
+                        Text(
+                            text = stringResource(R.string.settings_show_welcome_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.settings_show_welcome_helper),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    },
+                )
 
                 val aboutSource = remember { MutableInteractionSource() }
                 ListItem(
@@ -1412,19 +1674,72 @@ fun SettingsScreenContent(
             },
         )
     }
+    if (showResetAllDialog) {
+        BullAlertDialog(
+            onDismissRequest = { showResetAllDialog = false },
+            title = { Text(stringResource(R.string.settings_reset_all_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_reset_all_confirm_message)) },
+            confirmButton = {
+                val confirmSource = remember { MutableInteractionSource() }
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Warning)
+                        showResetAllDialog = false
+                        onResetAllSettings()
+                    },
+                    interactionSource = confirmSource,
+                    modifier = Modifier.pressScale(confirmSource),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_reset_all_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                val cancelSource = remember { MutableInteractionSource() }
+                TextButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        showResetAllDialog = false
+                    },
+                    interactionSource = cancelSource,
+                    modifier = Modifier.pressScale(cancelSource),
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+private fun SectionHeader(
+    title: String,
+    icon: ImageVector? = null,
+) {
+    Row(
         modifier = Modifier.padding(
             horizontal = Dimens.Space16,
             vertical = Dimens.Space8,
         ),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

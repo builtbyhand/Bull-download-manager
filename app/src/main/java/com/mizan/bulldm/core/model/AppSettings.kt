@@ -42,4 +42,5 @@ data class AppSettings(
     val addMoreOptionsExpanded: Boolean = false,
     val lastAddFolderUri: String? = null,
     val lastAddConnections: Int = 8,
+    val welcomeCompleted: Boolean = false,
 )

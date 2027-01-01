@@ -49,6 +49,9 @@ data class DownloadsUiState(
     val showAddSheet: Boolean = false,
     val selectedIds: Set<String> = emptySet(),
     val recentSearches: List<String> = emptyList(),
+    val wifiOnly: Boolean = false,
+    val speedLimitBytesPerSec: Long = 0L,
+    val simultaneousDownloads: Int = 3,
 ) {
     val isSelectionMode: Boolean
         get() = selectedIds.isNotEmpty()

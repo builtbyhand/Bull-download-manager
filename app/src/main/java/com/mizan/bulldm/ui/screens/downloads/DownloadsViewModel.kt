@@ -206,6 +206,9 @@ class DownloadsViewModel @Inject constructor(
             showAddSheet = filter.showAddSheet,
             selectedIds = filter.selectedIds.intersect(tasks.mapTo(HashSet()) { it.id }),
             recentSearches = settings.recentSearches,
+            wifiOnly = settings.wifiOnly,
+            speedLimitBytesPerSec = settings.speedLimitBytesPerSec,
+            simultaneousDownloads = settings.simultaneousDownloads,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -541,18 +544,28 @@ class DownloadsViewModel @Inject constructor(
         }
     }
 
+    fun onQuickWifiOnlyChanged(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setWifiOnly(enabled) }
+    }
+
+    fun onQuickSpeedLimitChanged(limitBytesPerSec: Long) {
+        viewModelScope.launch { settingsRepository.setSpeedLimitBytesPerSec(limitBytesPerSec) }
+    }
+
+    fun onQuickSimultaneousChanged(count: Int) {
+        viewModelScope.launch { settingsRepository.setSimultaneousDownloads(count) }
+    }
+
     private suspend fun checkNotificationPermissionAndOpenSheet() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val settings = settingsRepository.getSettings()
+        if (!settings.welcomeCompleted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                val settings = settingsRepository.getSettings()
-                if (!settings.notificationsDeniedPromptShown) {
-                    _events.send(DownloadsEvent.RequestNotificationPermission)
-                    return
-                }
+            if (!granted && !settings.notificationsDeniedPromptShown) {
+                _events.send(DownloadsEvent.RequestNotificationPermission)
+                return
             }
         }
         filterState.update { it.copy(showAddSheet = true) }

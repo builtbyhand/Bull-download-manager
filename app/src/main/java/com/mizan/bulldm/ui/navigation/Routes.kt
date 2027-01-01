@@ -16,3 +16,9 @@ data object ScheduleRoute
 
 @Serializable
 data object AboutRoute
+
+@Serializable
+data object WelcomeRoute
+
+@Serializable
+data object TipsRoute

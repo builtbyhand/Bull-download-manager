@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -77,13 +78,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
@@ -151,6 +155,8 @@ import com.mizan.bulldm.ui.theme.LocalAnimationMode
 import com.mizan.bulldm.ui.theme.LocalReduceMotion
 import com.mizan.bulldm.ui.theme.pressScale
 import com.mizan.bulldm.ui.theme.rememberBullHaptics
+import com.mizan.bulldm.ui.theme.withTabularNumerals
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -166,6 +172,8 @@ fun DownloadsScreen(
     onOpenScheduleSettings: () -> Unit = {},
     incomingUrl: String? = null,
     onConsumeIncomingUrl: () -> Unit = {},
+    openAddOnStart: Boolean = false,
+    onConsumeOpenAddOnStart: () -> Unit = {},
     copiedLinkFlow: Flow<String> = emptyFlow(),
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -201,6 +209,13 @@ fun DownloadsScreen(
         if (!incomingUrl.isNullOrBlank()) {
             pendingAddUrl = incomingUrl
             onConsumeIncomingUrl()
+            viewModel.onAddClick()
+        }
+    }
+
+    LaunchedEffect(openAddOnStart) {
+        if (openAddOnStart) {
+            onConsumeOpenAddOnStart()
             viewModel.onAddClick()
         }
     }
@@ -342,6 +357,9 @@ fun DownloadsScreen(
         onShare = viewModel::onShare,
         onCopyLink = viewModel::onCopyLink,
         onRedownload = viewModel::onRedownload,
+        onQuickWifiOnlyChanged = viewModel::onQuickWifiOnlyChanged,
+        onQuickSpeedLimitChanged = viewModel::onQuickSpeedLimitChanged,
+        onQuickSimultaneousChanged = viewModel::onQuickSimultaneousChanged,
         scrollToDownloadId = pendingViewDownloadId,
         onScrolledToDownload = { pendingViewDownloadId = null },
         sharedTransitionScope = sharedTransitionScope,
@@ -428,6 +446,9 @@ fun DownloadsScreenContent(
     onShareSelectedLinks: () -> Unit = {},
     onDeleteSelected: (Boolean) -> Unit = {},
     onPasteLinkClick: () -> Unit = onAddClick,
+    onQuickWifiOnlyChanged: (Boolean) -> Unit = {},
+    onQuickSpeedLimitChanged: (Long) -> Unit = {},
+    onQuickSimultaneousChanged: (Int) -> Unit = {},
     scrollToDownloadId: String? = null,
     onScrolledToDownload: () -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -451,6 +472,7 @@ fun DownloadsScreenContent(
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
     var selectionMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var showSortDialog by rememberSaveable { mutableStateOf(false) }
+    var showQuickSettingsSheet by rememberSaveable { mutableStateOf(false) }
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
     var showBulkDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var cancelTargetId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -801,6 +823,13 @@ fun DownloadsScreenContent(
                                         },
                                     )
                                     DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.menu_quick_settings)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            showQuickSettingsSheet = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text(stringResource(R.string.menu_settings)) },
                                         onClick = {
                                             menuExpanded = false
@@ -1003,6 +1032,20 @@ fun DownloadsScreenContent(
             onSelectCategory = onCategorySelected,
             onReset = onResetSortAndFilter,
             onDismiss = { showSortDialog = false },
+        )
+    }
+
+    if (showQuickSettingsSheet) {
+        QuickSettingsBottomSheet(
+            wifiOnly = uiState.wifiOnly,
+            speedLimitBytesPerSec = uiState.speedLimitBytesPerSec,
+            simultaneousDownloads = uiState.simultaneousDownloads,
+            onWifiOnlyChanged = onQuickWifiOnlyChanged,
+            onSpeedLimitChanged = onQuickSpeedLimitChanged,
+            onSimultaneousChanged = onQuickSimultaneousChanged,
+            onPauseAll = onPauseAll,
+            onResumeAll = onResumeAll,
+            onDismiss = { showQuickSettingsSheet = false },
         )
     }
 
@@ -1760,6 +1803,187 @@ private fun SortFilterBottomSheet(
                         interactionSource = source,
                         modifier = Modifier.pressScale(source),
                     )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuickSettingsBottomSheet(
+    wifiOnly: Boolean,
+    speedLimitBytesPerSec: Long,
+    simultaneousDownloads: Int,
+    onWifiOnlyChanged: (Boolean) -> Unit,
+    onSpeedLimitChanged: (Long) -> Unit,
+    onSimultaneousChanged: (Int) -> Unit,
+    onPauseAll: () -> Unit,
+    onResumeAll: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val haptics = rememberBullHaptics()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isUnlimited = speedLimitBytesPerSec <= 0L
+    val defaultLimitBytes = 2L * 1024L * 1024L
+    val minLimitKb = 128f
+    val maxLimitKb = 20_480f
+    val sliderKb = if (isUnlimited) {
+        2048f
+    } else {
+        (speedLimitBytesPerSec / 1024f).coerceIn(minLimitKb, maxLimitKb)
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.Space16)
+                .padding(bottom = Dimens.Space24),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+        ) {
+            Text(
+                text = stringResource(R.string.menu_quick_settings),
+                style = MaterialTheme.typography.titleLarge,
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Dimens.MinTouchTarget),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_wifi_only),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Switch(
+                    checked = wifiOnly,
+                    onCheckedChange = { enabled ->
+                        haptics.perform(BullHapticEvent.Toggle)
+                        onWifiOnlyChanged(enabled)
+                    },
+                )
+            }
+
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Dimens.MinTouchTarget),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_speed_limit),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = if (isUnlimited) {
+                            stringResource(R.string.settings_speed_unlimited)
+                        } else {
+                            Formatters.formatSpeed(speedLimitBytesPerSec)
+                        },
+                        style = MaterialTheme.typography.bodySmall.withTabularNumerals(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_speed_unlimited),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Switch(
+                        checked = isUnlimited,
+                        onCheckedChange = { unlimited ->
+                            haptics.perform(BullHapticEvent.Toggle)
+                            onSpeedLimitChanged(if (unlimited) 0L else defaultLimitBytes)
+                        },
+                    )
+                }
+            }
+            if (!isUnlimited) {
+                Slider(
+                    value = sliderKb,
+                    onValueChange = { kb ->
+                        val roundedKb = (kb / 128f).roundToInt() * 128L
+                        onSpeedLimitChanged((roundedKb * 1024L).coerceAtLeast(128L * 1024L))
+                    },
+                    valueRange = minLimitKb..maxLimitKb,
+                )
+            }
+
+            HorizontalDivider()
+
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space4)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_simultaneous),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = simultaneousDownloads.toString(),
+                        style = MaterialTheme.typography.titleSmall.withTabularNumerals(),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Slider(
+                    value = simultaneousDownloads.toFloat(),
+                    onValueChange = { v -> onSimultaneousChanged(v.roundToInt().coerceIn(1, 5)) },
+                    valueRange = 1f..5f,
+                    steps = 3,
+                )
+            }
+
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+            ) {
+                val pauseSource = remember { MutableInteractionSource() }
+                val resumeSource = remember { MutableInteractionSource() }
+                OutlinedButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        onPauseAll()
+                        onDismiss()
+                    },
+                    interactionSource = pauseSource,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(pauseSource),
+                ) {
+                    Text(stringResource(R.string.menu_pause_all))
+                }
+                OutlinedButton(
+                    onClick = {
+                        haptics.perform(BullHapticEvent.Tap)
+                        onResumeAll()
+                        onDismiss()
+                    },
+                    interactionSource = resumeSource,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = Dimens.MinTouchTarget)
+                        .pressScale(resumeSource),
+                ) {
+                    Text(stringResource(R.string.menu_resume_all))
                 }
             }
         }

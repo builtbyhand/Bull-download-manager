@@ -29,6 +29,7 @@ import com.mizan.bulldm.ui.theme.BullTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -49,6 +50,7 @@ class MainActivity : ComponentActivity() {
 
     private val pendingIncomingUrl = MutableStateFlow<String?>(null)
     private val copiedLinkEvents = Channel<String>(Channel.BUFFERED)
+    private val startInWelcome = MutableStateFlow<Boolean?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -64,6 +66,8 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             downloadController.flushPendingDeletions()
+            val hasDownloads = downloadController.allDownloads.first().isNotEmpty()
+            startInWelcome.value = settingsRepository.shouldShowWelcomeOnLaunch(hasDownloads)
             downloadController.startScheduledIfInWindow()
         }
 
@@ -73,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 initialValue = AppSettings(),
             )
             val incomingUrl by pendingIncomingUrl.collectAsStateWithLifecycle()
+            val showWelcomeOnStart by startInWelcome.collectAsStateWithLifecycle()
             val darkTheme = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -88,11 +93,14 @@ class MainActivity : ComponentActivity() {
             ) {
                 var showSplash by rememberSaveable { mutableStateOf(true) }
                 Box(modifier = Modifier.fillMaxSize()) {
-                    BullNavHost(
-                        incomingUrl = incomingUrl,
-                        onConsumeIncomingUrl = { pendingIncomingUrl.value = null },
-                        copiedLinkFlow = copiedLinkEvents.receiveAsFlow(),
-                    )
+                    if (showWelcomeOnStart != null) {
+                        BullNavHost(
+                            startInWelcome = showWelcomeOnStart == true,
+                            incomingUrl = incomingUrl,
+                            onConsumeIncomingUrl = { pendingIncomingUrl.value = null },
+                            copiedLinkFlow = copiedLinkEvents.receiveAsFlow(),
+                        )
+                    }
                     if (showSplash) {
                         SplashOverlay(onFinished = { showSplash = false })
                     }

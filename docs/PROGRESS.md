@@ -1492,3 +1492,35 @@ Brought the downloads list to life with a collapsible summary header, animated l
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
 - `docs/PROGRESS.md`
+
+## Update 1.2 — Phase 6 — First run, settings and help
+
+### Summary
+- **First-run welcome flow**: Added `WelcomeScreen` and `WelcomeViewModel` with 3 swipeable pages (`HorizontalPager`), custom `Canvas` illustrations (no images or logo), morphing page indicator, in-context save folder picker and notifications permission (with `"Not now"` and `"Skip"` at any step without blocking). Wired fresh-install detection in `SettingsRepository.shouldShowWelcomeOnLaunch(hasExistingDownloads)` and `MainActivity` so existing users with downloads or saved settings never see it automatically, while `"Show welcome again"` in Settings always opens `WelcomeRoute`.
+- **Calmer Settings structure & Reset all settings**: Grouped Settings into 7 sections with icons and helper lines (**Downloads**, **Network**, **Schedule**, **Appearance**, **Storage**, collapsible **Advanced**, **About**), added `"Reset all settings"` with a confirmation dialog that preserves downloads and pending deletions and offers a DataStore snapshot Undo snackbar.
+- **Quick settings sheet**: Added `"Quick settings"` to the Downloads overflow menu opening `QuickSettingsBottomSheet` to adjust Wi-Fi only, speed limit (with Unlimited toggle), simultaneous downloads, and Pause all / Resume all directly through `SettingsRepository` and `DownloadController`.
+- **Tips screen**: Added `TipsScreen` (`TipsRoute`) with 6 short cards and `"Try it"` actions that navigate to the right screen or open the add sheet.
+
+### Skills applied
+- `.agents/skills/antislop/SKILL.md` & `.agents/skills/antislop-ui/SKILL.md`: Grouped Settings into 7 clear sections with collapsible Advanced and clean `Canvas` welcome illustrations.
+- `.agents/skills/antislop-copywriting/SKILL.md`: Added concise helper lines, welcome copy, and 6 plain-language tip cards across English and all 12 localized `strings.xml` files.
+- `.agents/skills/antislop-human/SKILL.md`: Preserved 48dp touch targets, `LocalReduceMotion` fallbacks, and `rememberBullHaptics()` feedback.
+- `.agents/skills/karpathy-guidelines/SKILL.md`: Kept Quick Settings wired to existing `SettingsRepository` / `DownloadController` methods with zero duplicated logic.
+
+### Files changed
+- `app/src/main/java/com/mizan/bulldm/MainActivity.kt`
+- `app/src/main/java/com/mizan/bulldm/core/datastore/SettingsRepository.kt`
+- `app/src/main/java/com/mizan/bulldm/core/model/AppSettings.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/navigation/BullNavHost.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/navigation/Routes.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsUiState.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/downloads/DownloadsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/settings/SettingsViewModel.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/tips/TipsScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/welcome/WelcomeScreen.kt`
+- `app/src/main/java/com/mizan/bulldm/ui/screens/welcome/WelcomeViewModel.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-{ar,bn,de,es,fr,hi,in,ja,pt-rBR,ru,tr,zh-rCN}/strings.xml`
+- `docs/PROGRESS.md`

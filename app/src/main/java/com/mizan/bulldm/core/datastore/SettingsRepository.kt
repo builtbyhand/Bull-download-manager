@@ -63,6 +63,7 @@ class SettingsRepository @Inject constructor(
         val ADD_MORE_OPTIONS_EXPANDED = booleanPreferencesKey("add_more_options_expanded")
         val LAST_ADD_FOLDER_URI = stringPreferencesKey("last_add_folder_uri")
         val LAST_ADD_CONNECTIONS = intPreferencesKey("last_add_connections")
+        val WELCOME_COMPLETED = booleanPreferencesKey("welcome_completed")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -113,6 +114,7 @@ class SettingsRepository @Inject constructor(
             lastAddConnections = (prefs[Keys.LAST_ADD_CONNECTIONS]
                 ?: prefs[Keys.CONNECTIONS_PER_DOWNLOAD]
                 ?: 8).coerceIn(1, 32),
+            welcomeCompleted = prefs[Keys.WELCOME_COMPLETED] ?: false,
         )
     }
 
@@ -183,6 +185,55 @@ class SettingsRepository @Inject constructor(
     suspend fun setLastAddConnections(connections: Int) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.LAST_ADD_CONNECTIONS] = connections.coerceIn(1, 32)
+        }
+    }
+
+    suspend fun setWelcomeCompleted(completed: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.WELCOME_COMPLETED] = completed
+        }
+    }
+
+    suspend fun shouldShowWelcomeOnLaunch(hasExistingDownloads: Boolean): Boolean {
+        val prefs = context.settingsDataStore.data.first()
+        if (prefs[Keys.WELCOME_COMPLETED] == true) return false
+        val hasSavedSettings = prefs.asMap().isNotEmpty()
+        if (hasSavedSettings || hasExistingDownloads) {
+            setWelcomeCompleted(true)
+            return false
+        }
+        return true
+    }
+
+    suspend fun resetAllSettings(): Preferences {
+        val snapshot = context.settingsDataStore.data.first().toPreferences()
+        context.settingsDataStore.edit { prefs ->
+            val pendingDeletions = prefs[Keys.PENDING_DELETIONS]
+            val welcomeCompleted = prefs[Keys.WELCOME_COMPLETED]
+            prefs.clear()
+            if (pendingDeletions != null) {
+                prefs[Keys.PENDING_DELETIONS] = pendingDeletions
+            }
+            if (welcomeCompleted != null) {
+                prefs[Keys.WELCOME_COMPLETED] = welcomeCompleted
+            }
+        }
+        return snapshot
+    }
+
+    suspend fun restoreSettings(snapshot: Preferences) {
+        context.settingsDataStore.edit { prefs ->
+            val pendingDeletions = prefs[Keys.PENDING_DELETIONS]
+            prefs.clear()
+            prefs.putAll(*snapshot.asMap().map { (k, v) ->
+                @Suppress("UNCHECKED_CAST")
+                (k as Preferences.Key<Any>) to v
+            }.toTypedArray())
+            if (pendingDeletions != null) {
+                prefs[Keys.PENDING_DELETIONS] = pendingDeletions
+            } else {
+                prefs.remove(Keys.PENDING_DELETIONS)
+            }
         }
     }
 
